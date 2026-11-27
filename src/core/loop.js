@@ -44,9 +44,9 @@
   // A foot comes down. Heavy bodies, big ones and runners kick up dust. The steps of a giant that outranks the player
   // shake the screen a little and thud, louder as it comes closer, so a big hunter is heard before it arrives.
   function footfall(c, p) {
-    if (!c.seen || c.dim || c.ride || c.lift) return;
+    if (!c.seen || c.ride || c.lift) return;
     const heavy = PI.motion.kindOf(c) === 'heavy', g = c.mods.ground;
-    if (c.running || heavy || c.lv >= 6) {
+    if (!c.dim && (c.running || heavy || c.lv >= 6)) { // no dust in the dark, but the thud of a giant is still heard
       const rgb = g === 'mud' ? [92, 72, 50] : g ? [214, 238, 250] : S.map.dust || DUST[S.map.id] || [200, 190, 170];
       const back = c.r * .5, n = (c.running ? 1 : 0) + (heavy ? 1 : 0) + (c.lv >= 7 ? 1 : 0);
       if (n) Fx.puff(c.x - Math.cos(c.face) * back, c.y - Math.sin(c.face) * back, rgb, n, .5 + c.lv * .09);
@@ -227,16 +227,20 @@
   // Where something stands in front of the player, the hidden part shows as a dotted silhouette with a white edge.
   let mask = null;
   function drawXray(p, t) {
-    const n = G.W * G.H;
+    const W = G.W, H = G.H, n = W * H;
+    // only the box the body can cover is cleared and searched, not the whole screen
+    const half = Math.ceil((p.r * 2.2 + 1) * G.U), cx = Math.round(G.sx(p.x)), foot = Math.round(G.sy(p.y, 0));
+    const x0 = Math.max(1, cx - half), x1 = Math.min(W - 2, cx + half);
+    const y0 = Math.max(1, Math.round(G.sy(p.y, B.headHeight(p) * 1.3 + .5))), y1 = Math.min(H - 2, foot + half);
+    if (x0 > x1 || y0 > y1) return;
     if (!mask || mask.length !== n) mask = new Uint8Array(n);
-    else mask.fill(0);
+    for (let y = y0 - 1; y <= y1 + 1; y++) mask.fill(0, y * W + x0 - 1, y * W + x1 + 2); // marks left outside the box are never read
     G.cover = mask;
     B.draw(p, t, { shadow: false });
     G.cover = null;
-    const W = G.W, col = G.col, kind = G.kind, fill = G.pack(...PI.palette.mats[p.color].light);
-    for (let i = W; i < n - W; i++) {
+    const col = G.col, kind = G.kind, fill = G.pack(...PI.palette.mats[p.color].light);
+    for (let py = y0; py <= y1; py++) for (let px = x0, i = py * W + x0; px <= x1; px++, i++) {
       if (!mask[i] || (kind[i] !== G.KIND.PROP && kind[i] !== G.KIND.SPRITE)) continue;
-      const px = i % W, py = (i / W) | 0;
       if (!mask[i - 1] || !mask[i + 1] || !mask[i - W] || !mask[i + W]) col[i] = XRAY_EDGE;
       else if ((px + py + G.offX + G.offY) % 2 === 0) col[i] = fill;
     }

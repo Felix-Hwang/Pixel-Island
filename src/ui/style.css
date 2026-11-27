@@ -100,7 +100,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .dinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
 .dino-card { display: grid; justify-items: center; gap: 2px; min-height: 0; padding: 4px 2px 6px; font-size: 12px; border-color: var(--line); }
 .dino-card[aria-pressed="true"] { border-color: var(--ink); background: var(--hint); box-shadow: 3px 3px 0 var(--ink); }
-.dino-card .dino { width: 72px; height: 72px; image-rendering: pixelated; transition: filter .15s; }
+.dino-card .dino { width: 72px; height: 72px; image-rendering: pixelated; }
 .dino-card[aria-pressed="true"] .dino { animation: dino-hop .5s steps(4) infinite alternate; }
 @keyframes dino-hop { to { transform: translateY(-4px); } }
 .dino-card .dice { display: grid; place-content: center; width: 72px; height: 72px; font-size: 40px; font-weight: 900; color: var(--muted); }
@@ -110,7 +110,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .pick .preview .growth { border-top: 0; padding-top: 0; }
 .art { image-rendering: pixelated; object-fit: contain; }
 .entry > .art { width: 224px; height: 168px; background: #f3efe4; }
-.entry > .dino { padding: 20px 48px; background: none; object-fit: contain; image-rendering: pixelated; transition: filter .15s; }
+.entry > .dino { padding: 20px 48px; background: none; object-fit: contain; image-rendering: pixelated; }
 .entry h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 16px; }
 .panel .fact { margin-bottom: 6px; font-size: 13px; }
 .stats { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 12px; }

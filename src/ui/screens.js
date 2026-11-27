@@ -101,23 +101,64 @@
     card.append(art, body, growth(sp, color));
     return card;
   }
-  // The RD Flow 64 picture of a species (assets/dinos), turned toward one of the body colours. The pictures are
-  // green; a hue turn and a brightness change bring them close to the colour the animal will have in the game.
-  const GREEN = PI.palette.rgb.green;
-  function hsv([r, g, b]) {
+  // The RD Flow 64 picture of a species (assets/dinos), repainted in one of the body colours. The pictures are
+  // green: every green pixel takes the hue of the game's colour, and its saturation and brightness are bent so the
+  // game's green lands on the game's colour while white stays white and black stays black. Ivory horns, the pale
+  // belly and the eyes are not green, so they keep their own colours.
+  const hsv = ([r, g, b]) => {
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
     const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [h * 60, max / 255];
+    return [h * 60, max ? d / max : 0, max / 255];
+  };
+  const rgbOf = (h, s, v) => {
+    const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return [f(5), f(3), f(1)];
+  };
+  const sources = {}, painted = {};
+  const source = sp => sources[sp.id] || (sources[sp.id] = new Promise(done => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      canvas.width = img.width; canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      done(ctx.getImageData(0, 0, img.width, img.height));
+    };
+    img.onerror = () => done(null);
+    img.src = 'assets/dinos/' + sp.id + '.png';
+  }));
+  function repaint(data, color) {
+    const [, s0, v0] = hsv(PI.palette.rgb.green), [h1, s1, v1] = hsv(PI.palette.rgb[color]);
+    const ks = Math.log(s1) / Math.log(s0), kv = Math.log(v1) / Math.log(v0);
+    const out = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height), px = out.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue;
+      const [h, s, v] = hsv([px[i], px[i + 1], px[i + 2]]);
+      if (h < 55 || h > 175 || s < .12) continue;
+      const [r, g, b] = rgbOf(h1, Math.min(1, Math.pow(s, ks)), Math.min(1, Math.pow(v, kv)));
+      px[i] = r; px[i + 1] = g; px[i + 2] = b;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = out.width; canvas.height = out.height;
+    canvas.getContext('2d').putImageData(out, 0, 0);
+    return canvas.toDataURL();
   }
   function dinoArt(sp) {
     const img = el('img', 'dino');
     img.src = 'assets/dinos/' + sp.id + '.png'; img.alt = ''; img.width = 64; img.height = 64;
+    img.dataset.id = sp.id;
     return img;
   }
+  // shows the picture in a colour; a random colour shows the green original
   function tint(img, color) {
-    if (!PI.palette.rgb[color]) { img.style.filter = ''; return; }
-    const [h0, v0] = hsv(GREEN), [h1, v1] = hsv(PI.palette.rgb[color]);
-    img.style.filter = `hue-rotate(${Math.round(h1 - h0)}deg) brightness(${Math.pow(v1 / v0, .7).toFixed(2)})`;
+    const id = img.dataset.id, key = id + '/' + color;
+    img.dataset.want = key;
+    if (!PI.palette.rgb[color] || color === 'green') { img.src = 'assets/dinos/' + id + '.png'; return; }
+    if (painted[key]) { img.src = painted[key]; return; }
+    source(PI.speciesById(id)).then(data => {
+      if (!data) return;
+      painted[key] = painted[key] || repaint(data, color);
+      if (img.dataset.want === key) img.src = painted[key];
+    });
   }
   // what one map looks like, what stands on it, and what its five terrain effects do
   function mapInfo(id) {
