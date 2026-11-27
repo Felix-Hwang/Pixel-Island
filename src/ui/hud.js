@@ -1,5 +1,5 @@
 'use strict';
-// The status card at the top left (level, species, grade, the food gauge or the level-10 countdown, and the
+// The status card at the top left (level, species, the food gauge or the level-10 countdown, and the
 // effects the player is under) and the name of the map at the top right.
 (() => {
   const TIER = ['#48a854', '#3e80e0', '#e0b020', '#e23c34'];
@@ -16,9 +16,6 @@
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
       byId('hud-level').style.color = TIER[PI.ui.stars.tier(p.lv)];
       byId('hud-name').textContent = PI.speciesName(p.sp.id);
-      byId('hud-grade').textContent = p.grade;
-      byId('hud-grade').dataset.grade = p.grade;
-      byId('hud-grade').title = PI.t('hud.grade', { grade: p.grade });
       const pips = byId('hud-pips'), count = byId('hud-count');
       pips.hidden = !!S.apexAt; count.hidden = !S.apexAt;
       if (S.apexAt) count.textContent = PI.t('hud.ascend', { s: Math.max(0, Math.ceil(S.apexAt - S.time)) });

@@ -5,7 +5,8 @@
 // World axes: x runs screen-right, y runs toward the viewer (screen-down), z is up. 1 unit = 10 px.
 (() => {
   const U = 10, TILT = Math.PI / 5, SIN = Math.sin(TILT), COS = Math.cos(TILT);
-  const KIND = { EMPTY: 0, GROUND: 1, GRASS: 2, PROP: 3, BODY: 4 };
+  // SPRITE: pixels of map-object sprites, which bring their own outline and shading (sprite.js)
+  const KIND = { EMPTY: 0, GROUND: 1, GRASS: 2, PROP: 3, BODY: 4, SPRITE: 5 };
   const DEFAULT_SCENE = { shadowX: 1.25, shadowY: -.1, shadowTint: [.56, .53, .74], deepTint: [.38, .35, .58] };
   // W, H, col, dep, kind, mask, ox, oy always describe the buffers being drawn into right now.
   // offX, offY: where that buffer's top-left pixel sits on the map (0, 0 while baking).

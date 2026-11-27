@@ -90,11 +90,11 @@
   };
   // Prey runs from the player and hunters go after the player. o.fear / o.range scale how early it reacts and
   // o.chase the chase speed. Returns null when there is nothing to react to.
-  // Both are capped below the player's own speed; the caps move with the grade of the player's species.
+  // Both are capped below the player's own speed.
   A.react = (self, o = {}) => {
     const p = A.player();
     if (!p) return null;
-    const rel = A.relation(self), st = PI.styleOf(self), own = self.speed * self.mods.speed || 1, edge = cfg.grades[p.grade].edge;
+    const rel = A.relation(self), st = PI.styleOf(self), own = self.speed * self.mods.speed || 1;
     const s = self.ai, now = S.time;
     if (rel === 'prey' && A.sees(self, (o.fear || 1) * st.fear * cfg.fleeRange)) {
       // Prey that has been running for config.fleeStamina seconds is out of breath and slows down, so a chase
@@ -103,7 +103,7 @@
       s.busy = now;
       if (now - s.fleeAt > cfg.fleeStamina) { s.windedUntil = now + cfg.winded; s.fleeAt = now + cfg.winded; }
       const pace = now < (s.windedUntil || 0) ? cfg.windedPace : 1;
-      return A.home(self, A.away(self, p.x, p.y, Math.min(cfg.fleeFactor, p.speed * (cfg.fleeCap - edge) / own) * pace));
+      return A.home(self, A.away(self, p.x, p.y, Math.min(cfg.fleeFactor, p.speed * cfg.fleeCap / own) * pace));
     }
     if (rel !== 'hunter') return null;
     if (now < (s.restUntil || 0) || !A.spots(self, o.range || 1)) return null;
@@ -115,6 +115,6 @@
     s.chaseSeen = now; s.busy = now;
     if (now - s.chaseAt > cfg.stamina * st.stamina) { s.restUntil = now + cfg.rest; s.chaseAt = null; return null; }
     const pace = (o.chase || 1) * st.chase;
-    return A.toward(self, p.x, p.y, Math.min(cfg.chaseFactor * pace, p.speed * Math.min(.98, (cfg.chaseCap - edge) * pace) / own));
+    return A.toward(self, p.x, p.y, Math.min(cfg.chaseFactor * pace, p.speed * Math.min(.98, cfg.chaseCap * pace) / own));
   };
 })();

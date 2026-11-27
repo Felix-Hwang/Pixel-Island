@@ -37,7 +37,9 @@ PI.registerInteraction('swamp', 'firefly', {
         for (let px = 0; px < G.W; px++) {
           if (!G.kind[row + px]) continue;
           const nx = (px + .5 - cx) / rx, q = nx * nx + ny * ny;
-          if (q > 1.12 || (q > .82 && G.dither(px + G.offX, py + G.offY) < (q - .82) / .3)) G.mul(row + px, .46, .5, .68);
+          if (q > 1.12) G.mul(row + px, .46, .5, .68); // the edge of the light steps down in two bands
+          else if (q > .98) G.mul(row + px, .6, .64, .78);
+          else if (q > .86) G.mul(row + px, .78, .8, .88);
         }
       }
     }

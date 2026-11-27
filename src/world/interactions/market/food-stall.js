@@ -4,13 +4,10 @@
 // cfg: stalls [{ x, y }], wait (s), food (gauge gained), cooldown (s)
 PI.registerInteraction('market', 'food-stall', {
   init(cfg) { for (const s of cfg.stalls) s.zone = { x: s.x, y: s.y + 2.9, r: 2 }; }, // the waiting spot in front of the counter
-  bake(cfg) {
-    const G = PI.gfx, P = PI.props, pot = G.ramp([88, 88, 100]);
+  bake(cfg) { // the red and white striped roof sets these stalls apart from the plain ones along the rows
     cfg.stalls.forEach((s, n) => {
-      PI.island.addSolid(P.stall(s.x, s.y, 2.4, 1, [170, 120, 76], [250, 240, 226], 0, 21 + n));
-      P.box({ x: s.x, y: s.y, z0: 2.45, z1: 2.6, hx: 1.5, hy: .8, yaw: 0 }, [226, 70, 64], { grain: .4, seed: 2 }); // red stripe on the roof
-      G.ball(s.x - .9, s.y - .1, 1.2, .5, pot, G.STYLE.GLOSS, G.KIND.PROP, .7);
-      for (const dx of [.3, .9, 1.5]) G.ball(s.x + dx, s.y - .1, 1.08, .26, G.ramp([232, 170, 80]), G.STYLE.GLOSS, G.KIND.PROP); // buns on the counter
+      PI.gfx.sprite('food-stall', s.x, s.y + 1, { v: n, flip: n % 2 === 1 });
+      PI.island.addSolid({ x: s.x, y: s.y, z0: 0, z1: .9, hx: 2.4, hy: 1, yaw: 0 });
     });
   },
   update(cfg, st, dt) {

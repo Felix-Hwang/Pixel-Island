@@ -1,6 +1,7 @@
 'use strict';
-// Level marks: three star slots above every creature, drawn into the canvas with a dark outline and two tones
-// of shading. Levels 1-3 fill green stars, 4-6 blue, 7-9 yellow, and level 10 shows three red stars.
+// Level marks: three star slots above every creature. The stars are one 9 x 9 star in the colours and shading of
+// an RD Flow 64 star, recoloured per tier (star0-star3, star-empty in the atlas; see tools/sprites/pack.py). Levels 1-3 fill green stars, 4-6 blue, 7-9 yellow, and level 10 shows
+// three red stars. Until the atlas has loaded, a small bitmap star stands in.
 // Above the stars, small icons show the effects a creature is under (see PI.statusOf).
 (() => {
   const G = PI.gfx;
@@ -45,10 +46,23 @@
   const St = PI.ui.stars = {};
   St.tier = lv => lv >= 10 ? 3 : Math.floor((lv - 1) / 3);
   St.filled = lv => lv >= 10 ? 3 : (lv - 1) % 3 + 1;
+  const art = {}; // the star sprites by tier, read from the atlas once it is there
+  const putArt = (s, left, top) => {
+    const W = G.W, H = G.H;
+    for (const [x, y, c] of s.px) {
+      const px = left + x, py = top + y;
+      if (px >= 0 && py >= 0 && px < W && py < H) G.col[py * W + px] = c;
+    }
+  };
   St.draw = c => {
-    const cx = Math.round(G.sx(c.x)), top = Math.round(G.sy(c.y, PI.builder.headHeight(c))) - 11;
-    const n = St.filled(c.lv), lit = tierTones[St.tier(c.lv)];
-    for (let i = 2; i >= 0; i--) paint(star, cx - 11 + i * 8, top, i < n ? lit : emptyTones); // right to left, so lit stars overlap empty ones
+    const cx = Math.round(G.sx(c.x)), head = Math.round(G.sy(c.y, PI.builder.headHeight(c)));
+    const n = St.filled(c.lv), tier = St.tier(c.lv);
+    const lit = art[tier] || (art[tier] = G.spritePixels('star' + tier)), empty = art.e || (art.e = G.spritePixels('star-empty'));
+    let top = head - 11;
+    if (lit && empty) { // right to left, so lit stars overlap empty ones
+      top = head - lit.h - 2;
+      for (let i = 2; i >= 0; i--) putArt(i < n ? lit : empty, cx - (lit.w >> 1) + (i - 1) * 8, top);
+    } else for (let i = 2; i >= 0; i--) paint(star, cx - 11 + i * 8, top, i < n ? tierTones[tier] : emptyTones);
     const status = PI.statusOf(c).filter(key => c.isPlayer || !FROM_GROUND.includes(key)).slice(0, 2), beat = Math.floor(PI.state.time * 5) % 2;
     status.forEach((key, i) => {
       const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));
@@ -57,7 +71,7 @@
     if (c.stun > 0) { // three sparks circle the head
       const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
       for (let k = 0; k < 3; k++) {
-        const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(top + 12 + Math.sin(a + k * 2.1) * 3);
+        const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(head + 1 + Math.sin(a + k * 2.1) * 3);
         for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (px + dx >= 0 && py + dy >= 0 && px + dx < G.W && py + dy < G.H) G.col[(py + dy) * G.W + px + dx] = spark;
       }
     }

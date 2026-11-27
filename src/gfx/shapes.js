@@ -1,5 +1,5 @@
 'use strict';
-// Round shapes drawn straight into the buffers: balls and capsules. No image assets anywhere.
+// Round shapes drawn straight into the buffers: balls and capsules. Map objects are sprites instead (sprite.js).
 (() => {
   const G = PI.gfx, { U, SIN, COS, KIND } = G;
   const STYLE = G.STYLE = { FLAT: 0, DITHER: 1, ROUGH: 2, GLOSS: 3 };
@@ -18,6 +18,14 @@
   G.bodyDepth = (y, z) => (slabOn ? slabY + (y - slabY) * slabK : y) * COS + z * SIN;
   G.record = () => { rec = []; };
   G.stopRecord = () => { const out = rec; rec = null; return out; };
+  // one pixel at buffer position (px, py) with depth d, or into the recording while one is running
+  G.plot = (px, py, d, c, kind) => {
+    if (rec) { rec.push(px + G.offX, py + G.offY, d, c); return; }
+    if (px < 0 || py < 0 || px >= G.W || py >= G.H) return;
+    const i = py * G.W + px;
+    if (d <= G.dep[i]) return;
+    G.dep[i] = d; G.col[i] = c; G.kind[i] = kind;
+  };
 
   // squash < 1 flattens the ball vertically (domes, shells, clouds)
   G.ball = (x, y, z, r, ramp, style = STYLE.FLAT, kind = KIND.BODY, squash = 1) => {

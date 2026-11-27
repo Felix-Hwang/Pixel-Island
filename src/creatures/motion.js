@@ -16,12 +16,9 @@
     sidle: { turn: 10 },   // crabs: they walk sideways
     heavy: { turn: 3.2 },  // big four-legged animals: slow to turn, steady once moving
   };
-  const BY_BODY = {
-    hexapod: 'dart', reptile: 'dart', quadsmall: 'scurry', bird: 'hop', biped: 'stride', worm: 'weave', serpent: 'weave',
-    winged: 'hover', pterosaur: 'hover', aquatic: 'glide', crustacean: 'sidle', quadlarge: 'heavy', quaddino: 'heavy', longneck: 'heavy', horned: 'heavy',
-  };
   const M = PI.motion = {};
-  M.kindOf = c => (c.sp.sil.hover ? 'hover' : BY_BODY[c.sp.body] || 'stride');
+  // each body template names its kind (motion); two-legged dinosaurs stride
+  M.kindOf = c => PI.bodies[c.sp.body].motion || 'stride';
   // v: the steering the behaviour asked for, changed in place. busy: it is chasing or fleeing, so no dawdling.
   M.shape = (c, v, dt, busy) => {
     const mo = c.mo, kind = M.kindOf(c), k = KINDS[kind], t = PI.state.time + c.seed;

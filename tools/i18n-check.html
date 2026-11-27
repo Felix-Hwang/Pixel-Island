@@ -16,6 +16,7 @@
 <div id="report"></div>
 
 <script src="../src/core/namespace.js"></script>
+<script src="../src/core/config.js"></script>
 <script src="../data/i18n/ko.js"></script>
 <script src="../data/i18n/en.js"></script>
 <script src="../data/i18n/zh.js"></script>
@@ -28,21 +29,11 @@
 <script src="../data/i18n/facts/en.js"></script>
 <script src="../data/i18n/facts/zh.js"></script>
 <script src="../data/i18n/facts/ms.js"></script>
-<script src="../data/species/lv01.js"></script>
-<script src="../data/species/lv02.js"></script>
-<script src="../data/species/lv03.js"></script>
-<script src="../data/species/lv04.js"></script>
-<script src="../data/species/lv05.js"></script>
-<script src="../data/species/lv06.js"></script>
-<script src="../data/species/lv07.js"></script>
-<script src="../data/species/lv08.js"></script>
-<script src="../data/species/lv09.js"></script>
-<script src="../data/species/lv10.js"></script>
-<script src="../data/speeds.js"></script>
+<script src="../data/species.js"></script>
 <script>
 'use strict';
 // Checks that the four language files agree: the same keys, the same {placeholders}, a name for each of the
-// 100 species in every language, and a speed for every species. English is the reference.
+// ten species in every language, with a fact for each. English is the reference.
 (() => {
   const LANGS = ['ko', 'en', 'zh', 'ms'], problems = [], notes = [];
   const holders = s => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
@@ -57,11 +48,10 @@
     for (const key of Object.keys(table)) if (ref[key] == null) problems.push(l + ': extra key ' + key);
     notes.push(l + ': ' + Object.keys(table).length + ' strings');
   }
-  const ids = PI.allSpecies().map(s => s.id);
-  if (ids.length !== 100) problems.push('species count is ' + ids.length + ', expected 100');
+  const ids = PI.species.map(s => s.id);
+  if (ids.length !== 10) problems.push('species count is ' + ids.length + ', expected 10');
   const seen = new Set();
   for (const id of ids) { if (seen.has(id)) problems.push('duplicate species id ' + id); seen.add(id); }
-  for (let lv = 1; lv <= 10; lv++) if ((PI.species['lv' + lv] || []).length !== 10) problems.push('level ' + lv + ' has ' + (PI.species['lv' + lv] || []).length + ' species, expected 10');
   for (const l of LANGS) {
     const names = PI.i18n.species[l] || {};
     for (const id of ids) if (!names[id]) problems.push(l + ': no name for species ' + id);
@@ -71,8 +61,7 @@
     for (const id of ids) if (!facts[id]) problems.push(l + ': no fact for species ' + id);
     notes.push(l + ': ' + Object.keys(facts).length + ' species facts');
   }
-  for (const id of ids) if (!PI.speeds[id]) problems.push('no speed for species ' + id);
-  for (const id of Object.keys(PI.speeds)) if (!seen.has(id)) problems.push('speed for unknown species ' + id);
+  for (const sp of PI.species) if (!PI.config.senses[sp.sense]) problems.push('unknown detection range for species ' + sp.id);
   for (const key of ['beach', 'market', 'islands', 'swamp', 'mountain']) if (!ref['map.' + key]) problems.push('en: no map name map.' + key);
 
   PI.tools.i18n = { problems, notes };

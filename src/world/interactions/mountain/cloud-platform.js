@@ -16,17 +16,18 @@ PI.registerInteraction('mountain', 'cloud-platform', {
       if (dx * dx + dy * dy < .8) { m.driftX += cl.dir * cl.cfg.speed; return; } // riding
     }
   },
-  // each cloud is three overlapping white ellipses painted on the ground, with a dithered rim
+  // Each cloud is three overlapping white ellipses painted on the ground: a white top, a pale blue-grey underside
+  // and a thin outline, in flat tones like the sprites. The outline is drawn first, so where puffs overlap only
+  // the outer edge stays.
   drawGround(cfg, st) {
-    const G = PI.gfx, white = 0xffffffff, soft = G.pack(232, 236, 246);
+    const G = PI.gfx, white = 0xffffffff, soft = G.pack(214, 222, 240), line = G.pack(150, 162, 196);
+    const puffs = cl => [[0, 1], [-cl.r * .55, .7], [cl.r * .6, .75]].map(([ox, k]) => [cl.x + ox, cl.y + (ox ? .25 : 0), cl.r * k]);
     for (const cl of st.clouds) {
       if (!G.visible(cl.x, cl.y, cl.r * 16)) continue;
-      for (const [ox, k] of [[0, 1], [-cl.r * .55, .7], [cl.r * .6, .75]]) {
-        G.groundDisc(cl.x + ox, cl.y + (ox ? .25 : 0), cl.r * k, cl.r * k * .6, (i, wx, wy, t) => {
-          if (t > .72 && G.dither(wx, wy) < (t - .72) / .28) return;
-          G.col[i] = t > .55 && (wy & 1) ? soft : white;
-        });
-      }
+      for (const [x, y, r] of puffs(cl)) G.groundDisc(x, y, r, r * .6, i => { G.col[i] = line; G.kind[i] = G.KIND.GROUND; }); // no grass grows through
+      for (const [x, y, r] of puffs(cl)) G.groundDisc(x, y, r * .93, r * .6 * .9, (i, wx, wy, t) => {
+        G.col[i] = t > .5 && (wy - G.sy(y, 0) - G.offY) > 0 ? soft : white;
+      });
     }
   },
 });

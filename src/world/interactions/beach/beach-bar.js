@@ -4,11 +4,10 @@
 PI.registerInteraction('beach', 'beach-bar', {
   init(cfg) { for (const b of cfg.bars) b.zone = { x: b.x, y: b.y + 2.9, r: 2 }; }, // the waiting spot in front of the counter
   bake(cfg) {
-    const G = PI.gfx, P = PI.props, bottle = [[90, 160, 120], [226, 150, 60], [200, 80, 90]];
     cfg.bars.forEach((b, n) => {
-      PI.island.addSolid(P.stall(b.x, b.y, 2.4, 1, [150, 104, 70], [[236, 110, 84], [84, 160, 170], [240, 180, 80]][n % 3], 0, 4 + n));
-      P.crate(b.x + 3.3, b.y + .3, .45, [140, 100, 66], .4, 2 + n);
-      for (let k = 0; k < 4; k++) G.capsule(b.x - 1.5 + k * 1, b.y + .4, .95, b.x - 1.5 + k * 1, b.y + .4, 1.5, .16, .08, G.ramp(bottle[k % bottle.length]), G.STYLE.GLOSS, G.KIND.PROP);
+      PI.gfx.sprite('beach-bar', b.x, b.y + 1, { v: n, flip: n % 2 === 1 });
+      PI.island.addSolid({ x: b.x, y: b.y, z0: 0, z1: .9, hx: 2.4, hy: 1, yaw: 0 });
+      PI.props.crate(b.x + 3.3, b.y + .3, .45, null, 0, 2 + n);
     });
   },
   update(cfg, st, dt) {

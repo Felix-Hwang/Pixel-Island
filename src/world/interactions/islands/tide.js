@@ -40,7 +40,7 @@ PI.registerInteraction('islands', 'tide', {
       if (d < dry) continue;
       const vx = px[n] - G.offX, vy = px[n + 1] - G.offY;
       if (vx < 0 || vy < 0 || vx >= G.W || vy >= G.H) continue;
-      G.col[vy * G.W + vx] = d - dry < .12 ? foam : sea[G.clamp(Math.floor((1.2 - (d - dry)) * 2 + G.dither(px[n], px[n + 1])), 0, 2)];
+      G.col[vy * G.W + vx] = d - dry < .12 ? foam : G.flat(sea, (1.2 - (d - dry)) * 2 / 3);
     }
   },
 });

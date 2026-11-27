@@ -86,7 +86,7 @@
           if (steady && top > 0 && !busy) { v.x -= m.driftX / top * steady; v.y -= m.driftY / top * steady; }
         }
       }
-      const a = Math.min(1, cfg.accel * c.agile * m.accel * dt);
+      const a = Math.min(1, cfg.accel * m.accel * dt);
       c.vx += (v.x * top - c.vx) * a; c.vy += (v.y * top - c.vy) * a;
       Mv.step(c, (c.vx + c.kx + m.driftX) * dt, (c.vy + c.ky + m.driftY) * dt);
       const fade = Math.exp(-6 * dt);

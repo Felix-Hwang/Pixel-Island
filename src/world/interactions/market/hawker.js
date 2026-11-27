@@ -4,14 +4,9 @@
 // cfg: spots [{ x, y, yaw }], radius (units), hold (s), immune (s)
 PI.registerInteraction('market', 'hawker', {
   bake(cfg) {
-    const looks = [
-      { shirt: [226, 84, 76], legs: [58, 60, 84], skin: [222, 172, 132], hair: [40, 30, 28], hat: [222, 196, 130] },
-      { shirt: [64, 140, 200], legs: [84, 72, 60], skin: [196, 146, 110], hair: [36, 30, 30] },
-      { shirt: [244, 190, 66], legs: [60, 80, 70], skin: [214, 164, 124], hair: [70, 50, 40], hat: [222, 196, 130] },
-    ];
     cfg.spots.forEach((s, n) => {
-      PI.props.person(s.x, s.y, s.yaw, looks[n % looks.length], { wave: 1, scale: 1.4 });
-      PI.island.addSolid({ x: s.x, y: s.y, r: .4 });
+      PI.gfx.sprite('hawker', s.x, s.y + .5, { v: n, flip: Math.cos(s.yaw) < 0 });
+      PI.island.addSolid({ x: s.x, y: s.y, r: .7 });
     });
   },
   update(cfg, st, dt) {

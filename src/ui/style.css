@@ -27,11 +27,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 #hud .line { display: flex; align-items: baseline; gap: 8px; }
 #hud-level { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #hud-name { color: var(--muted); overflow-wrap: anywhere; }
-.grade, #hud-grade { margin-left: auto; align-self: center; min-width: 18px; padding: 0 4px; font-weight: 800; font-size: 12px; line-height: 16px; text-align: center; color: var(--paper); background: var(--muted); }
-[data-grade="S"] { background: #e23c34; }
-[data-grade="A"] { background: #e08a20; }
-[data-grade="B"] { background: #48a854; }
-[data-grade="C"] { background: #3e80e0; }
+.tag { margin-left: auto; align-self: center; padding: 0 4px; font-weight: 800; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--paper); background: var(--muted); }
 #hud-count { font-weight: 800; font-size: 13px; text-align: right; color: #e23c34; font-variant-numeric: tabular-nums; }
 #hud-status { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 #hud-status:empty { display: none; }
@@ -74,7 +70,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 #screen.bare { padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
 #screen.bare::backdrop { background: rgba(28, 27, 25, .4); }
 .panel.title { gap: 12px; }
-.panel.title .icon { justify-self: center; width: 96px; height: 96px; image-rendering: pixelated; }
+.panel.title .icon { justify-self: center; width: 128px; height: 128px; image-rendering: pixelated; } /* two screen pixels per pixel of the 64 px art */
 .panel.title .logo { margin: -4px 0 10px; font-size: clamp(2.5rem, 1rem + 8vw, 3.6rem); line-height: 1; font-weight: 900; letter-spacing: -.01em; text-align: center; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 0 5px 0 var(--ink); }
 .panel.title button { box-shadow: 3px 3px 0 var(--ink); }
 .panel.title .primary { min-height: 58px; font-size: 18px; color: var(--ink); background: var(--hint); }
@@ -86,7 +82,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .tabs [role="tab"] { flex: 1 0 auto; min-width: 28px; min-height: 44px; padding: 4px 8px; font-weight: 400; border-color: var(--line); }
 .tabs [aria-selected="true"] { font-weight: 800; border-color: var(--ink); background: var(--hint); }
-.tabpanel { display: grid; gap: 8px; }
+.tabpanel, .entries { display: grid; gap: 8px; }
 .swatches { display: flex; gap: 6px; }
 .swatch { flex: 1; min-height: 40px; padding: 0; border-color: var(--line); }
 .swatch[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }

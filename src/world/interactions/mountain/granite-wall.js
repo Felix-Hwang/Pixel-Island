@@ -4,8 +4,7 @@
 PI.registerInteraction('mountain', 'granite-wall', {
   bake(cfg) {
     cfg.walls.forEach((w, n) => {
-      const b = { x: w.x, y: w.y, z0: 0, z1: 1.5, hx: w.hx, hy: w.hy, yaw: 0 };
-      PI.props.box(b, [156, 156, 168], { seed: n * 5 + 2, grain: 1.6 });
+      PI.gfx.sprite('granite-wall', w.x, w.y + w.hy, { seed: n * 1.3 + 1 });
       PI.island.addCover(w.x, w.y + w.hy + 1, 1.2);
     });
   },

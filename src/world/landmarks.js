@@ -1,6 +1,6 @@
 'use strict';
-// Set pieces that give each map its own character: needle trees and a jetty for the beach, an arch, lanterns,
-// shop fronts and a clock tower for the market, pavilions and swim floats for the islands, a boardwalk and
+// Set pieces that give each map its own character (sprites, see src/gfx/sprite.js, except the painted and built ones): needle trees and a jetty for the beach, an arch, lanterns,
+// and a clock tower for the market, pavilions and swim floats for the islands, a boardwalk and
 // stemless palms for the swamp, and a rest house, a trail gate, a rope and a giant flower for the mountain.
 (() => {
   const G = PI.gfx, S = G.STYLE, K = G.KIND, I = PI.island, P = PI.props;
@@ -26,45 +26,20 @@
     }
   };
   // a lamp on a post: a warm point of light for the night map and the jetties
-  M.lamp = (x, y, h = 1.9) => {
-    post(x, y, h, .07);
-    G.ball(x, y, h + .16, .2, G.ramp([255, 208, 120]), S.GLOSS, K.PROP);
-  };
-
+  M.lamp = (x, y) => { G.sprite(I.map && I.map.id === 'swamp' ? 'swamp-lamp' : 'lamp', x, y, { seed: x * 3 + y, glow: true }); };
   // a tall straight trunk with thin drooping needles
-  M.casuarina = (x, y, h = 6, seed = 0, colors = [[58, 78, 76], [80, 104, 88], [112, 130, 100]]) => {
-    post(x, y, h, .22, [96, 72, 70]);
-    for (let n = 0; n < 60; n++) {
-      const k = n + seed * 19, t = .32 + G.rand2(k, 1) * .68, a = G.rand2(k, 2) * 6.283, d = (1 - t) * 1.5 + .25;
-      const lx = x + Math.cos(a) * d, ly = y + Math.sin(a) * d * .6, lz = h * t + .4;
-      const ramp = G.ramp(colors[n % 3]);
-      G.leaf(lx, ly, lz, .3, () => G.capsule(lx, ly, lz, lx + Math.cos(a) * .3, ly, lz - .7, .16, .07, ramp, S.DITHER, K.PROP), .9, n % 3 === 0);
-    }
+  M.casuarina = (x, y, h, seed = 0) => {
+    G.sprite('casuarina', x, y, { seed, sway: .7 });
     I.addSolid({ x, y, r: .28 });
   };
   // Nipah palm of the river banks: no trunk, long fronds rising straight out of the mud.
-  M.nipah = (x, y, scale = 1, seed = 0, colors = [[28, 72, 62], [42, 100, 76], [66, 126, 88]]) => {
-    for (let f = 0; f < 7; f++) {
-      const a = f / 7 * 6.283 + seed, reach = (1.1 + G.rand2(seed * 3 + f, 5) * .5) * scale, dx = Math.cos(a), dy = Math.sin(a) * .7;
-      const mx = x + dx * reach * .45, my = y + dy * reach * .45, mz = 1.7 * scale, tx = x + dx * reach, ty = y + dy * reach, tz = 2 * scale;
-      const ramp = G.ramp(colors[f % 3]);
-      G.leaf(mx, my, mz, .35, () => {
-        G.capsule(x, y, .1, mx, my, mz, .14, .13, ramp, S.DITHER, K.PROP);
-        G.capsule(mx, my, mz, tx, ty, tz, .13, .06, ramp, S.DITHER, K.PROP);
-      }, .6, f % 2 === 0);
-    }
+  M.nipah = (x, y, scale = 1, seed = 0) => {
+    G.sprite('nipah', x, y, { seed, sway: .6 });
     I.addCover(x, y, 1.2 * scale);
   };
   // a giant forest flower: five fat red petals with pale warts around a dark bowl
   M.rafflesia = (x, y, r = .7) => {
-    const petal = G.ramp([196, 64, 44]), bowl = G.ramp([104, 34, 40]), wart = G.ramp([240, 196, 160]);
-    for (let p = 0; p < 5; p++) {
-      const a = p / 5 * 6.283 + .3, px = x + Math.cos(a) * r * .7, py = y + Math.sin(a) * r * .7;
-      G.ball(px, py, .1, r * .52, petal, S.ROUGH, K.PROP, .4);
-      G.ball(px + Math.cos(a) * r * .15, py, .24, .07, wart, S.FLAT, K.PROP);
-    }
-    G.ball(x, y, .14, r * .42, bowl, S.DITHER, K.PROP, .6);
-    G.shadowBlob(x, y, .1, r, 1);
+    G.sprite('rafflesia', x, y + .5, { seed: x + y, flat: true });
     I.addSolid({ x, y, r: r * .5 });
   };
 
@@ -85,55 +60,32 @@
       G.shadowBlob(x, y, z, .16, 1);
     }
   };
-  // the front of a shophouse: shuttered windows upstairs, a door, and the awning over the covered walkway
-  M.shopfront = (h, shutter, awning) => {
-    const front = h.y + h.hy, n = Math.max(2, Math.round(h.hx / 1.1));
-    for (let k = 0; k < n; k++) {
-      const x = h.x - h.hx + (k + .5) * h.hx * 2 / n;
-      P.box({ x, y: front + .04, z0: h.z1 * .55, z1: h.z1 * .86, hx: .26, hy: .04, yaw: 0 }, shutter, { grain: .2 });
-      if (k % 2 === 0) P.box({ x, y: front + .04, z0: 0, z1: h.z1 * .36, hx: .3, hy: .04, yaw: 0 }, [96, 70, 56], { grain: .3 });
-    }
-    P.box({ x: h.x, y: front + .4, z0: h.z1 * .42, z1: h.z1 * .47, hx: h.hx, hy: .4, yaw: 0 }, awning, { grain: .5, seed: 2 });
-  };
   // a white timber tower with a clock face and a pointed grey roof
   M.clockTower = (x, y) => {
-    const white = [255, 250, 232], slate = [98, 106, 124];
-    I.addSolid(P.box({ x, y, z0: 0, z1: 3.4, hx: .95, hy: .95, yaw: 0 }, white, { grain: .5, seed: 1 }));
-    P.box({ x, y, z0: 3.4, z1: 3.6, hx: 1.1, hy: 1.1, yaw: 0 }, slate, { grain: .4 });
-    P.box({ x, y, z0: 3.6, z1: 5, hx: .72, hy: .72, yaw: 0 }, white, { grain: .5, seed: 4 });
-    for (const [z, half] of [[5, .95], [5.3, .68], [5.6, .42], [5.9, .2]]) P.box({ x, y, z0: z, z1: z + .3, hx: half, hy: half, yaw: 0 }, slate, { grain: .4, seed: z });
-    post(x, y, 7, .05, [70, 74, 90]);
-    G.ball(x, y + .74, 4.3, .36, G.ramp([250, 246, 230]), S.FLAT, K.PROP); // the clock face
-    G.ball(x, y + .9, 4.3, .09, G.ramp([40, 40, 52]), S.FLAT, K.PROP);
-    P.box({ x, y: y + .97, z0: 0, z1: 1.3, hx: .3, hy: .03, yaw: 0 }, [96, 70, 56], { grain: .3 });
+    G.sprite('clock-tower', x, y + .95, { v: 0, flip: false });
+    I.addSolid({ x, y, z0: 0, z1: 5, hx: .95, hy: .95, yaw: 0 });
   };
 
   // a beach pavilion: four posts under a thatched roof, with a bench inside
-  M.pavilion = (x, y, thatch = [200, 168, 100]) => {
-    for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) post(x + a * 1.15, y + c * .8, 1.9, .09);
-    I.addSolid(P.box({ x, y, z0: 0, z1: .45, hx: .8, hy: .3, yaw: 0 }, [150, 112, 76], { grain: .8 }));
-    for (const [z, hx, hy] of [[1.9, 1.65, 1.25], [2.15, 1.2, .9], [2.4, .7, .5]]) P.box({ x, y, z0: z, z1: z + .26, hx, hy, yaw: 0 }, thatch, { grain: 1.4, seed: z * 3 });
+  M.pavilion = (x, y) => {
+    const s = G.sprite('pavilion', x, y + 1, { seed: x + y });
+    I.addSolid({ x, y, z0: 0, z1: 2.5, hx: s.w * .42, hy: .9, yaw: 0 });
     I.addCover(x, y + 1.6, 1.2);
   };
   // a line of swim-zone floats on the water around part of an ellipse (angles in radians, 0 = screen right)
   M.buoys = (cx, cy, rx, ry, from, to, ok) => {
-    const n = Math.round((to - from) * Math.max(rx, ry) / 1.5), a = G.ramp([240, 120, 50]), b = G.ramp([250, 250, 244]);
+    const n = Math.round((to - from) * Math.max(rx, ry) / 3);
     for (let k = 0; k <= n; k++) {
       const t = from + (to - from) * k / n, x = cx + Math.cos(t) * rx, y = cy + Math.sin(t) * ry;
-      if (ok && !ok(x, y)) continue;
-      G.ball(x, y, .1, .17, k % 2 ? a : b, S.GLOSS, K.PROP);
+      if (!ok || ok(x, y)) G.sprite('buoy', x, y, { seed: k, shadow: 'contact' });
     }
   };
 
   // a mountain rest house: pale walls, a row of windows and a green pitched roof
-  M.restHouse = (x, y, hx = 3, hy = 1.5) => {
-    const wall = [228, 224, 208], roof = [72, 124, 88];
-    const b = I.addSolid(P.box({ x, y, z0: 0, z1: 2.1, hx, hy, yaw: 0 }, wall, { grain: .5, seed: 2 }));
-    P.box({ x, y, z0: 2.1, z1: 2.4, hx: hx + .3, hy: hy + .3, yaw: 0 }, roof, { grain: .7, seed: 4 });
-    P.box({ x, y, z0: 2.4, z1: 2.75, hx: hx + .1, hy: hy * .55, yaw: 0 }, roof, { grain: .7, seed: 6 });
-    P.box({ x, y: y + hy + .03, z0: .25, z1: .5, hx, hy: .03, yaw: 0 }, [236, 190, 70], { grain: .2 }); // the yellow band along the wall
-    for (let k = 0; k < 5; k++) P.box({ x: x - hx + (k + .5) * hx * .4, y: y + hy + .04, z0: 1, z1: 1.6, hx: .26, hy: .04, yaw: 0 }, [84, 110, 136], { grain: .2 });
-    I.addCover(x, y + hy + 1.2, 1.3);
+  M.restHouse = (x, y) => {
+    const s = G.sprite('rest-house', x, y + 1.2, { v: 0, flip: false });
+    const b = I.addSolid({ x, y, z0: 0, z1: 3, hx: s.w * .42, hy: 1.2, yaw: 0 });
+    I.addCover(x, y + 2.4, 1.3);
     return b;
   };
   // A rope laid on the rock from point to point, as on the summit trail. It is painted on the ground.
@@ -150,12 +102,8 @@
     }
   };
   // two leaning rock horns side by side
-  M.twinPeak = (x, y, h = 6) => {
-    const rock = G.ramp([150, 150, 162]), dark = G.ramp([124, 124, 140]);
-    G.capsule(x - .9, y, 0, x - 1.5, y, h, 1.2, .22, rock, S.DITHER, K.PROP);
-    G.capsule(x + .9, y, 0, x + 1.6, y, h * .92, 1.1, .2, dark, S.DITHER, K.PROP);
-    G.shadowCapsule(x - .9, y, 0, x - 1.5, y, h, 1.1, .22);
-    G.shadowCapsule(x + .9, y, 0, x + 1.6, y, h * .92, 1, .2);
+  M.twinPeak = (x, y) => {
+    G.sprite('twin-peak', x, y + .6, { seed: x + y });
     I.addSolid({ x, y, r: 1.9 });
   };
 })();

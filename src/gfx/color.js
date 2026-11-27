@@ -57,6 +57,6 @@
     return a + (b - a) * fx + (c - a + (a - b + d - c) * fx) * fy;
   };
   G.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  // pick one of a list of flat tones with dither between neighbours
-  G.pick = (tones, v, px, py, spread = .7) => tones[G.clamp(Math.floor(v * tones.length + (G.dither(px, py) - .5) * spread), 0, tones.length - 1)];
+  // one of a list of flat tones for v in 0..1, with no dither: crisp patches that match the sprites
+  G.flat = (tones, v) => tones[v <= 0 ? 0 : v >= 1 ? tones.length - 1 : Math.floor(v * tones.length)];
 })();

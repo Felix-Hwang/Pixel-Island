@@ -8,7 +8,7 @@
   const BANK = [[40, 48, 62], [50, 58, 70]].map(pack);
   const MOSS = [[24, 60, 60], [34, 80, 68], [50, 102, 76], [74, 124, 86]].map(pack);
   const RIVER = [[22, 38, 80], [30, 52, 98], [42, 68, 118]].map(pack);
-  const MOON = pack([156, 186, 224]);
+  const MOON = pack([156, 186, 224]), ROW = 1 / (G.U * G.SIN);
   const NIGHT_LEAF = [[22, 58, 60], [34, 84, 72], [58, 112, 86]];
 
   const riverX = y => 6 + Math.sin(y * .07 + .6) * 20, riverWidth = 2.4;
@@ -26,26 +26,31 @@
 
   PI.registerMap({
     id: 'swamp',
-    scene: { shadowX: .85, shadowY: -.05, shadowTint: [.6, .64, .86], deepTint: [.44, .48, .72] }, // short moon shadows
+    scene: { shadowX: .85, shadowY: -.05, shadowTint: [.6, .64, .86], deepTint: [.44, .48, .72], sprites: [.5, .58, .82] }, // short moon shadows; sprites in moonlight
     start: { x: -12, y: 0 },
     grass: [50, 104, 78], grassDensity: .13,
     riverX, riverWidth, riverAt,
     inRiver: (x, y) => riverAt(x, y) < 0,
+    temperaments: { passive: .33, neutral: .4, aggressive: .27 }, // share of creatures with each temperament
     styles: { passive: { notice: .45, fear: 1.2 }, neutral: { notice: .85 }, aggressive: { notice: 1.05, stamina: 1.3 } }, // it is dark
 
+    // flat tones with crisp edges, drawn the way the sprites are: no dither
     ground(x, y, wx, wy, cell) {
       const r = riverAt(x, y);
       if (r < 0) {
-        if (G.noise(x * 2.2, y * .9 + 3) > .76) return MOON; // moonlight on the water
-        return G.pick(RIVER, .5 + (G.noise(x * .9, y * .4) - .5) * .9 - r * .08, wx, wy, .9);
+        if (G.noise(x * 2.2, y * .9 + 3) > .78) return MOON; // moonlight on the water
+        return G.flat(RIVER, .5 + (G.noise(x * .9, y * .4) - .5) * .9 - r * .08);
       }
-      if (r < .55) return BANK[G.dither(wx, wy) > r / .55 ? 0 : 1];
-      if (G.noise(x * .14 + 9, y * .15) > .55) {
+      if (r < .15) return BANK[0]; // the dark lip of the bank
+      if (r < .55) return BANK[1];
+      const moss = m => G.noise(x * .14 + 9, m * .15) > .55;
+      if (moss(y)) {
         cell.kind = G.KIND.GRASS;
-        return G.pick(MOSS, G.noise(x * .8, y * .9) + (G.rand2(wx, wy) - .5) * .3, wx, wy, .5);
+        if (!moss(y - ROW)) return MOSS[0]; // the far edge of a moss patch
+        return G.flat(MOSS, .2 + G.noise(x * .4, y * .45) * .75);
       }
-      if (G.rand2(wx * 3, wy * 5) > .99) return MUD[3];
-      return G.pick(MUD, .5 + (G.noise(x * .6, y * .8) - .5) * .9, wx, wy, .6);
+      if (G.rand2(wx * 3, wy * 5) > .994) return MUD[3];
+      return G.flat(MUD, .5 + (G.noise(x * .35, y * .45) - .5) * 1.1);
     },
 
     props() {
@@ -70,6 +75,10 @@
       I.scatter(12, 1090, 9, open, (x, y, n) => F.log(x, y, 2 + (n % 3) * .5, n * .9, [70, 62, 66]));
       I.scatter(12, 1120, 9, open, (x, y) => F.stump(x, y, .34, [78, 68, 68]));
       I.scatter(30, 1150, 5, open, (x, y, n) => F.flowers(x, y, [[170, 200, 240], [220, 220, 250]][n % 2], 4, n * 11));
+      // ground details: fallen leaves and twigs on the mud, mossy stones by the water
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      I.scatter(40, 1180, 4, open, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
+      I.scatter(22, 1210, 5, (x, y) => riverAt(x, y) > .8 && riverAt(x, y) < 4 && offWalk(x, y), (x, y, n) => G.sprite('moss-stones', x, y, { seed: n, shadow: 'contact' }));
     },
 
     interactions: {

@@ -9,27 +9,19 @@ PI.config = {
   invincible: 1.5,         // seconds after evolving
   minFood: 2,
   foodBase: lv => lv + 2,
-  // data/grades.js gives every species a grade. edge is taken off chaseCap and fleeCap while the player is that species.
-  grades: {
-    S: { speed: 1.1, accel: 1.3, food: -1, edge: .06 },
-    A: { speed: 1.05, accel: 1.15, food: 0, edge: .03 },
-    B: { speed: 1, accel: 1, food: 0, edge: 0 },
-    C: { speed: .95, accel: .9, food: 0, edge: -.03 },
-    D: { speed: .9, accel: .8, food: 1, edge: -.05 },
-  },
-  // data/senses.js gives every species one of these detection ranges, in units. Hunters also have to be on
+  // data/species.js gives every species one of these detection ranges, in units. Hunters also have to be on
   // screen before they notice the player, so nothing ever chases from outside the view.
   senses: { short: 4, medium: 5.5, wide: 7 },
   senseMax: 7.5,
-  // data/styles.js gives every species one of three temperaments on every map. A map may override any number
-  // here in its own `styles`. pace: wander speed. roam: how far it strays. notice: hunter detection range.
+  // Every creature draws one of three temperaments, by the shares in its map's `temperaments`. A map may override
+  // any number here in its own `styles`. pace: wander speed. roam: how far it strays. notice: hunter detection range.
   // stamina: chase time. chase: chase speed. fear: how early prey runs.
   styles: {
     passive: { pace: .8, roam: .7, notice: .55, stamina: .5, chase: .95, fear: 1.35 },
     neutral: { pace: 1, roam: 1, notice: 1, stamina: 1, chase: 1, fear: 1 },
     aggressive: { pace: 1.2, roam: 1.4, notice: 1.2, stamina: 1.2, chase: 1.05, fear: .65 },
   },
-  meanSpeed: lv => 95 + lv * 9,       // px/s, see data/speeds.js
+  speed: lv => 95 + lv * 9,           // top speed by level, px/s
   speedScale: .056,                   // px/s to world units per second
   sizeOf: lv => 1.35 + (lv - 1) * .0633, // creature size in world units: 1.35 at level 1, 1.92 at level 10
   chaseFactor: .9,

@@ -2,11 +2,11 @@
 // The rules of a round: how it starts, eating, evolving, and the two ways it ends. population.js keeps the map stocked.
 (() => {
   const cfg = PI.config, S = PI.state, I = PI.island, G = PI.gfx, Fx = PI.fx;
-  const Gm = PI.game, pick = PI.pick;
+  const Gm = PI.game;
   const BERRY = [[226, 58, 74], [246, 176, 44], [166, 92, 214]], GOLD = [255, 220, 90];
   Gm.berryColors = BERRY;
 
-  Gm.need = (lv, id) => lv >= 10 ? 0 : Math.max(cfg.minFood, cfg.foodBase(lv) + cfg.grades[PI.grades[id] || 'B'].food);
+  Gm.need = lv => lv >= 10 ? 0 : Math.max(cfg.minFood, cfg.foodBase(lv));
   // Bites that follow each other within config.comboGap seconds climb a major scale, one note a bite.
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
   let combo = 0, lastBite = -9;
@@ -23,17 +23,17 @@
     PI.mapCycle.played(id);
     document.dispatchEvent(new CustomEvent('pi:map', { detail: id }));
   };
-  // The form the player starts in. The page address can set it for testing: ?lv=5, ?species=otter, ?color=red.
-  // A parameter with no value means a random one.
+  // The form the player starts in. The page address can set it for testing: ?lv=5, ?species=triceratops, ?color=red.
+  // A parameter with no value means a random one. A species sets its own level.
   function startingForm() {
     const wantLv = PI.param('lv'), wantSp = PI.param('species'), wantColor = PI.param('color');
-    let lv = 1, sp = null;
+    let lv = 1;
     if (wantLv !== null) { const n = parseInt(wantLv, 10); lv = n >= 1 && n <= 10 ? n : 1 + (Math.random() * 10 | 0); }
     if (wantSp !== null) {
-      sp = PI.speciesById(wantSp) || pick(wantLv !== null ? PI.species['lv' + lv] : PI.allSpecies());
-      lv = PI.levelOf(sp.id);
+      const sp = PI.speciesById(wantSp);
+      lv = sp ? PI.levelOf(sp.id) : wantLv !== null ? lv : 1 + (Math.random() * 10 | 0);
     }
-    return { lv, sp: sp || pick(PI.species['lv' + lv]), color: wantColor && PI.palette.rgb[wantColor] ? wantColor : null };
+    return { lv, sp: PI.speciesOf(lv), color: wantColor && PI.palette.rgb[wantColor] ? wantColor : null };
   }
   // S.history gets one entry for every form the player takes
   const beginForm = p => S.history.push({ lv: p.lv, id: p.sp.id, color: p.color, from: S.time, to: null });
@@ -50,7 +50,7 @@
     const p = PI.makeCreature(form.sp, form.lv, at.x, at.y, true);
     if (form.color) p.color = form.color;
     p.face = Math.PI / 4;
-    S.player = p; S.gauge = 0; S.gifts = 0; S.need = Gm.need(p.lv, p.sp.id); S.killer = null; S.overAt = 0; S.history = []; S.result = null;
+    S.player = p; S.gauge = 0; S.gifts = 0; S.need = Gm.need(p.lv); S.killer = null; S.overAt = 0; S.history = []; S.result = null;
     combo = 0; lastBite = -9;
     S.apexAt = p.lv >= 10 ? S.time + cfg.apexDelay : 0;
     beginForm(p);
@@ -86,16 +86,16 @@
     if (S.gauge >= S.need) evolve();
     PI.ui.hud.update();
   };
-  // The player becomes a random species of the next level. The body flashes white, vanishes into light and comes
+  // The player becomes the species of the next level. The body flashes white, vanishes into light and comes
   // back in its new shape (see drawMorphing in loop.js).
   function evolve() {
     const p = S.player, lv = p.lv + 1;
     endForm();
     p.morph = { t: 0, from: { sp: p.sp, color: p.color, k: p.k, lv: p.lv, r: p.r } };
-    PI.reshape(p, pick(PI.species['lv' + lv]), lv);
+    PI.reshape(p, PI.speciesOf(lv), lv);
     beginForm(p);
     p.invuln = cfg.morph + cfg.invincible;
-    S.gauge = 0; S.gifts = 0; S.need = Gm.need(lv, p.sp.id);
+    S.gauge = 0; S.gifts = 0; S.need = Gm.need(lv);
     Fx.shake(cfg.shake.evolve, .5);
     Fx.flash(.55, .3);
     PI.audio.play(lv >= 10 ? 'sfx_apex_start' : 'sfx_evolve');

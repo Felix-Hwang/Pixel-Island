@@ -42,59 +42,44 @@
 <script src="../src/gfx/wind.js"></script>
 <script src="../src/gfx/marks.js"></script>
 <script src="../data/i18n/species/en.js"></script>
-<script src="../data/species/lv01.js"></script>
-<script src="../data/species/lv02.js"></script>
-<script src="../data/species/lv03.js"></script>
-<script src="../data/species/lv04.js"></script>
-<script src="../data/species/lv05.js"></script>
-<script src="../data/species/lv06.js"></script>
-<script src="../data/species/lv07.js"></script>
-<script src="../data/species/lv08.js"></script>
-<script src="../data/species/lv09.js"></script>
-<script src="../data/species/lv10.js"></script>
-<script src="../data/speeds.js"></script>
+<script src="../data/species.js"></script>
 <script src="../src/creatures/palette.js"></script>
 <script src="../src/creatures/builder.js"></script>
-<script src="../src/creatures/bodies/hexapod.js"></script>
-<script src="../src/creatures/bodies/winged.js"></script>
-<script src="../src/creatures/bodies/worm.js"></script>
-<script src="../src/creatures/bodies/serpent.js"></script>
-<script src="../src/creatures/bodies/quadsmall.js"></script>
-<script src="../src/creatures/bodies/quadlarge.js"></script>
-<script src="../src/creatures/bodies/bird.js"></script>
-<script src="../src/creatures/bodies/aquatic.js"></script>
-<script src="../src/creatures/bodies/crustacean.js"></script>
-<script src="../src/creatures/bodies/reptile.js"></script>
-<script src="../src/creatures/bodies/biped.js"></script>
-<script src="../src/creatures/bodies/quaddino.js"></script>
-<script src="../src/creatures/bodies/longneck.js"></script>
-<script src="../src/creatures/bodies/horned.js"></script>
-<script src="../src/creatures/bodies/pterosaur.js"></script>
+<script src="../src/creatures/bodies/velociraptor.js"></script>
+<script src="../src/creatures/bodies/pachycephalosaurus.js"></script>
+<script src="../src/creatures/bodies/ankylosaurus.js"></script>
+<script src="../src/creatures/bodies/stegosaurus.js"></script>
+<script src="../src/creatures/bodies/parasaurolophus.js"></script>
+<script src="../src/creatures/bodies/triceratops.js"></script>
+<script src="../src/creatures/bodies/tyrannosaurus.js"></script>
+<script src="../src/creatures/bodies/spinosaurus.js"></script>
+<script src="../src/creatures/bodies/brachiosaurus.js"></script>
+<script src="../src/creatures/bodies/argentinosaurus.js"></script>
 <script>
 'use strict';
 // Renders every species alone on flat sand, reads its shadow from the shadow mask, and compares every pair.
 // Same level: the shadows must differ by at least 15%. Different levels: at least 8%.
 (() => {
   const G = PI.gfx, KIND = G.KIND, W = 360, H = 280;
-  const CELL_W = 112, CELL_H = 88, SCALE = 2, COLS = 10, SAME = .15, CROSS = .08;
+  const CELL_W = 112, CELL_H = 88, SCALE = 2, COLS = 5, SAME = .15, CROSS = .08;
   const X0 = W / 2 - 46, Y0 = H / 2 - 62;           // crop of the frame that holds one creature
   G.init(document.getElementById('c'));
   G.setScene({});
   G.setMap(W, H); G.setView(W, H); G.toView();     // one small frame, no scrolling
   const sheet = document.getElementById('sheet'), sctx = sheet.getContext('2d');
-  sheet.width = COLS * CELL_W * SCALE; sheet.height = 10 * CELL_H * SCALE;
+  sheet.width = COLS * CELL_W * SCALE; sheet.height = 2 * CELL_H * SCALE;
   sheet.style.width = sheet.width + 'px';
   sctx.imageSmoothingEnabled = false;
   const SAND = [[214, 190, 148], [222, 199, 156], [229, 207, 164]].map(c => G.pack(...c));
   const list = [];
-  for (let lv = 1; lv <= 10; lv++) PI.species['lv' + lv].forEach((sp, n) => list.push({ sp, lv, n }));
+  PI.species.forEach((sp, n) => list.push({ sp, lv: n + 1, n: 0 }));
   const state = { mode: 'still', turn: false, shadowOnly: false, time: 0 };
 
   function ground() {
     G.clear();
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const i = py * W + px;
-      G.col[i] = G.pick(SAND, G.noise(px * .08, py * .16), px, py);
+      G.col[i] = G.flat(SAND, G.noise(px * .08, py * .16));
       G.kind[i] = KIND.GROUND;
       G.dep[i] = G.depthOf(G.toGround(px + .5, py + .5).y, 0);
     }

@@ -3,8 +3,7 @@
 // end screens. HTML over the live map; all words come from the language files, except the name of the game.
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
-  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'grade', 'move', 'maps'];
-  const AGILITY = { D: 1, C: 2, B: 3, A: 4, S: 5 };
+  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'move', 'maps'];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (text, cls, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const heading = text => { const h = el('h1', null, text); h.id = 'screen-title'; return h; };
@@ -83,23 +82,18 @@
     m.innerHTML = '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(5 - n);
     return m;
   }
-  // a speed ratio of .75 .. 1.35 against the mean of the level, as 1 .. 5 pips
-  const pips = ratio => Math.max(1, Math.min(5, Math.round((ratio - .75) / .15) + 1));
-  function codexEntry(sp, lv, color) {
-    const cfg = PI.config, grade = PI.grades[sp.id] || 'B', speed = (PI.speeds[sp.id] || 100) * cfg.grades[grade].speed;
+  // speed grows with the level: two levels to a pip
+  function codexEntry(sp, color) {
+    const lv = PI.levelOf(sp.id);
     const card = el('article', 'entry'), art = PI.ui.walker(sp, color), body = el('div', 'body'), name = el('h3', null, PI.speciesName(sp.id));
     art.className = 'art';
-    const badge = el('span', 'grade', grade);
-    badge.dataset.grade = grade;
-    name.append(badge);
+    name.append(el('span', 'tag', PI.t('hud.level', { lv })));
     const stat = (label, value) => { const row = el('div', 'stat'); row.append(el('span', 'label', label), value instanceof Node ? value : el('span', null, value)); return row; };
     const stats = el('div', 'stats');
     stats.append(
-      stat(PI.t('codex.speed'), meter(pips(speed / cfg.meanSpeed(lv)))),
-      stat(PI.t('codex.agility'), meter(AGILITY[grade])),
-      stat(PI.t('codex.food'), lv >= 10 ? '-' : String(PI.game.need(lv, sp.id))),
-      stat(PI.t('codex.sense'), PI.t('sense.' + (PI.senses[sp.id] || 'medium'))),
-      stat(PI.t('codex.style'), PI.t('style.' + ((PI.styles[PI.state.map.id] || {})[sp.id] || 'neutral'))));
+      stat(PI.t('codex.speed'), meter(Math.ceil(lv / 2))),
+      stat(PI.t('codex.food'), lv >= 10 ? '-' : String(PI.game.need(lv))),
+      stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)));
     body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)));
     card.append(art, body);
     return card;
@@ -120,7 +114,7 @@
     // the icon and the name of the game, a wide start button, a row of three small buttons, and a row of two
     title() {
       const panel = el('div', 'panel title'), icon = el('img', 'icon'), logo = heading(NAME), row = el('div', 'row'), books = el('div', 'row two');
-      icon.src = 'icons/icon-192.png'; icon.alt = ''; icon.width = 96; icon.height = 96;
+      icon.src = 'icons/icon-192.png'; icon.alt = ''; icon.width = 128; icon.height = 128;
       logo.classList.add('logo'); logo.lang = 'en';
       const start = button(PI.t('menu.start'), 'primary', () => { Sc.hide(); PI.game.start(); });
       start.autofocus = true; start.dataset.sound = 'sfx_game_start';
@@ -159,26 +153,24 @@
       panel.append(backButton());
       return { panel };
     },
-    // every species, ten at a time by level, walking, in a body colour the reader picks
+    // every species, level 1 first, walking, in a body colour the reader picks
     codex() {
-      const panel = el('div', 'panel codex'), swatches = el('div', 'swatches');
-      let lv = 1, color = PI.palette.order[3];
-      const fill = into => into.replaceChildren(...PI.species['lv' + lv].map(sp => codexEntry(sp, lv, color)));
-      const levels = Array.from({ length: 10 }, (v, n) => ({ text: String(n + 1), name: PI.t('hud.level', { lv: n + 1 }) }));
-      const t = tabs(levels, (n, into) => { lv = n + 1; fill(into); }, PI.t('codex.title'));
+      const panel = el('div', 'panel codex'), swatches = el('div', 'swatches'), list = el('div', 'entries');
+      let color = PI.palette.order[3];
+      const fill = () => list.replaceChildren(...PI.species.map(sp => codexEntry(sp, color)));
       for (const key of PI.palette.order) {
         const b = button('', 'swatch', () => {
           color = key;
           for (const other of swatches.children) other.setAttribute('aria-pressed', other === b);
-          fill(t.panel);
+          fill();
         });
         b.style.background = 'rgb(' + PI.palette.rgb[key].join(',') + ')';
         b.setAttribute('aria-label', PI.t('color.' + key));
         b.setAttribute('aria-pressed', key === color);
         swatches.append(b);
       }
-      panel.append(heading(PI.t('codex.title')), el('p', 'muted small', PI.t('codex.intro', { map: PI.t('map.' + PI.state.map.id) })), t.list, swatches, t.panel, backButton());
-      t.select(0);
+      panel.append(heading(PI.t('codex.title')), el('p', 'muted small', PI.t('codex.intro')), swatches, list, backButton());
+      fill();
       PI.ui.animate(panel);
       return { panel, look: 'wide' };
     },

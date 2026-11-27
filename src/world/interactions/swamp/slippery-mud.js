@@ -9,7 +9,7 @@ PI.registerInteraction('swamp', 'slippery-mud', {
         const edge = t + (G.noise(wx * .25, wy * .4) - .5) * .35;
         if (edge > 1) return;
         const streak = G.noise(wx * .12 + wy * .5, wy * .08) > .7; // long wet streaks running down the slope
-        G.col[i] = streak ? gloss : G.pick(tone, G.noise(wx * .15, wy * .5), wx, wy);
+        G.col[i] = streak ? gloss : G.flat(tone, G.noise(wx * .15, wy * .5));
       });
     }
   },

@@ -3,12 +3,18 @@
 // cfg: pools [{ x, y, rx, ry }], speed (factor in a pool), sea (factor in the sea)
 PI.registerInteraction('beach', 'tide-pool', {
   bake(cfg) {
-    const G = PI.gfx, water = [[96, 116, 168], [116, 138, 182], [142, 160, 196]].map(c => G.pack(c[0], c[1], c[2])), rim = G.pack(150, 104, 104);
-    for (const p of cfg.pools) {
+    const G = PI.gfx, pack = c => G.pack(c[0], c[1], c[2]);
+    const water = [[84, 98, 156], [104, 124, 176], [136, 156, 198]].map(pack), shine = pack([214, 206, 226]);
+    const line = pack([112, 72, 88]), rim = pack([168, 118, 112]);
+    for (const p of cfg.pools) { // flat bands of water inside a wet rim with a dark outline, like the sprites
       G.groundDisc(p.x, p.y, p.rx, p.ry, (i, wx, wy, t) => {
         const edge = t + (G.noise(wx * .3, wy * .5) - .5) * .25;
         if (edge > 1) return;
-        G.col[i] = edge > .86 ? rim : G.pick(water, .9 - edge * .7 + (G.noise(wx * .2, wy * .6) - .5) * .3, wx, wy);
+        if (edge > .95) G.col[i] = line;
+        else if (edge > .84) G.col[i] = rim;
+        else if (edge > .8) G.col[i] = line;
+        else if (G.noise(wx * .35, wy * 1.6) > .78 && edge < .7) G.col[i] = shine;
+        else G.col[i] = water[edge < .45 ? 0 : edge < .68 ? 1 : 2];
       });
     }
   },

@@ -9,7 +9,7 @@
   const WET = [[168, 116, 110], [184, 130, 116], [198, 144, 122]].map(pack);
   const SEA = [[80, 68, 132], [96, 80, 146], [116, 94, 156], [140, 108, 162], [170, 124, 160]].map(pack);
   const GLINT = [[244, 150, 96], [252, 196, 120]].map(pack);
-  const FOAM = pack([255, 236, 220]);
+  const FOAM = pack([255, 236, 220]), ROW = 1 / (G.U * G.SIN);
   const DUNE = [[112, 104, 72], [140, 128, 78], [170, 150, 84], [198, 172, 96]].map(pack);
   const SUNSET_PALM = { bark: [84, 58, 66], leaf: [52, 74, 72] };
   const DUSK_BUSH = [[70, 84, 70], [104, 112, 74], [150, 140, 84]];
@@ -26,30 +26,43 @@
 
   const map = PI.registerMap({
     id: 'beach',
-    scene: { shadowX: 2.1, shadowY: -.28, shadowTint: [.62, .45, .64], deepTint: [.44, .3, .5] }, // the sun is low, so shadows are long
+    scene: { shadowX: 1.1, shadowY: -.18, shadowTint: [.76, .62, .74], deepTint: [.6, .46, .6], sprites: [1, .8, .8] }, // a low sun; sprites take the sunset glow
     start: { x: 0, y: -2 },
     grass: [150, 138, 80], grassDensity: .2,
     shoreAt, crowns: [],
     steady: .3, // AI creatures push back against this share of the waves
+    temperaments: { passive: .29, neutral: .39, aggressive: .32 }, // share of creatures with each temperament
     styles: { passive: { pace: .75, fear: 1.4 }, aggressive: { roam: 1.5 } },
 
+    // Flat tones in broad patches with crisp one-pixel lines where the ground changes, drawn the way the sprites are:
+    // no dither. ROW is one screen pixel in world units along y.
     ground(x, y, wx, wy, cell) {
       const shore = shoreAt(x) + (G.noise(x * .5, 3) - .5) * .9;
       if (y > shore) {
         const depth = y - shore;
-        if (depth < .45 && G.rand2(wx, wy) > .3) return FOAM;
+        if (depth < ROW * 2) return FOAM;
+        if (depth < ROW * 3) return SEA[4];
         const sun = Math.max(0, 1 - Math.abs(x - SUN_X) / 13) * .2; // more glitter in the path of the sun
-        if (G.noise(x * 1.1 + 5, y * 3.2) > .69 - sun) return GLINT[G.rand2(wx, wy) > .6 - sun ? 1 : 0]; // the low sun on the water
-        return G.pick(SEA, .85 - depth * .035 + (G.noise(x * .5, y * 1.5 + 9) - .5) * .5, wx, wy);
+        const g = G.noise(x * 1.1 + 5, y * 3.2);
+        if (g > .72 - sun) return GLINT[g > .8 - sun ? 1 : 0]; // the low sun on the water
+        const band = .85 - depth * .035 + (G.noise(x * .5, y * 1.5 + 9) - .5) * .5;
+        return SEA[G.clamp(Math.floor(band * SEA.length), 0, SEA.length - 1)];
       }
-      if (y > shore - 1.6) return G.pick(WET, G.noise(x * .8, y * 1.2) + (y - shore + 1.6) * .2, wx, wy);
-      if (y < duneAt(x)) {
+      if (y > shore - 1.6) {
+        if (y < shore - 1.6 + ROW) return WET[0]; // the line the last wave left
+        return WET[G.noise(x * .8, y * 1.2) + (y - shore + 1.6) * .2 > .75 ? 2 : 1];
+      }
+      const dune = duneAt(x);
+      if (y < dune) {
         cell.kind = G.KIND.GRASS;
-        return G.pick(DUNE, G.noise(x * .7, y * .9) + (G.rand2(wx, wy) - .5) * .3, wx, wy, .5);
+        if (y > dune - ROW) return DUNE[0];
+        return DUNE[G.clamp(Math.floor(G.noise(x * .7, y * .9) * 2.6) + 1, 1, 3)];
       }
-      if (G.rand2(wx * 3, wy * 7) > .988) return SAND[3];
-      const ripple = Math.sin(y * 4 + G.noise(x * .4, y) * 3) * .06;
-      return G.pick(SAND, .5 + (G.noise(x * .6, y * .8) - .5) * .8 + ripple, wx, wy, .6);
+      if (y < dune + ROW) return SAND[0];
+      if (G.rand2(wx * 3, wy * 7) > .994) return SAND[0]; // a dark grain here and there
+      if (G.rand2(wx * 5, wy * 3) > .996) return SAND[3];
+      if (Math.sin(y * 4.2 + G.noise(x * .35, y * .5) * 4) > .95 && G.noise(x * .25 + 3, y * .3) > .45) return SAND[0]; // wind ripples
+      return SAND[G.noise(x * .18, y * .22) + (G.noise(x * .9, y * 1.1) - .5) * .25 > .52 ? 2 : 1];
     },
 
     props() {
@@ -63,13 +76,9 @@
       [[21, 0, .25, [70, 130, 190]], [27.5, .6, -.2, [226, 92, 84]], [-31, .2, .15, [240, 232, 214]]].forEach(([x, dy, yaw, rgb]) =>
         I.addSolid(P.boat(x, shoreAt(x) - 3 + dy, yaw, rgb))); // fishing boats pulled up on the sand
       I.scatter(18, 140, 7, (x, y) => y < duneAt(x) + 5, (x, y, n) => M.casuarina(x, y, 5.4 + (n % 3) * .7, n));
-      I.scatter(12, 210, 8, (x, y) => y > -38 && y < shoreAt(x) - 6, (x, y, n) => // beach towels
-        P.box({ x, y, z0: 0, z1: .06, hx: .9, hy: .5, yaw: (n % 5 - 2) * .2 }, CLOTH[n % CLOTH.length], { grain: .3, topTone: 3.2 }));
-      const log = G.ramp([120, 86, 70]);
-      I.scatter(7, 260, 10, (x, y) => Math.abs(y - shoreAt(x) + 3.5) < 2, (x, y) => { // washed-up logs
-        G.capsule(x, y, .22, x + 2.7, y + .4, .22, .24, .2, log, G.STYLE.ROUGH, G.KIND.PROP);
-        G.shadowCapsule(x, y, .22, x + 2.7, y + .4, .22, .22, .2);
-      });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      I.scatter(12, 210, 8, (x, y) => y > -38 && y < shoreAt(x) - 6, (x, y, n) => lay('towel', x, y, n));
+      I.scatter(7, 260, 10, (x, y) => Math.abs(y - shoreAt(x) + 3.5) < 2, (x, y) => F.log(x, y)); // washed-up logs
       I.scatter(16, 300, 7, (x, y) => y < shoreAt(x) - 3, (x, y, n) => F.rock(x, y, .5 + (n % 3) * .12, [150, 112, 118], n));
       I.scatter(8, 420, 9, (x, y) => y > shoreAt(x) + 3, (x, y, n) => F.rock(x, y, .6 + (n % 3) * .15, [112, 92, 128], n)); // rocks in the surf
       I.scatter(22, 500, 5, (x, y) => y < duneAt(x) + 2, (x, y, n) => F.bush(x, y, .8 + (n % 2) * .15, n * 3, DUSK_BUSH));
@@ -81,6 +90,10 @@
       I.scatter(7, 640, 14, onSand, (x, y) => P.sandcastle(x, y));
       I.scatter(8, 670, 12, onSand, (x, y, n) => P.surfboard(x, y, CLOTH[n % CLOTH.length]));
       I.scatter(7, 700, 13, onSand, (x, y, n) => P.beachBall(x, y, CLOTH[(n + 1) % CLOTH.length]));
+      // ground details: pebbles on the sand, seaweed and driftwood along the tide line, grass at the foot of the dunes
+      I.scatter(34, 800, 5, (x, y) => y > duneAt(x) + 2 && y < shoreAt(x) - 2.5, (x, y, n) => lay('pebbles', x, y, n));
+      I.scatter(26, 830, 4, (x, y) => Math.abs(y - shoreAt(x) + .9) < .6, (x, y, n) => lay(n % 3 ? 'seaweed' : 'driftwood', x, y, n));
+      I.scatter(40, 860, 3, (x, y) => Math.abs(y - duneAt(x) - 1) < 2.2, (x, y, n) => G.sprite('beach-grass', x, y, { seed: n, sway: 1, shadow: 'contact' }));
       I.scatter(40, 730, 4.5, (x, y) => y > duneAt(x) + 2 && y < shoreAt(x) - 1.8, (x, y, n) => F.shells(x, y, n));
       I.scatter(26, 760, 5, (x, y) => y < duneAt(x), (x, y, n) => F.flowers(x, y, [[250, 214, 120], [244, 150, 130], [240, 236, 220]][n % 3], 5, n * 7));
     },

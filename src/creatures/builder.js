@@ -17,9 +17,13 @@
   const R = { s: null, t: 0, gait: { phase: 0, run: 0, mix: 0, moving: false, q: 0 }, flap: 0 };
   const ease = t => t * t * (3 - 2 * t);
 
+  // Ivory (bone) is shaded one step brighter than other materials: horns, plates and crests are thin and mostly
+  // face the camera, and drawn in the usual middle tones they looked grey instead of cream.
   const rampOf = m => {
     const key = m === true ? 'dark' : m || 'body';
-    return ramps[key] || (ramps[key] = G.ramp(mats[key] || mats.body));
+    if (ramps[key]) return ramps[key];
+    const r = G.ramp(mats[key] || mats.body);
+    return (ramps[key] = key === 'bone' ? Uint32Array.of(r[1], r[2], r[3], r[4], r[4]) : r);
   };
   // tall and wide carry the squash and stretch: a stretched body is taller and thinner, a squashed one lower and wider
   function world(l) {

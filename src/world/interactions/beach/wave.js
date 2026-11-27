@@ -19,19 +19,19 @@ PI.registerInteraction('beach', 'wave', {
       Wd.knock(c, 0, -cfg.push * 6); // a knock of 6v travels about v units
     }
   },
-  // a thin sheet of water with a foam line at its front, drawn in dither over the sand
+  // a thin sheet of water with a foam line at its front, laid evenly over the sand
   drawGround(cfg, st) {
     if (!st.reach) return;
-    const G = PI.gfx, map = PI.world.map, FOAM = G.pack(255, 240, 226), WATER = [150, 128, 178], tick = st.t * 8 | 0;
+    const G = PI.gfx, map = PI.world.map, FOAM = G.pack(255, 240, 226), WATER = [150, 128, 178];
     for (let px = 0; px < G.W; px++) {
-      const x = (px + .5 - G.ox) / G.U, shore = map.shoreAt(x), wx = px + G.offX;
+      const x = (px + .5 - G.ox) / G.U, shore = map.shoreAt(x);
       const front = shore - st.reach + Math.sin(x * .9 + st.t * 2) * .25;
       const y0 = Math.max(0, Math.floor(G.sy(front, 0))), y1 = Math.min(G.H - 1, Math.ceil(G.sy(shore, 0)));
       for (let py = y0; py <= y1; py++) {
-        const i = py * G.W + px, wy = py + G.offY;
+        const i = py * G.W + px;
         if (G.kind[i] !== G.KIND.GROUND && G.kind[i] !== G.KIND.GRASS) continue;
-        if (py - y0 < 2) { if (G.rand2(wx, wy + tick) > .25) G.col[i] = FOAM; }
-        else if (G.dither(wx, wy) > .3) G.blend(i, WATER, .42);
+        if (py - y0 < 2) G.col[i] = FOAM;
+        else G.blend(i, WATER, .32);
       }
     }
   },

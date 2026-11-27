@@ -5,15 +5,15 @@ Play: https://felix-hwang.github.io/Pixel-Island/
 
 ## Overview
 
-Pixel Island is a single-player browser game. You start as a level 1 creature, eat creatures of a lower level, and evolve until you reach level 10. There are 100 species, ten per level, and five maps.
+Pixel Island is a single-player browser game. You start as the smallest dinosaur, eat dinosaurs of a lower level, and evolve until you reach level 10. There are ten species, one dinosaur per level, and five maps.
 
-The game has no build step and no dependencies. Its own software renderer draws every creature and map, and a script in `tools/audio` synthesizes the music and the sound effects. The interface comes in Korean, English, Chinese and Malay, and the game runs on phones and desktops.
+The game has no build step and no dependencies. Its own software renderer draws every creature and the ground. Trees, rocks, stalls and the other map objects are pixel-art sprites drawn with RD Flow 64 by Retro Diffusion, and a script in `tools/audio` synthesizes the music and the sound effects. The interface comes in Korean, English, Chinese and Malay, and the game runs on phones and desktops.
 
 License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 
 ## Rules
 
-- Touch a creature of a lower level to eat it. A full food gauge turns you into a random species of the next level. A level needs its number plus 2 in food.
+- Touch a creature of a lower level to eat it. A full food gauge turns you into the dinosaur of the next level. A level needs its number plus 2 in food.
 - Touch a creature of a higher level and the round is over. Creatures of your own level only push you.
 - At levels 1 and 2 you can also eat the berries on the ground.
 - Thirty seconds after you reach level 10, the round ends in a win.
@@ -23,7 +23,7 @@ License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 - Hunters run a little slower than you, but some lunge at close range. Once a chase has lasted 2 seconds you speed up little by little, until you match the top speed of your fastest chaser or run 15% faster than usual. The extra speed fades when the chase ends.
 - You cannot be hurt for a moment after you evolve.
 - Food from terrain, such as food stalls and clams, fills at most half of a gauge.
-- Species of one level differ in grade (S, A, B, C or D), detection range and temperament. The field guide in the main menu lists them.
+- Each dinosaur has its own detection range and way of moving. Temperament is drawn for every creature, in a mix that differs by map. The field guide in the main menu lists all ten.
 
 The Enemy pursuit setting has three choices, and On is the default. Off stops hunters from coming after you, but touching one still ends the round. In Peaceful a touch only pushes you, so you cannot lose.
 
@@ -63,10 +63,10 @@ Four parameters in the page address set up a test. A parameter with no value pic
 | --- | --- | --- |
 | `map` | a map id | `?map=swamp` |
 | `lv` | a starting level, 1 to 10 | `?lv=7` |
-| `species` | a species id from `data/species` | `?species=otter` |
+| `species` | a species id from `data/species.js` | `?species=triceratops` |
 | `color` | red, orange, yellow, green, blue, indigo or violet | `?color=blue` |
 
-To change a sound, edit `tools/audio/sfx.js` or `tools/audio/bgm.js` and run `node tools/audio/build.js`. The build needs Node.js and ffmpeg.
+To change a sound, edit `tools/audio/sfx.js` or `tools/audio/bgm.js` and run `node tools/audio/build.js`. The build needs Node.js and ffmpeg. `tools/sprites/pack.py` packs the chosen sprites into `assets/sprites/atlas.png`; it needs Python and Pillow.
 
 `.github/workflows/pages.yml` deploys every push to `main` once the Pages source of the repository is set to "GitHub Actions".
 
@@ -77,15 +77,16 @@ Every file is a plain script that adds to one global object, `PI`. `index.html` 
 ```
 index.html       load order and page shell
 src/core/        constants, state, rules, population, movement, frame loop, sound
-src/gfx/         the renderer
+src/gfx/         the renderer, and the sprite drawing
 src/creatures/   body templates, animation, senses
 src/behaviors/   8 movement patterns, one per file
 src/world/       map baking, 5 maps, 25 terrain effects
 src/ui/          screens, notices, status card
 src/i18n/        language and string lookup
-data/            species, speeds, grades, detection ranges, temperaments, text in four languages
-tools/           two data check pages and the audio build
+data/            the ten species, the sprite index and text in four languages
+tools/           two data check pages, the audio build and the sprite packer
 assets/audio/    9 music tracks and 48 sound effects, as MP3
+assets/sprites/  the map-object sprites in one atlas
 ```
 
 Balance numbers such as creature size, population, the share of hunters and chase speeds are in `src/core/config.js`. A new map or terrain effect also has to be listed in `src/world/manifest.js`.

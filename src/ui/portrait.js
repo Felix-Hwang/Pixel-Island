@@ -3,7 +3,7 @@
 // buffers and copied out. The next frame repaints the view, so nothing of it shows in the game.
 (() => {
   const cache = {}, walks = new Map(), PAPER = PI.gfx.pack(243, 239, 228);
-  const SIZE = { small: { w: 64, h: 48, k: 1.8 }, large: { w: 112, h: 84, k: 2.6 } };
+  const SIZE = { small: { w: 64, h: 48, k: 2.1 }, large: { w: 112, h: 84, k: 3.3 } };
   // one frame as ImageData: the species in that colour, facing down and to the right, at a point of its walk
   function shot(sp, color, size, phase) {
     const G = PI.gfx, W = Math.min(size.w, G.W), H = Math.min(size.h, G.H);
@@ -41,7 +41,7 @@
     if (!frames) {
       frames = Array.from({ length: 8 }, (v, n) => shot(sp, color, SIZE.large, (n + .5) / 8));
       walks.set(key, frames);
-      if (walks.size > 20) walks.delete(walks.keys().next().value); // two pages of ten; older ones are drawn again when asked for
+      if (walks.size > 20) walks.delete(walks.keys().next().value); // two colours of ten; older ones are drawn again when asked for
     }
     const canvas = toCanvas(frames[0]);
     canvas.frames = frames;

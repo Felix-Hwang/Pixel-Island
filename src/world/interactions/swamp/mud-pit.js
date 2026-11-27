@@ -9,8 +9,8 @@ PI.registerInteraction('swamp', 'mud-pit', {
       G.groundDisc(p.x, p.y, p.r, p.r, (i, wx, wy, t) => {
         const edge = t + (G.noise(wx * .3, wy * .5) - .5) * .3;
         if (edge > 1) return;
-        const ring = Math.abs((edge * 3) % 1 - .5) < .1 && G.rand2(wx, wy) > .45; // rings of wet mud around the centre
-        G.col[i] = ring ? shine : G.pick(mud, 1 - edge * .8, wx, wy);
+        const ring = Math.abs((edge * 3) % 1 - .5) < .06; // rings of wet mud around the centre
+        G.col[i] = edge > .94 ? mud[0] : ring ? shine : G.flat(mud, 1 - edge * .8);
       });
     }
   },

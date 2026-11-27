@@ -27,14 +27,19 @@
     S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null;
   };
 
-  const gradeOf = id => cfg.grades[PI.grades[id]] ? PI.grades[id] : 'B';
-  const speedOf = id => (PI.speeds[id] || 100) * cfg.speedScale * cfg.grades[gradeOf(id)].speed;
-  // style and sense depend on the species and, for style, on the map being played
+  // A temperament drawn from the shares the map gives (temperaments in the map file).
+  function temperament() {
+    const shares = S.map && S.map.temperaments;
+    if (!shares) return 'neutral';
+    let r = Math.random();
+    for (const [key, share] of Object.entries(shares)) { r -= share; if (r <= 0) return key; }
+    return 'neutral';
+  }
+  // speed follows the level and sense the species; every creature draws its own temperament
   function traits(c) {
-    const id = c.sp.id, map = S.map, table = map && PI.styles[map.id];
-    c.grade = gradeOf(id); c.agile = cfg.grades[c.grade].accel; c.speed = speedOf(id);
-    c.style = (table && table[id]) || 'neutral';
-    c.sense = cfg.senses[PI.senses[id]] || cfg.senses.medium;
+    c.speed = cfg.speed(c.lv) * cfg.speedScale;
+    c.style = temperament();
+    c.sense = cfg.senses[c.sp.sense] || cfg.senses.medium;
   }
   PI.styleOf = c => (S.map && S.map.styles && S.map.styles[c.style]) || cfg.styles[c.style] || cfg.styles.neutral;
 
@@ -42,7 +47,7 @@
   PI.makeCreature = (sp, lv, x, y, isPlayer = false) => {
     const c = {
       sp, lv, isPlayer, x, y,
-      grade: 'B', agile: 1, speed: 1, style: 'neutral', sense: 0,
+      speed: 1, style: 'neutral', sense: 0,
       vx: 0, vy: 0,
       kx: 0, ky: 0,           // knock velocity, fades out
       sepX: 0, sepY: 0,       // push away from a crowd, set every frame

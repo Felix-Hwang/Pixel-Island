@@ -10,7 +10,7 @@
     red: [214, 64, 56], orange: [236, 136, 50], yellow: [238, 204, 68], green: [86, 168, 80],
     blue: [64, 132, 214], indigo: [70, 78, 168], violet: [156, 88, 192],
   };
-  const CREAM = [255, 244, 214], BONE = [240, 230, 206], SHADE = [46, 44, 70], SHADE_DARK = [36, 34, 58];
+  const CREAM = [255, 244, 214], BONE = [252, 238, 186], SHADE = [46, 44, 70], SHADE_DARK = [36, 34, 58];
   const order = Object.keys(rgb), mats = {};
   for (const key of order) {
     const c = rgb[key];

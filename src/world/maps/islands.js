@@ -1,6 +1,6 @@
 'use strict';
 // Map: a white sand island and four islets in shallow emerald water, with a jetty, pavilions and swim floats.
-// The renderer has no transparency, so the water is all colour and dither. The whole sea can be waded.
+// The water is flat bands of colour, paler toward the sand, with a crisp foam line. The whole sea can be waded.
 // Two sandbars join the big island to its nearest islets at low tide.
 (() => {
   const G = PI.gfx, F = PI.flora, P = PI.props, I = PI.island, M = PI.landmarks;
@@ -42,24 +42,28 @@
     // The current would carry everything round the island, so AI creatures swim against most of it and keep
     // to a small area at a slow pace.
     steady: .85,
+    temperaments: { passive: .49, neutral: .26, aggressive: .25 }, // share of creatures with each temperament
     styles: {
       passive: { pace: .7, roam: .5, notice: .45 },
       neutral: { pace: .9, roam: .8, chase: .95 },
       aggressive: { pace: 1.1, roam: 1.1, chase: 1 },
     },
 
+    // flat tones with crisp edges, drawn the way the sprites are: no dither
     ground(x, y, wx, wy) {
       const s = sandAt(x, y);
       if (s < 1) {
-        if (s > .92) return G.pick(DAMP, G.noise(x * .9, y * 1.1) + (s - .92) * 4, wx, wy);
-        if (G.rand2(wx * 5, wy * 3) > .99) return SAND[0]; // shells and pebbles
-        return G.pick(SAND, .55 + (G.noise(x * .5, y * .7) - .5) * .7 + Math.sin(x * 3 + y * 1.5) * .04, wx, wy, .6);
+        if (s > .92) return s > .985 ? DAMP[0] : G.flat(DAMP, .3 + G.noise(x * .9, y * 1.1) * .7); // the wet rim, outlined
+        if (G.rand2(wx * 5, wy * 3) > .994) return SAND[0]; // a grain or a bit of shell
+        if (Math.sin(x * 1.2 + y * 3.6 + G.noise(x * .4, y * .4) * 4) > .96 && G.noise(x * .3 + 7, y * .3) > .5) return SAND[1]; // wind ripples
+        return SAND[G.noise(x * .2, y * .25) + (G.noise(x * .9, y * 1.1) - .5) * .25 > .5 ? 3 : 2];
       }
-      if (barAt(x, y) < 1) return G.pick(DAMP, G.noise(x * .9, y * 1.1), wx, wy);
-      if (s < 1.04 && G.rand2(wx, wy) > .4) return SPARK; // a line of foam on the beach
-      if (G.noise(x * 1.3 + 2, y * 3.4) > .74) return SPARK;
+      const bar = barAt(x, y);
+      if (bar < 1) return bar > .9 ? DAMP[0] : G.flat(DAMP, .3 + G.noise(x * .9, y * 1.1) * .7);
+      if (s < 1.03) return SPARK; // a line of foam on the beach
+      if (G.noise(x * 1.3 + 2, y * 3.4) > .76) return SPARK;
       const depth = G.clamp((s - 1) * .55, 0, 1); // paler near the sand, deeper out between the islands
-      return G.pick(SEA, .95 - depth * .8 + (G.noise(x * .45, y * 1.3 + 4) - .5) * .3, wx, wy, .9);
+      return G.flat(SEA, .95 - depth * .8 + (G.noise(x * .45, y * 1.3 + 4) - .5) * .3);
     },
 
     props() {
@@ -80,8 +84,11 @@
         F.reeds(x, y, .7, coral[n % coral.length], 5, n * 3);
         I.addCover(x, y, 1);
       });
-      I.scatter(6, 800, 8, (x, y) => sandAt(x, y) < .7, (x, y, n) => // beach towels
-        P.box({ x, y, z0: 0, z1: .06, hx: .9, hy: .5, yaw: (n % 5 - 2) * .2 }, [[240, 116, 124], [70, 150, 190], [246, 186, 70]][n % 3], { grain: .3, topTone: 3.2 }));
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      I.scatter(6, 800, 8, (x, y) => sandAt(x, y) < .7, (x, y, n) => lay('towel', x, y, n));
+      // ground details: pebbles on the sand, seaweed and driftwood along the waterline
+      I.scatter(26, 1040, 5, (x, y) => sandAt(x, y) < .85, (x, y, n) => lay('pebbles', x, y, n));
+      I.scatter(18, 1070, 5, (x, y) => { const s = sandAt(x, y); return s > .88 && s < .97; }, (x, y, n) => lay(n % 3 ? 'seaweed' : 'driftwood', x, y, n));
       I.scatter(8, 830, 7, (x, y) => sandAt(x, y) < .8, (x, y, n) => { // young palms, also on the islets
         F.palm(x, y, 2.2 + G.rand2(n, 13) * .8, (n % 2 ? .4 : -.4), n * 2.3 + 5);
         I.addSolid({ x, y, r: .28 });

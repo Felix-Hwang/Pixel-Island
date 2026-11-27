@@ -76,6 +76,7 @@
     for (let n = first; n < last; n++) {
       const tuft = tufts[n], vx = tuft.px - offX, vy = tuft.py - offY;
       if (vx < -3 || vx > W + 3) continue;
+      if (vx >= 0 && vx < W && vy >= 0 && vy < H && kinds[vy * W + vx] !== KIND.GRASS) continue; // painted over this frame (a cloud)
       const gust = Math.sin(t * .8 + tuft.phase) + .5 * Math.sin(t * 2.1 + tuft.phase * 2.3);
       const tones = baked[tuft.i] ? tuft.dark : tuft.tones;
       for (let k = 1; k <= tuft.h; k++) {
