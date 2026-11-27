@@ -18,7 +18,7 @@
   // A new creature. During a round it arrives just outside the view, more often on the side the player is heading
   // for, and walks in toward where the player is going. anywhere: used when a map is first filled.
   Gm.spawn = (lv = pickLevel(S.player ? S.player.lv : 1), anywhere = false) => {
-    const c = PI.makeCreature(PI.speciesOf(lv), lv, 0, 0), p = S.player, open = (x, y) => I.edge(x, y) < .8 && !PI.world.blocked(c, x, y);
+    const c = PI.makeCreature(PI.randomSpecies(), lv, 0, 0), p = S.player, open = (x, y) => I.edge(x, y) < .8 && !PI.world.blocked(c, x, y);
     let at = null;
     if (!anywhere && p) {
       const near = Math.random() < .25; // a quarter arrive right beside the screen and walk in; the rest settle further out

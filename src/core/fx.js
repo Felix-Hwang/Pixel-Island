@@ -9,8 +9,16 @@
     1: ['..X..', '.XX..', '..X..', '..X..', '..X..', '..X..', '.XXX.'],
     2: ['.XXX.', 'X...X', '....X', '...X.', '..X..', '.X...', 'XXXXX'],
     3: ['XXXX.', '....X', '....X', '.XXX.', '....X', '....X', 'XXXX.'],
+    4: ['...X.', '..XX.', '.X.X.', 'X..X.', 'XXXXX', '...X.', '...X.'],
+    5: ['XXXXX', 'X....', 'XXXX.', '....X', '....X', 'X...X', '.XXX.'],
+    6: ['..XX.', '.X...', 'X....', 'XXXX.', 'X...X', 'X...X', '.XXX.'],
+    7: ['XXXXX', '....X', '...X.', '..X..', '.X...', '.X...', '.X...'],
+    8: ['.XXX.', 'X...X', 'X...X', '.XXX.', 'X...X', 'X...X', '.XXX.'],
+    9: ['.XXX.', 'X...X', 'X...X', '.XXXX', '....X', '...X.', '.XX..'],
+    0: ['.XXX.', 'X...X', 'X..XX', 'X.X.X', 'XX..X', 'X...X', '.XXX.'],
+    x: ['.....', '.....', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X'],
   };
-  let parts = [], rings = [], texts = [], glows = [], beams = [];
+  let parts = [], rings = [], texts = [], glows = [], beams = [], puffs = [];
   let shakeFor = 0, shakeLen = 1, shakeBy = 0, flashFor = 0, flashLen = 1, flashBy = 0;
   const calm = () => G.still();
   const rich = () => !calm();
@@ -33,7 +41,16 @@
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (G.dither(px, py) < a) col[py * W + px] = INK;
     }
   }
-  Fx.reset = () => { parts = []; rings = []; texts = []; glows = []; beams = []; shakeFor = 0; flashFor = 0; };
+  Fx.reset = () => { parts = []; rings = []; texts = []; glows = []; beams = []; puffs = []; shakeFor = 0; flashFor = 0; };
+  // n soft clouds of dust kicked up from a ground point; size grows them (1 for a small foot)
+  Fx.puff = (x, y, rgb, n = 2, size = 1) => {
+    if (!rich() && puffs.length > 20) return;
+    const color = pack(rgb), pale = pack(rgb.map(v => v + (255 - v) * .35));
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, v = .6 + Math.random() * .8 * size;
+      puffs.push({ x: x + Math.cos(a) * .2, y: y + Math.sin(a) * .15, z: .05, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, vz: .6 + Math.random() * .6, t: 0, life: .35 + Math.random() * .25 * size, r: .8 + size * .9, color, pale });
+    }
+  };
   // n pixels thrown out of (x, y, z); power is their speed in units per second
   Fx.burst = (x, y, z, rgb, n = 10, power = 5) => {
     if (!rich()) n = Math.ceil(n / 3);
@@ -86,6 +103,8 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.z < 0) { p.z = 0; p.vz *= -.35; p.vx *= .5; p.vy *= .5; }
     }
+    for (const p of puffs) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= .9; p.vy *= .9; p.vz *= .92; }
+    puffs = puffs.filter(p => p.t < p.life);
     for (const r of rings) r.t += dt;
     for (const t of texts) t.t += dt;
     parts = parts.filter(p => p.life > 0);
@@ -142,6 +161,14 @@
     for (const r of rings) {
       const u = r.t / r.life;
       G.groundRing(r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - (1 - u) * (1 - u)), r.color, u > .6 ? 2 : 0, 0);
+    }
+    for (const p of puffs) { // a round cloud that swells and thins out in a dither as it fades
+      const u = p.t / p.life, r = p.r * (.6 + u * .8), cx = G.sx(p.x), cy = G.sy(p.y, p.z), keep = 1 - u * u;
+      for (let py = Math.floor(cy - r); py <= Math.ceil(cy + r); py++) for (let px = Math.floor(cx - r); px <= Math.ceil(cx + r); px++) {
+        const q = ((px + .5 - cx) ** 2 + (py + .5 - cy) ** 2) / (r * r);
+        if (q > 1 || G.dither(px + G.offX, py + G.offY) > keep * (1.1 - q * .5)) continue;
+        put(px, py, py < cy - r * .3 ? p.pale : p.color);
+      }
     }
     for (const p of parts) {
       const px = Math.round(G.sx(p.x)), py = Math.round(G.sy(p.y, p.z));

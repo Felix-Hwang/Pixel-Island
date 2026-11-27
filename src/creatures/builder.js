@@ -14,7 +14,9 @@
   let k = 1, px = 0, py = 0, faceCos = 1, faceSin = 0, lean = 0, bob = 0, sway = 0, twist = 0, tall = 1, wide = 1, baseZ = 0, mats = null, ramps = null, shadow = true, dim = false;
   // k: the creature's size. px, py: where it stands. faceCos, faceSin: the way it faces.
   // gait.run is 1 while running; gait.mix runs 0..1 from a slow walk to a full run
-  const R = { s: null, t: 0, gait: { phase: 0, run: 0, mix: 0, moving: false, q: 0 }, flap: 0 };
+  // g: how grown the creature is, 0 for a level-1 hatchling to 1 at level 10. Templates grow horns, frills, plates,
+  // crests, sails and long necks with it (R.adult and R.grown), so a species reads as the same animal at every age.
+  const R = { s: null, t: 0, g: 1, gait: { phase: 0, run: 0, mix: 0, moving: false, q: 0 }, flap: 0 };
   const ease = t => t * t * (3 - 2 * t);
 
   // Ivory (bone) is shaded one step brighter than other materials: horns, plates and crests are thin and mostly
@@ -140,7 +142,8 @@
   // Eyes, only where the head surface is actually visible. A big enough head gets a white of the eye with the
   // pupil on the side the animal is facing; a small head gets a single dark pixel.
   R.eyes = (head, r) => {
-    const big = r * k * G.U >= 2.3, ahead = faceCos > .35 ? 1 : faceCos < -.35 ? -1 : 0;
+    if (G.cover) return;
+    const big = r * k * G.U >= (R.g < .45 ? 1.5 : 2.3), ahead = faceCos > .35 ? 1 : faceCos < -.35 ? -1 : 0;
     for (const side of [1, -1]) {
       const w = world([head[0] + r * .5, head[1] + side * r * .72, head[2] + r * .3]);
       const i = G.index(w[0], w[1], w[2]);
@@ -154,21 +157,31 @@
   };
   // true when the animal faces more toward the viewer than away: lets a template add face detail only when it shows
   R.front = () => faceSin > -.3;
+  // a share that grows with age: least on a hatchling, 1 on an adult
+  R.adult = (least = .35) => least + (1 - least) * R.g;
+  // a point on the way from base to tip that a young animal has grown only part of the way to
+  R.grown = (base, tip, least = .35) => mix(base, tip, R.adult(least));
 
   const B = PI.builder = {};
-  B.radius = c => c.k * G.clamp((c.sp.sil.len || c.sp.sil.wing || 1) * .34, .3, .62);
+  // The body scale that makes species sp look PI.config.grownSize(lv) big (the square root of its grown height
+  // times its length), and the collision radius, which depends on the level alone.
+  B.scaleOf = (sp, lv) => PI.config.grownSize(lv) / Math.sqrt(PI.bodies[sp.body].height(1) * (sp.sil.len || 1));
+  B.radius = c => PI.config.grownSize(c.lv) * PI.config.grownReach;
   // advance the animation state of one creature. ratio: current speed / its own top speed.
   B.tick = (c, dt, vx, vy, ratio) => {
     const tmpl = PI.bodies[c.sp.body];
     c.gaitQ += (ratio - c.gaitQ) * Math.min(1, dt * 12);
     const was = c.moving;
     c.moving = c.gaitQ > .08;
+    c.stepped = false;
     if (!c.running && c.gaitQ > .7) c.running = true; else if (c.running && c.gaitQ < .55) c.running = false;
     c.runQ += ((c.running ? 1 : 0) - c.runQ) * Math.min(1, dt * 9);
     if (c.moving !== was) c.sqv += c.moving ? -2.2 : 1.6; // crouch into the first step, settle on stopping
     if (c.moving) {
       const cadence = (2 + 1.1 * c.runQ) * (tmpl.cadence || 1); // steps per second rise with the run
+      const before = c.gaitPhase;
       c.gaitPhase = frac(c.gaitPhase + dt * cadence);
+      c.stepped = Math.floor(before * 2) !== Math.floor(c.gaitPhase * 2); // a foot has just come down
       const want = Math.atan2(vy, vx) + (c.isPlayer || !PI.motion ? 0 : PI.motion.faceOffset(c));
       let diff = want - c.face;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -179,9 +192,13 @@
     c.sq = G.clamp(c.sq + c.sqv * dt, -.5, .6);
     if (c.pop > 0) c.pop = Math.max(0, c.pop - dt * 3);
     if (c.morph) { c.morph.t += dt; if (c.morph.t >= PI.config.morph) c.morph = null; }
+    if (c.grow) { // after a level-up it flickers between its old size and its new one, then settles at the new one
+      const to = B.scaleOf(c.sp, c.lv), u = (c.grow.t += dt) / PI.config.growTime;
+      if (u >= 1) { c.k = to; c.grow = null; } else c.k = u > .6 || Math.floor(u * 12) % 2 === 0 ? to : c.grow.from;
+    }
   };
   // c: { x, y, face, k, sp, color, gaitPhase, gaitQ, runQ, moving, running, pop, sq }.
-  // opt.dim draws a dark silhouette and opt.flash a body of white light.
+  // opt.dim draws a dark silhouette, opt.flash a body of white light and opt.ghost a pale copy (an afterimage).
   B.draw = (c, time, opt = {}) => {
     const tmpl = PI.bodies[c.sp.body], g = R.gait, s = c.sp.sil, pal = PI.palette;
     k = c.k * (1 + (c.pop || 0) * .3);
@@ -189,7 +206,7 @@
     px = Math.round(c.x * G.U) / G.U; py = Math.round(c.y * G.U * G.SIN) / (G.U * G.SIN);
     faceCos = Math.cos(c.face); faceSin = Math.sin(c.face);
     dim = !!opt.dim;
-    mats = opt.flash ? pal.flash : dim ? pal.dim : pal.mats[c.color];
+    mats = opt.flash ? pal.flash : dim ? pal.dim : opt.ghost ? pal.ghost[c.color] : pal.mats[c.color];
     ramps = mats.ramps || (mats.ramps = {});
     shadow = opt.shadow !== false && !(c.lift > 1);
     g.moving = !!c.moving; g.run = c.running ? 1 : 0; g.mix = c.runQ || 0; g.q = Math.min(1.2, c.gaitQ || 0);
@@ -203,7 +220,8 @@
     twist = g.moving && !hover ? Math.cos(g.phase * TAU) * .07 * (1 - g.mix * .4) : 0; // and the spine turns: the front swings one way as the back swings the other
     // stretch in the air and squash on landing while running, on top of the spring
     const squash = G.clamp((c.sq || 0) + (g.moving ? (beat - .55) * .14 * g.mix * spring : 0), -.42, .5);
-    tall = 1 + squash * .8; wide = 1 - squash * .42;
+    const young = 1 - (R.g = G.clamp(((c.lv || 10) - 1) / 9, 0, 1)); // the young are rounder and lower
+    tall = (1 + squash * .8) * (1 - young * .06); wide = (1 - squash * .42) * (1 + young * .1);
     baseZ = (hover ? (hover + Math.round(Math.sin(Math.floor(time * 6) / 6 * 2.2 + seed) * 2) * .03) * k : 0) + (c.lift || 0);
     const rate = !hover && !g.moving ? 0 : g.run ? 6 : g.moving ? 4.2 : 2.6; // wing beats per second
     R.flap = rate ? FLAP[Math.floor(time * rate * FLAP.length + seed) & 3] : .15;
@@ -216,6 +234,6 @@
   // how far above the ground the top of the creature is, for placing the stars
   B.headHeight = c => {
     const s = c.sp.sil, tmpl = PI.bodies[c.sp.body];
-    return c.k * ((s.hover || 0) + (tmpl.height ? tmpl.height(s) : (s.h || .4) + .35));
+    return c.k * ((s.hover || 0) + tmpl.height(G.clamp(((c.lv || 10) - 1) / 9, 0, 1)));
   };
 })();

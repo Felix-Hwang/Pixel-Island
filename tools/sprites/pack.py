@@ -38,6 +38,8 @@ PICKS = {
     # mountain
     "rafflesia": "ADF", "rest-house": "BD", "twin-peak": "CD", "cairn": "ACF", "spire": "BCDE", "granite-wall": "ACDF",
     "trail-gate": "A",
+    # the nest the player hatches from at the start of a round
+    "nest-egg": "C", "nest": "F",
 }
 WIDTH, GAP = 1024, 1
 

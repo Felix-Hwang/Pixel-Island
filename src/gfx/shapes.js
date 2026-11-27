@@ -9,6 +9,9 @@
   let axial = false, ax = 0, ay = 0, az = 0; // inside a capsule: light the ball as a slice of a cylinder
   // G.under: when set to a ramp, the underside of every ball drawn is painted from it (a paler belly)
   G.under = null;
+  // G.cover: when set to an array of the view's size, balls only mark the pixels they cover in it, whatever is in
+  // front of them. The player's x-ray silhouette is made this way (see loop.js).
+  G.cover = null;
   // While a slab is set, depth is taken as if the shape were squeezed toward the ground line y. A creature is
   // drawn this way: its parts keep their order among themselves, but all of it sorts at its feet, the way a
   // sprite would. Without this the back half of a large animal vanished into any wall it stood in front of.
@@ -44,6 +47,7 @@
         const nx = (px + .5 - cx) / rx, q = nx * nx + ny * ny;
         if (q > 1) continue;
         const nz = Math.sqrt(1 - q), d = cd + r * nz, i = py * W + px;
+        if (G.cover) { G.cover[i] = 1; continue; }
         if (!rec && d <= dep[i]) continue;
         let l;
         if (axial) { // drop the part of the normal that runs along the capsule, so neighbouring slices shade alike

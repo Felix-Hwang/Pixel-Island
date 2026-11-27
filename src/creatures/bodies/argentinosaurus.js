@@ -9,13 +9,14 @@ PI.bodies.argentinosaurus = {
     const rear = [-.25, 0, .78], front = [.3, 0, .78];
     R.torso(rear, front, .27, .25, .32);
     for (let i = 0; i < 9; i++) { const f = -.36 + i * .08; R.ball([f, 0, 1.02 - Math.abs(f + .02) * .3], .055, 'dark'); } // the ridge of bumps
-    const neck = [[.36, 0, .8], [.54, R.wave(.5) * .02, .9], [.7, R.wave(1) * .03, 1], [.82, R.wave(1.4) * .03, 1.06]];
+    const out = f => .36 + (f - .36) * R.adult(.6); // the neck grows longer with age
+    const neck = [[.36, 0, .8], [out(.54), R.wave(.5) * .02, .9], [out(.7), R.wave(1) * .03, 1], [out(.82), R.wave(1.4) * .03, 1.06]];
     R.chain(neck, .17, .11);
-    R.bone([.42, 0, .7], [.74, 0, .92], .08, .06, 'light'); // the pale front of the neck
-    const head = [.9, 0, 1.08];
-    R.bone([.84, 0, 1.08], [.98, 0, 1.05], .13, .1);
-    R.bone([.98, 0, 1.04], [1.1, 0, .99], .09, .065); // the snout
-    R.ball([.86, 0, 1.18], .05, 'dark'); // the brow
+    R.bone([.42, 0, .7], [out(.74), 0, .92], .08, .06, 'light'); // the pale front of the neck
+    const head = [out(.9), 0, 1.08];
+    R.bone([out(.84), 0, 1.08], [out(.98), 0, 1.05], .13, .1);
+    R.bone([out(.98), 0, 1.04], [out(1.1), 0, .99], .09, .065); // the snout
+    R.ball([out(.86), 0, 1.18], .05, 'dark'); // the brow
     R.chain([[-.3, 0, .86], [-.52, R.wave(1) * .04, .96], [-.72, R.wave(1.6) * .05, 1.08], [-.86, R.wave(2.2) * .05, 1.2]], .14, .03); // the tail
     const legs = [[.22, 1, 0, 0], [.22, -1, .5, .12], [-.26, 1, .5, .5], [-.26, -1, 0, .62]];
     for (const [f, side, ph, phRun] of legs) {

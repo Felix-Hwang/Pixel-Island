@@ -48,6 +48,22 @@
     }
     return { x: I.map.start ? I.map.start.x : 0, y: I.map.start ? I.map.start.y : 0 };
   };
+  // The open place nearest to a point: nothing solid on it, and nothing in front of it (toward the camera) that
+  // could stand tall enough to hide it, such as a tree or a house. The player starts and hatches there.
+  I.openSpot = at => {
+    const clear = (x, y) => {
+      if (!I.walkable(x, y) || I.edge(x, y) > .6) return false;
+      return !I.solids.some(s => {
+        const ext = s.r != null ? s.r : Math.hypot(s.hx, s.hy), dy = s.y - y;
+        return Math.abs(s.x - x) < 4.5 + ext && dy > -1.5 - ext && dy < 9 + ext;
+      });
+    };
+    for (let r = 0; r <= 16; r += 1.5) for (let n = 0, steps = Math.max(1, Math.round(r * 3)); n < steps; n++) {
+      const a = n / steps * Math.PI * 2, x = at.x + Math.cos(a) * r, y = at.y + Math.sin(a) * r;
+      if (clear(x, y)) return { x, y };
+    }
+    return { x: at.x, y: at.y };
+  };
   // places where a hiding creature likes to sit; props and maps add to this while baking
   I.addCover = (x, y, r) => I.cover.push({ x, y, r });
   // Up to count points spread over the map, the same every time for the same seed. Points keep gap apart,

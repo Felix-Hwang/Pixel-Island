@@ -4,13 +4,14 @@
 // pale toothed jaw and a small crest; strong arms with ivory claws; and a tail that curls up and over at its tip.
 PI.bodies.spinosaurus = {
   cadence: .95, bounce: .8, lean: .12,
-  height: () => 1.65,
+  height: g => 1.65 - (1 - g) * .48,
   build(R) {
     const hip = [-.05, 0, .76], chest = [.38, 0, .7];
     R.torso(hip, chest, .24, .2, .25);
     R.haunch(-.04, .72, .18, .15);
     const tops = [[-.1, 1.35], [0, 1.47], [.07, 1.55], [.14, 1.6], [.21, 1.61], [.28, 1.6], [.35, 1.5], [.42, 1.3], [.48, 1.1]];
-    tops.forEach(([f, top], i) => { // the sail: green skin low down, ivory spines and pale skin above
+    tops.forEach(([f, top], i) => { // the sail: green skin low down, ivory spines and pale skin above; low on a hatchling
+      top = .98 + (top - .98) * R.adult(.25);
       R.bone([f, 0, .98], [f - .01, 0, .98 + (top - .98) * .45], .07, .06, i % 3 === 1 ? 'dark' : false);
       R.bone([f - .01, 0, .98 + (top - .98) * .4], [f - .02, 0, top], .06, .03, i % 2 ? 'light' : 'bone');
     });

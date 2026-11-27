@@ -23,7 +23,12 @@ PI.config = {
   },
   speed: lv => 95 + lv * 9,           // top speed by level, px/s
   speedScale: .056,                   // px/s to world units per second
-  sizeOf: lv => 1.35 + (lv - 1) * .0633, // creature size in world units: 1.35 at level 1, 1.92 at level 10
+  // Every species grows through all ten levels. grownSize is how big a creature of that level looks, in world units
+  // (the square root of its height times its length), whatever its species, so a level reads the same on every body:
+  // a hatchling of 1.45 grows to 3.6 at level 10. grownReach: its collision radius as a share of that size.
+  grownSize: lv => 1.45 * Math.pow(2.5, (lv - 1) / 9),
+  grownReach: .33,
+  growTime: .9,           // seconds the body takes to swell to its new size on a level-up
   chaseFactor: .9,
   chaseCap: .9,           // hunters never exceed this share of the player's speed
   stamina: 10, rest: 3,    // seconds a hunter chases, then ignores the player
@@ -40,6 +45,7 @@ PI.config = {
   guard: { range: 2.4, knock: 9, stun: .7 }, // when the safe moment after evolving ends, hunters this close are thrown back
   accel: 11,
   cameraFollow: 2.8,       // how quickly the camera catches up with the player; lower trails further behind
+  cameraLead: .22,         // and it aims this many seconds of the player's movement ahead of it
   eatReach: 1.15,          // the player eats from this share of the two radii; every other contact uses touchReach
   touchReach: .8,
   respawnDelay: 1.6,
@@ -50,9 +56,10 @@ PI.config = {
   stuck: { window: 1.2, moved: .35, escape: .9, giveUp: 3 }, // see unstick() in movement.js
   toastMs: 2500, eatToastMs: 1300, hintMs: 4000,
   comboGap: 2,             // bites closer together than this many seconds raise the pitch of the eating sound
-  hitStop: { eat: .05, over: .15 }, // seconds the world stands still on a bite (3 frames) and on a death
+  hitStop: { eat: .05, over: .15, grow: .08 }, // seconds the world stands still on a bite (3 frames), a death and a level-up
   overDelay: 1.6,          // seconds the camera follows the killer before the game-over panel opens
-  morph: 1.2,              // seconds of the flash at the start of a round and on every evolution
+  morph: 1.2,              // seconds of the flash when a round starts above level 1
+  hatch: 1.3,              // seconds from the start of a round until the egg bursts
   apexDelay: 30,           // seconds at level 10 before the ending
   finale: 5,               // seconds of the ending
   shake: { eat: 2.5, evolve: 5, over: 8, bump: 2, finale: 6 }, // game pixels

@@ -4,17 +4,17 @@
 // front of the dome. A pale chest, short arms, thick legs and a stiff tail that rises a little.
 PI.bodies.pachycephalosaurus = {
   cadence: 1.05, bounce: .9, lean: .2,
-  height: () => 1.6,
+  height: g => 1.6 - (1 - g) * .36,
   build(R) {
     const hip = [-.05, 0, .46], chest = [.14, 0, .62];
     R.torso(hip, chest, .22, .2, .25);
     R.haunch(-.04, .44, .17, .14);
     R.ball([.2, 0, .6], .16, 'light'); // pale chest
-    const dome = [.2, 0, 1.18];
-    R.ball(dome, .36, 'bone');
+    const grown = R.adult(.55), dome = [.2, 0, .86 + .32 * R.adult(.4)]; // a hatchling's dome is a small bump
+    R.ball(dome, .36 * grown, 'bone');
     for (let a = 0; a < 9; a++) { // the knobs ringing the back and the sides of the dome
       const t = (a / 8 - .5) * 3.4;
-      R.ball([dome[0] - Math.cos(t) * .3, Math.sin(t) * .32, dome[2] + .16 - Math.abs(t) * .07], .055, 'dark');
+      R.ball([dome[0] - Math.cos(t) * .3 * grown, Math.sin(t) * .32 * grown, dome[2] + (.16 - Math.abs(t) * .07) * grown], .055 * grown, 'dark');
     }
     R.bone([.32, 0, .86], [.48, 0, .82], .14, .09); // the face under the front of the dome
     R.ball([.52, 0, .8], .06, 'bone'); // beak

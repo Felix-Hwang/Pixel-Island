@@ -9,7 +9,8 @@
   // Effects are fetched in three lots: these after the first press, a map's own when that map is put on screen,
   // and the ending's when the player nears level 10. A sound outside these lists is fetched the first time it is asked for.
   const COMMON = effects('ui_click ui_back ui_select game_start transition spawn eat_berry eat_creature food_bonus evolve guard_burst alert ' +
-    'chase_end bump_edge push death gameover status_stun status_fast status_slow status_hidden status_safe status_blind status_end');
+    'chase_end bump_edge push death gameover status_stun status_fast status_slow status_hidden status_safe status_blind status_end ' +
+    'egg_tick hatch stomp heartbeat');
   const LOCAL = {
     beach: effects('wave coconut_drop drink splash'),
     market: effects('food_stall handcart_hit awning_bounce hawker'),

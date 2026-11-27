@@ -16,8 +16,8 @@ PI.bodies.tyrannosaurus = {
     R.bone([.72, 0, 1.2], [.86, 0, 1.15], .14, .1); // the upper jaw
     R.bone([.58, 0, .98], [.84, 0, .98], .09, .06, 'ink'); // the dark of the open mouth
     R.bone([.44, 0, .86], [.8, 0, .84], .09, .065, 'light'); // the lower jaw
-    for (const f of [.64, .72, .8]) { R.ball([f, 0, 1.06], .035, 'bone'); R.ball([f - .03, 0, .92], .03, 'bone'); } // teeth
-    R.ball([.56, 0, 1.43], .07, 'dark'); // the brow ridge over the eye
+    for (const f of [.64, .72, .8]) { R.ball([f, 0, 1.06], .035 * R.adult(.4), 'bone'); R.ball([f - .03, 0, .92], .03 * R.adult(.4), 'bone'); } // teeth
+    R.ball([.56, 0, 1.43], .07 * R.adult(.3), 'dark'); // the brow ridge over the eye
     R.tail([-.25, 0, .98], .4, .18, .045, { sway: .08, n: 5, rise: .2 });
     for (const side of [1, -1]) {
       const sh = [.42, side * .17, .7];

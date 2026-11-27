@@ -17,14 +17,15 @@
     calmUntil: 0,       // hunters leave the player alone until this time
     apexAt: 0,          // the time at which a level-10 player ascends
     finaleAt: 0,
-    history: [],        // one entry per species the player has been this round: { lv, id, color, from, to }
+    history: [],        // one entry per level the player has been this round: { lv, id, color, from, to }
+    nest: null,         // { x, y }: where the player hatched this round
     freeze: 0,          // seconds the world stands still on a hit
     result: null,       // after a round: { time, beat }; beat is null when the round does not count, see records.js
   };
   S.all = () => S.player ? [S.player, ...S.creatures] : S.creatures;
   S.reset = () => {
     S.time = 0; S.player = null; S.creatures = []; S.morsels = []; S.respawns = []; S.gauge = 0; S.need = 0; S.gifts = 0;
-    S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null;
+    S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null; S.nest = null;
   };
 
   // A temperament drawn from the shares the map gives (temperaments in the map file).
@@ -53,10 +54,13 @@
       sepX: 0, sepY: 0,       // push away from a crowd, set every frame
       face: Math.round(Math.random() * 8) * Math.PI / 4,
       color: PI.palette.random(), seed: Math.random() * 100 | 0,
-      k: cfg.sizeOf(lv), r: 0,
+      k: PI.builder.scaleOf(sp, lv), r: 0,
+      grow: null,             // { t, from } while it swells to the size of a new level
       gaitPhase: Math.random(), gaitQ: 0, runQ: 0, moving: false, running: false, pop: 0,
+      stepped: false,         // a foot came down this frame
       sq: 0, sqv: 0,          // squash and stretch spring; above 0 the body is taller and thinner
       morph: null,            // { t, from } while it flashes into a new shape
+      hatch: null,            // { t } while the player is still in its egg
       lift: 0,                // height above the ground, used by the ending
       stun: 0, invuln: 0, bounce: 0, ride: null, doom: 0,
       rush: 0, hunted: 0,     // the player only: extra share of speed while chased, and seconds chased so far (rush() in senses.js)
@@ -76,7 +80,14 @@
   };
   // turn an existing creature into another species and level
   PI.reshape = (c, sp, lv) => {
-    c.sp = sp; c.lv = lv; c.k = cfg.sizeOf(lv); c.color = PI.palette.random();
+    c.sp = sp; c.lv = lv; c.k = PI.builder.scaleOf(sp, lv); c.color = PI.palette.random(); c.grow = null;
+    traits(c);
+    c.r = PI.builder.radius(c);
+  };
+  // The same creature, one level older: it keeps its species and colour, and its body swells to the new size.
+  PI.growUp = c => {
+    c.grow = { t: 0, from: c.k };
+    c.lv++;
     traits(c);
     c.r = PI.builder.radius(c);
   };

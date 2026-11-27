@@ -5,6 +5,7 @@
   const TIER = ['#48a854', '#3e80e0', '#e0b020', '#e23c34'];
   const byId = id => document.getElementById(id);
   const iconUrl = {};
+  let flying = 0; // bits of food on their way to the gauge; their pips fill when they land
   PI.ui.hud = {
     update() {
       const hud = byId('hud'), S = PI.state, p = S.player;
@@ -23,11 +24,11 @@
         pips.setAttribute('aria-label', PI.t('hud.food', { have: Math.min(S.gauge, S.need), need: S.need }));
         if (pips.children.length !== S.need) pips.innerHTML = '<i></i>'.repeat(S.need);
         [...pips.children].forEach((pip, k) => { // a pip jumps as it fills
-          const filled = k < S.gauge;
+          const filled = k < S.gauge - flying;
           if (filled && !pip.classList.contains('on') && !PI.gfx.still()) pip.animate([{ transform: 'scale(2.2)' }, { transform: 'none' }], { duration: 240, easing: 'steps(4)' });
           pip.classList.toggle('on', filled);
         });
-        pips.classList.toggle('last', S.gauge === S.need - 1); // the last empty pip blinks
+        pips.classList.toggle('last', S.gauge - flying === S.need - 1); // the last empty pip blinks
       }
       const chips = PI.statusOf(p).map(key => {
         const chip = document.createElement('span'), icon = document.createElement('img');
@@ -39,6 +40,42 @@
       });
       byId('hud-status').replaceChildren(...chips);
     },
+    // n bits of food fly from the creature c on screen into the gauge, one after another
+    fly(c, n) {
+      const G = PI.gfx, pips = byId('hud-pips');
+      if (G.still() || byId('hud').hidden || !pips.children.length) return;
+      const box = G.canvas.getBoundingClientRect(), sx = box.width / G.W, sy = box.height / G.H;
+      const x = box.left + G.sx(c.x) * sx, y = box.top + G.sy(c.y, PI.builder.headHeight(c) * .6) * sy;
+      for (let k = 0; k < n; k++) {
+        const bit = document.createElement('i'), pip = pips.children[Math.min(pips.children.length - 1, PI.state.gauge + flying)];
+        if (!pip) return;
+        const to = pip.getBoundingClientRect();
+        bit.className = 'food-bit';
+        bit.style.left = x + 'px'; bit.style.top = y + 'px';
+        document.body.append(bit);
+        flying++;
+        const dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
+        bit.animate([
+          { transform: 'translate(-50%, -50%) scale(1.6)' },
+          { transform: `translate(calc(-50% + ${dx * .35}px), calc(-50% + ${dy * .35 - 40}px)) scale(1.2)`, offset: .35 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.8)` },
+        ], { duration: 420, delay: k * 90, easing: 'ease-in', fill: 'both' }).finished.then(() => {
+          bit.remove(); flying = Math.max(0, flying - 1); PI.ui.hud.update();
+        });
+      }
+    },
+  };
+  // a big word in the middle of the screen that drops in and fades: the level-up
+  PI.ui.banner = (text, tier) => {
+    const old = byId('banner');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'banner';
+    el.setAttribute('role', 'status');
+    el.textContent = text;
+    el.style.setProperty('--tier', TIER[tier]);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 1700);
   };
   byId('exit').addEventListener('click', () => PI.ui.screens.exit());
   addEventListener('keydown', e => { if (e.key === 'Escape') PI.ui.screens.exit(); });

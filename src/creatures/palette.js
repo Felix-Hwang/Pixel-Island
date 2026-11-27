@@ -28,6 +28,11 @@
     dim: { body: SHADE, dark: SHADE_DARK, light: SHADE, bone: SHADE, ink: SHADE_DARK },
     // a body made of light, shown for a moment while a creature changes shape
     flash: { body: [255, 250, 226], dark: [255, 238, 190], light: [255, 255, 246], bone: [255, 255, 246], ink: [250, 226, 170] },
+    // a pale copy of each colour, for the afterimages a fast player leaves behind
+    ghost: Object.fromEntries(order.map(key => {
+      const pale = mats[key].light.map(v => Math.round(v + (255 - v) * .35));
+      return [key, { body: pale, dark: mats[key].light, light: pale, bone: pale, ink: mats[key].light }];
+    })),
     random: () => order[Math.random() * order.length | 0],
   };
 })();

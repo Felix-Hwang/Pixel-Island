@@ -4,7 +4,7 @@
 // crest that sweeps up from the back of the head and curls back over the neck. Dark bands across the back.
 PI.bodies.parasaurolophus = {
   cadence: 1, bounce: .8, lean: .12,
-  height: () => 1.6,
+  height: g => 1.6 - (1 - g) * .38,
   build(R) {
     const hip = [-.05, 0, .8], chest = [.4, 0, .74];
     R.torso(hip, chest, .26, .22, .28);
@@ -14,7 +14,7 @@ PI.bodies.parasaurolophus = {
     R.belly(chest, [.58, 0, .84], .16, .12); // neck and pale throat
     R.bone(head, [.74, 0, .84], .13, .09);
     R.bone([.74, 0, .83], [.86, 0, .79], .08, .06, 'bone'); // the flat bill
-    R.chain([[.6, 0, 1.02], [.52, 0, 1.3], [.4, 0, 1.49], [.22, 0, 1.52], [.08, 0, 1.4]], .075, .05, 'bone'); // the crest
+    R.chain([[.6, 0, 1.02], [.52, 0, 1.3], [.4, 0, 1.49], [.22, 0, 1.52], [.08, 0, 1.4]].map(p => R.grown([.6, 0, 1.02], p, .25)), .075, .05, 'bone'); // the crest, a stub on a hatchling
     R.tail([-.15, 0, .86], .36, .15, .04, { sway: .08, n: 4, rise: .15 });
     for (const side of [1, -1]) {
       const sh = [.45, side * .15, .66];

@@ -1,6 +1,6 @@
 'use strict';
-// The main menu, the guide, the settings, the field guide to all species, the guide to the maps, and the two
-// end screens. HTML over the live map; all words come from the language files, except the name of the game.
+// The main menu, the dinosaur picker, the guide, the settings, the field guide to all species, the guide to the
+// maps, and the two end screens. HTML over the live map; all words come from the language files, except the name of the game.
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
   const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'move', 'maps'];
@@ -76,27 +76,48 @@
     });
     return { list, panel, select };
   }
-  // a row of five pips, n of them filled
-  function meter(n) {
-    const m = el('span', 'meter');
-    m.innerHTML = '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(5 - n);
-    return m;
+  // the species at levels 1, 4, 7 and 10, side by side and to scale: how it grows up
+  function growth(sp, color) {
+    const strip = el('div', 'growth');
+    strip.setAttribute('role', 'img');
+    strip.setAttribute('aria-label', PI.t('codex.growth'));
+    for (const lv of [1, 4, 7, 10]) {
+      const step = el('figure'), art = el('img', 'art');
+      art.src = PI.ui.portrait(sp, color, lv, true); art.alt = '';
+      step.append(art, el('figcaption', null, PI.t('hud.level', { lv })));
+      strip.append(step);
+    }
+    return strip;
   }
-  // speed grows with the level: two levels to a pip
+  // the RD Flow 64 picture of a grown animal, the facts, and the game's own model at four ages
   function codexEntry(sp, color) {
-    const lv = PI.levelOf(sp.id);
-    const card = el('article', 'entry'), art = PI.ui.walker(sp, color), body = el('div', 'body'), name = el('h3', null, PI.speciesName(sp.id));
-    art.className = 'art';
-    name.append(el('span', 'tag', PI.t('hud.level', { lv })));
-    const stat = (label, value) => { const row = el('div', 'stat'); row.append(el('span', 'label', label), value instanceof Node ? value : el('span', null, value)); return row; };
+    const card = el('article', 'entry'), art = dinoArt(sp), body = el('div', 'body'), name = el('h3', null, PI.speciesName(sp.id));
+    art.className = 'art dino';
+    tint(art, color);
+    const stat = (label, value) => { const row = el('div', 'stat'); row.append(el('span', 'label', label), el('span', null, value)); return row; };
     const stats = el('div', 'stats');
-    stats.append(
-      stat(PI.t('codex.speed'), meter(Math.ceil(lv / 2))),
-      stat(PI.t('codex.food'), lv >= 10 ? '-' : String(PI.game.need(lv))),
-      stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)));
+    stats.append(stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)));
     body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)));
-    card.append(art, body);
+    card.append(art, body, growth(sp, color));
     return card;
+  }
+  // The RD Flow 64 picture of a species (assets/dinos), turned toward one of the body colours. The pictures are
+  // green; a hue turn and a brightness change bring them close to the colour the animal will have in the game.
+  const GREEN = PI.palette.rgb.green;
+  function hsv([r, g, b]) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, max / 255];
+  }
+  function dinoArt(sp) {
+    const img = el('img', 'dino');
+    img.src = 'assets/dinos/' + sp.id + '.png'; img.alt = ''; img.width = 64; img.height = 64;
+    return img;
+  }
+  function tint(img, color) {
+    if (!PI.palette.rgb[color]) { img.style.filter = ''; return; }
+    const [h0, v0] = hsv(GREEN), [h1, v1] = hsv(PI.palette.rgb[color]);
+    img.style.filter = `hue-rotate(${Math.round(h1 - h0)}deg) brightness(${Math.pow(v1 / v0, .7).toFixed(2)})`;
   }
   // what one map looks like, what stands on it, and what its five terrain effects do
   function mapInfo(id) {
@@ -116,7 +137,7 @@
       const panel = el('div', 'panel title'), icon = el('img', 'icon'), logo = heading(NAME), row = el('div', 'row'), books = el('div', 'row two');
       icon.src = 'icons/icon-192.png'; icon.alt = ''; icon.width = 128; icon.height = 128;
       logo.classList.add('logo'); logo.lang = 'en';
-      const start = button(PI.t('menu.start'), 'primary', () => { Sc.hide(); PI.game.start(); });
+      const start = button(PI.t('menu.start'), 'primary', () => Sc.show('pick'));
       start.autofocus = true; start.dataset.sound = 'sfx_game_start';
       row.append(
         button(PI.t('menu.language'), null, () => PI.ui.language.open(() => Sc.show('title'))),
@@ -125,6 +146,47 @@
       books.append(button(PI.t('menu.codex'), null, () => Sc.show('codex')), button(PI.t('menu.maps'), null, () => Sc.show('maps')));
       panel.append(icon, logo, start, row, books);
       return { panel, look: 'bare' };
+    },
+    // Before a round: one of the ten dinosaurs, or a random one, and a body colour. The last choice is kept, and
+    // the hatch button has the focus, so a returning player starts with one key.
+    pick() {
+      const panel = el('div', 'panel pick'), grid = el('div', 'dinos'), swatches = el('div', 'swatches'), preview = el('div', 'preview');
+      let { species, color } = PI.game.choice.get();
+      const arts = [];
+      const show = () => {
+        for (const b of grid.children) b.setAttribute('aria-pressed', b.dataset.id === species);
+        for (const b of swatches.children) b.setAttribute('aria-pressed', b.dataset.color === color);
+        for (const img of arts) tint(img, color);
+        const sp = PI.speciesById(species);
+        preview.replaceChildren(...(sp ? [growth(sp, PI.palette.rgb[color] ? color : 'green')] : []));
+        preview.hidden = !sp;
+      };
+      for (const sp of [...PI.species, null]) {
+        const id = sp ? sp.id : 'random', b = button('', 'dino-card', () => { species = id; show(); });
+        b.dataset.id = id;
+        if (sp) { const img = dinoArt(sp); arts.push(img); b.append(img); } else b.append(el('span', 'dice', '?'));
+        b.append(el('span', 'name', sp ? PI.speciesName(sp.id) : PI.t('pick.random')));
+        grid.append(b);
+      }
+      for (const key of [...PI.palette.order, 'random']) {
+        const b = button(key === 'random' ? '?' : '', 'swatch', () => { color = key; show(); });
+        b.dataset.color = key;
+        if (key !== 'random') b.style.background = 'rgb(' + PI.palette.rgb[key].join(',') + ')';
+        b.setAttribute('aria-label', key === 'random' ? PI.t('pick.random') : PI.t('color.' + key));
+        swatches.append(b);
+      }
+      const actions = el('div', 'buttons'), go = button(PI.t('pick.go'), 'primary', () => {
+        PI.game.choice.set(species, color);
+        Sc.hide();
+        PI.game.start();
+      });
+      go.autofocus = true; go.dataset.sound = 'sfx_game_start';
+      const back = button(PI.t('menu.back'), 'quiet', () => Sc.show('title'));
+      back.dataset.sound = 'back'; back.dataset.back = '';
+      actions.append(go, back);
+      panel.append(heading(PI.t('pick.title')), el('p', 'muted small', PI.t('pick.intro')), grid, el('h2', null, PI.t('pick.color')), swatches, preview, actions);
+      show();
+      return { panel, look: 'wide' };
     },
     guide() {
       const panel = el('div', 'panel guide');
@@ -153,7 +215,7 @@
       panel.append(backButton());
       return { panel };
     },
-    // every species, level 1 first, walking, in a body colour the reader picks
+    // every species, in a body colour the reader picks
     codex() {
       const panel = el('div', 'panel codex'), swatches = el('div', 'swatches'), list = el('div', 'entries');
       let color = PI.palette.order[3];
@@ -171,7 +233,6 @@
       }
       panel.append(heading(PI.t('codex.title')), el('p', 'muted small', PI.t('codex.intro')), swatches, list, backButton());
       fill();
-      PI.ui.animate(panel);
       return { panel, look: 'wide' };
     },
     // One tab per map. Opening a tab puts that map on screen behind the panel, and the picture in the panel is
@@ -204,7 +265,7 @@
       panel.append(endButtons());
       return { panel, look: 'low' };
     },
-    // the report of a won round: the map, the time, every species the player was on the way up, and the credit
+    // the report of a won round: the map, the time, the player's dinosaur at every level on the way up, and the credit
     report() {
       const S = PI.state, panel = el('div', 'panel report'), facts = el('div', 'facts'), rows = el('ol', 'path');
       const total = S.history.length ? S.history[S.history.length - 1].to - S.history[0].from : 0;
@@ -212,11 +273,12 @@
       facts.append(fact(PI.t('report.map'), PI.t('map.' + S.map.id)), fact(PI.t('report.time'), clock(total)));
       for (const h of S.history) {
         const row = el('li'), art = el('img', 'art');
-        art.src = PI.ui.portrait(PI.speciesById(h.id), h.color); art.alt = '';
-        row.append(el('span', 'lv', PI.t('hud.level', { lv: h.lv })), art,
-          el('span', 'who', PI.t('report.form', { color: PI.t('color.' + h.color), species: PI.speciesName(h.id) })), el('span', 'time', clock(h.to - h.from)));
+        art.src = PI.ui.portrait(PI.speciesById(h.id), h.color, h.lv, true); art.alt = '';
+        row.append(art, el('span', 'lv', PI.t('hud.level', { lv: h.lv })), el('span', 'time', clock(h.to - h.from)));
         rows.append(row);
       }
+      const first = S.history[0];
+      if (first) facts.append(fact(PI.t('report.dino'), PI.t('report.form', { color: PI.t('color.' + first.color), species: PI.speciesName(first.id) })));
       const credit = el('a', 'credit');
       credit.href = REPO; credit.target = '_blank'; credit.rel = 'noopener';
       credit.append(el('span', null, PI.t('report.thanks')), el('span', null, PI.t('report.maker')));

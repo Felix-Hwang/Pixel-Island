@@ -1,9 +1,10 @@
 'use strict';
-// The rules of a round: how it starts, eating, evolving, and the two ways it ends. population.js keeps the map stocked.
+// The rules of a round: how it starts, eating, growing up, and the two ways it ends. population.js keeps the map stocked.
 (() => {
   const cfg = PI.config, S = PI.state, I = PI.island, G = PI.gfx, Fx = PI.fx;
   const Gm = PI.game;
   const BERRY = [[226, 58, 74], [246, 176, 44], [166, 92, 214]], GOLD = [255, 220, 90];
+  const COMBO = [[255, 255, 255], [120, 220, 255], [140, 255, 140], [255, 160, 60], [255, 90, 200]]; // x2, x3, x4, x5, x6 and up
   Gm.berryColors = BERRY;
 
   Gm.need = lv => lv >= 10 ? 0 : Math.max(cfg.minFood, cfg.foodBase(lv));
@@ -23,30 +24,33 @@
     PI.mapCycle.played(id);
     document.dispatchEvent(new CustomEvent('pi:map', { detail: id }));
   };
-  // The form the player starts in. The page address can set it for testing: ?lv=5, ?species=triceratops, ?color=red.
-  // A parameter with no value means a random one. A species sets its own level.
+  // The form the player starts in: the species and colour picked before the round (PI.game.choice, kept between
+  // visits), random where none was picked. The page address can set them for testing: ?lv=5, ?species=triceratops,
+  // ?color=red; a parameter with no value means a random one.
+  Gm.choice = {
+    get: () => ({ species: PI.store.get('pick.species') || 'random', color: PI.store.get('pick.color') || 'random' }),
+    set: (species, color) => { PI.store.set('pick.species', species); PI.store.set('pick.color', color); },
+  };
   function startingForm() {
-    const wantLv = PI.param('lv'), wantSp = PI.param('species'), wantColor = PI.param('color');
+    const wantLv = PI.param('lv'), pick = Gm.choice.get();
+    const wantSp = PI.param('species') !== null ? PI.param('species') : pick.species;
+    const wantColor = PI.param('color') !== null ? PI.param('color') : pick.color;
     let lv = 1;
     if (wantLv !== null) { const n = parseInt(wantLv, 10); lv = n >= 1 && n <= 10 ? n : 1 + (Math.random() * 10 | 0); }
-    if (wantSp !== null) {
-      const sp = PI.speciesById(wantSp);
-      lv = sp ? PI.levelOf(sp.id) : wantLv !== null ? lv : 1 + (Math.random() * 10 | 0);
-    }
-    return { lv, sp: PI.speciesOf(lv), color: wantColor && PI.palette.rgb[wantColor] ? wantColor : null };
+    return { lv, sp: PI.speciesById(wantSp) || PI.randomSpecies(), color: PI.palette.rgb[wantColor] ? wantColor : null };
   }
-  // S.history gets one entry for every form the player takes
+  // S.history gets one entry for every level the player reaches
   const beginForm = p => S.history.push({ lv: p.lv, id: p.sp.id, color: p.color, from: S.time, to: null });
   const endForm = () => { const last = S.history[S.history.length - 1]; if (last && last.to === null) last.to = S.time; };
   // A round counts toward the records unless it could not be lost or did not start from a random level-1 form.
-  const counts = () => PI.settings.get('chase') !== 'peace' && PI.param('lv') === null && PI.param('species') === null;
+  const counts = () => PI.settings.get('chase') !== 'peace' && PI.param('lv') === null;
   function closeRound(lv) {
     endForm();
     const time = S.time - S.history[0].from;
     S.result = { time, beat: counts() ? PI.records.submit(lv, time) : null };
   }
   Gm.start = () => {
-    const map = S.map, at = map.start || { x: 0, y: 0 }, form = startingForm();
+    const map = S.map, at = I.openSpot(map.start || { x: 0, y: 0 }), form = startingForm();
     const p = PI.makeCreature(form.sp, form.lv, at.x, at.y, true);
     if (form.color) p.color = form.color;
     p.face = Math.PI / 4;
@@ -58,16 +62,21 @@
       const to = I.randomPoint((x, y) => farFromPlayer(x, y, cfg.spawnMinDist));
       c.x = to.x; c.y = to.y; c.home = { x: to.x, y: to.y };
     }
-    p.morph = { t: cfg.morph * .4, from: null }; // it appears out of light
-    p.invuln = cfg.morph + cfg.invincible;
+    if (p.lv === 1) { // a round from the start begins in an egg in a nest, which hatches (see drawHatching in loop.js)
+      p.hatch = { t: 0 };
+      S.nest = { x: p.x, y: p.y + .05 };
+      p.invuln = cfg.hatch + cfg.invincible;
+    } else {
+      p.morph = { t: cfg.morph * .4, from: null }; // it appears out of light
+      p.invuln = cfg.morph + cfg.invincible;
+    }
     S.phase = 'play';
     S.calmUntil = S.time + cfg.calm;
     PI.input.guardBack();
     PI.loop.snapCamera();
     Gm.stockFirstBerries();
-    PI.ui.toast.show(PI.t('card.start', PI.describe(p)));
+    if (!p.hatch) { PI.ui.toast.show(PI.t('card.start', PI.describe(p))); PI.audio.play('sfx_spawn'); }
     PI.ui.hints.firstRound();
-    PI.audio.play('sfx_spawn');
     PI.ui.hud.update();
   };
   // gift: the food comes from terrain and not from a catch. Terrain fills at most config.giftShare of a gauge,
@@ -82,27 +91,36 @@
       Fx.text(S.player.x, S.player.y, PI.builder.headHeight(S.player), '+' + n);
       PI.audio.play('sfx_food_bonus');
     }
+    PI.ui.hud.fly(S.player, Math.min(n, S.need - S.gauge));
     S.gauge += n;
     if (S.gauge >= S.need) evolve();
     PI.ui.hud.update();
   };
-  // The player becomes the species of the next level. The body flashes white, vanishes into light and comes
-  // back in its new shape (see drawMorphing in loop.js).
+  // The player grows up by one level and stays the same animal: the body flickers between its old size and its new
+  // one and settles big (see drawGrowing in loop.js). Horns, crests and plates grow with the level.
   function evolve() {
-    const p = S.player, lv = p.lv + 1;
+    const p = S.player;
     endForm();
-    p.morph = { t: 0, from: { sp: p.sp, color: p.color, k: p.k, lv: p.lv, r: p.r } };
-    PI.reshape(p, PI.speciesOf(lv), lv);
+    PI.growUp(p);
+    const lv = p.lv;
     beginForm(p);
-    p.invuln = cfg.morph + cfg.invincible;
+    p.invuln = cfg.growTime + cfg.invincible;
     S.gauge = 0; S.gifts = 0; S.need = Gm.need(lv);
+    S.freeze = Math.max(S.freeze, cfg.hitStop.grow);
     Fx.shake(cfg.shake.evolve, .5);
     Fx.flash(.55, .3);
+    Fx.ring(p.x, p.y, p.r * .5, p.r + 5, [255, 240, 170], .5);
+    Fx.burst(p.x, p.y, p.r, [255, 244, 190], 20, 6);
     PI.audio.play(lv >= 10 ? 'sfx_apex_start' : 'sfx_evolve');
     for (const c of S.creatures) c.leaving = S.time + cfg.leaveTime; // the neighbourhood changes with every level
+    PI.ui.banner(PI.t('banner.grow', { lv }), PI.ui.stars.tier(lv));
     PI.ui.toast.show(PI.t('card.evolve', PI.describe(p)));
     if (lv >= 10) { S.apexAt = S.time + cfg.apexDelay; PI.ui.toast.show(PI.t('card.apex', { s: cfg.apexDelay })); }
   }
+  // the egg has burst (called from drawHatching in loop.js)
+  Gm.hatched = p => {
+    PI.ui.toast.show(PI.t('card.hatch', PI.describe(p)));
+  };
   // The round ends in a loss. The camera turns to the creature that ate the player; the panel opens a moment later.
   function over(killer) {
     const p = S.player;
@@ -178,10 +196,12 @@
     if (big) { Fx.shake(cfg.shake.eat, .18); S.freeze = cfg.hitStop.eat; }
     combo = S.time - lastBite < cfg.comboGap ? Math.min(combo + 1, SCALE.length - 1) : 0;
     lastBite = S.time;
+    if (combo >= 1) Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), COMBO[Math.min(combo, COMBO.length) - 1]); // a run of quick bites
     PI.audio.play(big ? 'sfx_eat_creature' : 'sfx_eat_berry', { rate: Math.pow(2, SCALE[combo] / 12) * (combo ? 1 : .94 + Math.random() * .12), gap: 0 });
   }
   function eat(c) {
     const gain = 1 + S.player.mods.food;
+    PI.loop.swallow(c);
     S.creatures.splice(S.creatures.indexOf(c), 1);
     S.respawns.push(cfg.respawnDelay);
     bite(c.x, c.y, c.r, PI.palette.rgb[c.color], gain, true);

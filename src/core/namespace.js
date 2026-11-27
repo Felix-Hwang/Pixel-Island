@@ -4,7 +4,7 @@
 window.PI = {
   config: {},
   state: {},
-  species: [],        // one species definition per level, level 1 first (data/species.js)
+  species: [],        // the ten dinosaurs (data/species.js); every one grows through all ten levels
   i18n: { species: {}, facts: {} }, // strings by language, and species names by language under species
   bodies: {},         // body templates (src/creatures/bodies)
   behaviors: {},      // steering styles (src/behaviors)
@@ -25,9 +25,8 @@ PI.registerMap = def => {
 };
 PI.registerInteraction = (mapId, id, def) => { def.id = id; def.map = mapId; PI.interactions[mapId + '/' + id] = def; return def; };
 PI.pick = list => list[Math.random() * list.length | 0];
-PI.speciesOf = lv => PI.species[lv - 1];
 PI.speciesById = id => PI.species.find(s => s.id === id);
-PI.levelOf = id => PI.species.findIndex(s => s.id === id) + 1;
+PI.randomSpecies = () => PI.pick(PI.species);
 // A test parameter from the page address. It is null when absent and '' when given without a value, which means random.
 PI.param = name => { try { const q = new URLSearchParams(location.search); return q.has(name) ? q.get(name) : null; } catch { return null; } };
 // Settings and the language are kept in localStorage. A browser may refuse storage (some private windows do), so

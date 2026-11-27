@@ -72,7 +72,7 @@
   sctx.imageSmoothingEnabled = false;
   const SAND = [[214, 190, 148], [222, 199, 156], [229, 207, 164]].map(c => G.pack(...c));
   const list = [];
-  PI.species.forEach((sp, n) => list.push({ sp, lv: n + 1, n: 0 }));
+  PI.species.forEach(sp => list.push({ sp, lv: 10, n: 0 })); // grown animals
   const state = { mode: 'still', turn: false, shadowOnly: false, time: 0 };
 
   function ground() {
@@ -87,7 +87,7 @@
   function render(item, face, time) {
     ground();
     const c = {
-      x: 0, y: 0, face, k: PI.config.sizeOf(item.lv), sp: item.sp, color: PI.palette.order[(item.n + item.lv) % 7], seed: item.n,
+      x: 0, y: 0, face, lv: item.lv, k: PI.builder.scaleOf(item.sp, item.lv), sp: item.sp, color: PI.palette.order[(item.n + item.lv) % 7], seed: item.n,
       moving: state.mode !== 'still', running: state.mode === 'run', gaitQ: state.mode === 'run' ? 1 : .4,
       gaitPhase: (time * (state.mode === 'run' ? 3.1 : 2) * (PI.bodies[item.sp.body].cadence || 1)) % 1,
     };
@@ -115,7 +115,7 @@
       sctx.drawImage(G.canvas, X0, Y0, CELL_W, CELL_H, cx, cy, CELL_W * SCALE, CELL_H * SCALE);
       sctx.fillStyle = '#1c1b19';
       sctx.font = '10px ui-monospace, Consolas, monospace';
-      sctx.fillText(item.lv + ' ' + item.sp.id, cx + 3, cy + 11);
+      sctx.fillText(item.sp.id, cx + 3, cy + 11);
     });
     return masks;
   }
