@@ -68,12 +68,12 @@
       for (const s of streets) {
         for (const x of slots) {
           if (!foodStalls.some(f => f.x === x && f.y === rowY(s))) {
-            I.addSolid(P.stall(x, rowY(s), 1.6, .75, WOOD, ROOFS[n % ROOFS.length], 0, n));
-            I.addCover(x, rowY(s) + 1.6, 1.2);
+            I.addSolid(P.stall(x, rowY(s), 1.2, .55, WOOD, ROOFS[n % ROOFS.length], 0, n));
+            I.addCover(x, rowY(s) + 1.2, 1);
           }
           // low open tables, so nothing on the street is hidden behind them
-          I.addSolid(P.table(x + 1.2, tableY(s) + (n % 2) * .4, 1.5, .6, WOOD, GOODS.slice(n % 4).concat(GOODS), n + 9));
-          I.addCover(x + 1.2, tableY(s) - 1.5, 1);
+          I.addSolid(P.table(x + 1.2, tableY(s) + (n % 2) * .4, 1.1, .45, WOOD, GOODS.slice(n % 4).concat(GOODS), n + 9));
+          I.addCover(x + 1.2, tableY(s) - 1.2, .9);
           n++;
         }
       }
@@ -83,7 +83,7 @@
         for (let j = 0; j < n; j++) G.sprite('shophouse', h.x - h.hx + (j + .5) * h.hx * 2 / n, front, { v: k * 2 + j, flip: (k + j) % 2 === 1 });
         I.addSolid({ ...h, y: front - HOUSE_DEPTH, hy: HOUSE_DEPTH });
       });
-      for (const l of lanes) for (const y of [45.6, -45.6]) M.gate(l.x, y, l.w + .5, 3.3, [196, 52, 46], [232, 186, 76], [58, 122, 98]);
+      for (const l of lanes) for (const y of [45.6, -45.6]) M.gate(l.x, y, l.w + .3, 'gate');
       for (const s of streets) M.lanterns(-45, 45, s.y - s.w + .35);
       M.clockTower(TOWER.x, TOWER.y);
       for (const s of streets) for (const l of lanes) for (const side of [-1, 1]) { // a signboard at every corner

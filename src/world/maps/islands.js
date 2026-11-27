@@ -79,9 +79,8 @@
       I.scatter(16, 100, 5, (x, y) => sandAt(x, y) < .8, (x, y, n) => F.bush(x, y, .7 + (n % 2) * .15, n * 3));
       I.scatter(20, 240, 9, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.2, (x, y, n) => F.rock(x, y, .55 + (n % 3) * .12, [146, 150, 156], n));
       // coral gardens in the shallows
-      const coral = [[240, 116, 124], [250, 164, 96], [226, 120, 190], [250, 210, 110]];
       I.scatter(60, 400, 5, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.15, (x, y, n) => {
-        F.reeds(x, y, .7, coral[n % coral.length], 5, n * 3);
+        G.sprite('coral', x, y, { seed: n * 3, shadow: 'contact' });
         I.addCover(x, y, 1);
       });
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
@@ -97,7 +96,7 @@
       I.scatter(7, 890, 9, (x, y) => { const s = sandAt(x, y); return s > .6 && s < .9; }, (x, y, n) => F.log(x, y, 1.8 + (n % 3) * .4, n * 1.1, [156, 132, 110]));
       I.scatter(4, 920, 10, (x, y) => sandAt(x, y) < .7, (x, y) => P.sandcastle(x, y));
       I.scatter(5, 950, 10, (x, y) => sandAt(x, y) < .75, (x, y, n) => P.beachBall(x, y, [[240, 116, 124], [70, 150, 190], [246, 186, 70]][n % 3]));
-      I.scatter(36, 980, 5, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.1, (x, y, n) => F.reeds(x, y, .6, [44, 150, 120], 4, n * 5)); // sea grass
+      I.scatter(36, 980, 5, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.1, (x, y, n) => lay('seaweed', x, y, n)); // sea grass on the sea floor
       I.scatter(20, 1010, 6, (x, y) => sandAt(x, y) < .6, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [246, 150, 170]][n % 2], 4, n * 9));
     },
 

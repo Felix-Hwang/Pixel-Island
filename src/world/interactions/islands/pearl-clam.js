@@ -17,14 +17,7 @@ PI.registerInteraction('islands', 'pearl-clam', {
     }
   },
   draw(cfg, st) {
-    const G = PI.gfx, S = G.STYLE, K = G.KIND.BODY, shell = G.ramp([226, 198, 214]), inner = G.ramp([250, 232, 236]), pearl = G.ramp([255, 255, 255]);
-    for (const c of st.clams) {
-      G.ball(c.x, c.y, .26, .8, shell, S.DITHER, K, .45);
-      if (c.open) {
-        G.ball(c.x, c.y - .55, .95, .72, inner, S.FLAT, K, .9); // the lid stands up behind
-        G.ball(c.x, c.y + .04, .58, .3, pearl, S.GLOSS, K);
-      } else G.ball(c.x, c.y, .54, .76, shell, S.DITHER, K, .5);
-      G.shadowBlob(c.x, c.y, 0, .8, 2);
-    }
+    const G = PI.gfx;
+    st.clams.forEach((c, n) => G.sprite(c.open ? 'clam-open' : 'clam-shut', c.x, c.y + .5, { v: n, flip: n % 2 === 1, shadow: 'contact' }));
   },
 });

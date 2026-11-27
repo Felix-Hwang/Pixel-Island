@@ -59,6 +59,6 @@ PI.registerInteraction('islands', 'boat-ride', {
   },
   draw(cfg, st) {
     const at = this.place(cfg, st);
-    PI.props.boat(at.x, at.y, at.yaw, [226, 84, 76], PI.gfx.KIND.BODY, true, 1.7);
+    PI.gfx.sprite('ferry', at.x, at.y + .9, { v: 0, flip: Math.cos(at.yaw) < 0, shadow: 'contact' });
   },
 });

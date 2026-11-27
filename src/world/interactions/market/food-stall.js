@@ -3,11 +3,11 @@
 // A player who has had all the terrain food this level allows is not served, and sees no waiting ring.
 // cfg: stalls [{ x, y }], wait (s), food (gauge gained), cooldown (s)
 PI.registerInteraction('market', 'food-stall', {
-  init(cfg) { for (const s of cfg.stalls) s.zone = { x: s.x, y: s.y + 2.9, r: 2 }; }, // the waiting spot in front of the counter
+  init(cfg) { for (const s of cfg.stalls) s.zone = { x: s.x, y: s.y + 2.3, r: 1.7 }; }, // the waiting spot in front of the counter
   bake(cfg) { // the red and white striped roof sets these stalls apart from the plain ones along the rows
     cfg.stalls.forEach((s, n) => {
-      PI.gfx.sprite('food-stall', s.x, s.y + 1, { v: n, flip: n % 2 === 1 });
-      PI.island.addSolid({ x: s.x, y: s.y, z0: 0, z1: .9, hx: 2.4, hy: 1, yaw: 0 });
+      PI.gfx.sprite('food-stall', s.x, s.y + .7, { v: n, flip: n % 2 === 1 });
+      PI.island.addSolid({ x: s.x, y: s.y, z0: 0, z1: .9, hx: 1.5, hy: .7, yaw: 0 });
     });
   },
   update(cfg, st, dt) {
@@ -29,7 +29,7 @@ PI.registerInteraction('market', 'food-stall', {
     if (p && (p.fx.food && p.fx.food.cool > 0 || !PI.game.giftLeft())) return;
     const t = Math.floor(PI.state.time * 6);
     for (const s of cfg.stalls) {
-      const x = G.sx(s.x - .9), y = G.sy(s.y - .1, 1.8);
+      const x = G.sx(s.x - .5), y = G.sy(s.y + .1, 1.5);
       for (let k = 0; k < 3; k++) G.stamp(['X'], x + ((t + k) % 3) - 1, y - ((t + k * 2) % 6), { X: 0xffffffff }, false);
     }
   },

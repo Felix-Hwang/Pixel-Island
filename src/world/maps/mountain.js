@@ -57,15 +57,16 @@
       P.post(ROPE[5][0] + 1.2, ROPE[5][1], 1.6, [236, 190, 70], { w: .55, h: .3 }); // the sign at the top of the trail
       M.restHouse(HUT.x, HUT.y);
       M.twinPeak(EARS.x, EARS.y);
-      M.gate(GATE.x, GATE.y, 2.8, 3, [120, 90, 62], [156, 118, 82], [70, 122, 86]);
-      I.scatter(7, 1200, 16, (x, y) => y > treeline(x) + 6, (x, y, n) => M.rafflesia(x, y, .65 + (n % 2) * .12));
+      M.gate(GATE.x, GATE.y, 2.8, 'trail-gate');
+      const byGate = (x, y) => Math.abs(x - GATE.x) < 5 && Math.abs(y - GATE.y) < 4; // nothing grows in or against the gate
+      I.scatter(7, 1200, 16, (x, y) => y > treeline(x) + 6 && !byGate(x, y), (x, y, n) => M.rafflesia(x, y, .65 + (n % 2) * .12));
       const offWalls = (x, y) => walls.every(w => Math.abs(x - w.x) > w.hx + 1.5 || Math.abs(y - w.y) > w.hy + 1.5);
       I.scatter(30, 150, 7, (x, y) => high(x, y) && offWalls(x, y), (x, y, n) => F.rock(x, y, .55 + (n % 3) * .12, [150, 150, 162], n));
       const LEAVES = [undefined, [[36, 82, 64], [58, 116, 80], [98, 150, 98]], [[66, 100, 50], [112, 148, 60], [170, 186, 84]]]; // three kinds of tree
-      I.scatter(30, 330, 8, (x, y) => y > treeline(x) + 4, (x, y, n) => { F.tree(x, y, .7 + (n % 4) * .11, n * 3 + 2, LEAVES[n % 3]); I.addSolid({ x, y, r: .32 }); });
-      I.scatter(36, 610, 5, (x, y) => y > treeline(x) + 3, (x, y, n) => F.bush(x, y, .7 + (n % 2) * .2, n * 2 + 3));
-      I.scatter(36, 840, 5, (x, y) => y > treeline(x) + 2, (x, y, n) => F.reeds(x, y, .9, [74, 140, 78], 5, n * 5)); // ferns
-      const forest = (x, y) => y > treeline(x) + 3;
+      I.scatter(30, 330, 8, (x, y) => y > treeline(x) + 4 && !byGate(x, y), (x, y, n) => { F.tree(x, y, .7 + (n % 4) * .11, n * 3 + 2, LEAVES[n % 3]); I.addSolid({ x, y, r: .32 }); });
+      I.scatter(36, 610, 5, (x, y) => y > treeline(x) + 3 && !byGate(x, y), (x, y, n) => F.bush(x, y, .7 + (n % 2) * .2, n * 2 + 3));
+      I.scatter(36, 840, 5, (x, y) => y > treeline(x) + 2 && !byGate(x, y), (x, y, n) => F.reeds(x, y, .9, [74, 140, 78], 5, n * 5)); // ferns
+      const forest = (x, y) => y > treeline(x) + 3 && !byGate(x, y);
       I.scatter(46, 1230, 4, forest, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [250, 214, 90], [190, 140, 230], [244, 140, 150]][n % 4], 5, n * 7));
       I.scatter(16, 1260, 8, forest, (x, y, n) => F.mushrooms(x, y, [[222, 86, 76], [236, 200, 130]][n % 2], 2 + n % 2, n * 3));
       I.scatter(10, 1290, 11, forest, (x, y, n) => F.log(x, y, 2.2 + (n % 3) * .5, n * 1.3));

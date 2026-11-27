@@ -29,14 +29,15 @@ PICKS = {
     "leaves": "ADF", "puddle": "ABD", "grate": "BC", "weeds": "ABE", "twigs": "ACF", "moss-stones": "ACE",
     "alpine-grass": "ABE",
     # market
-    "food-stall": "CE", "market-stall": "ACF", "goods-table": "AC", "hawker": "CE", "crate": "CDF", "barrel": "ABF",
-    "pot-plant": "ACE", "bench": "BDF", "lamp": "AB", "clock-tower": "B", "signpost": "A", "shophouse": "ABCDEF",
+    "food-stall": "CF", "market-stall": "AEFH", "goods-table": "BCEH", "hawker": "BCGE", "crate": "CDF", "barrel": "ABF",
+    "pot-plant": "ACE", "bench": "BDF", "lamp": "AB", "clock-tower": "B", "signpost": "A", "shophouse": "ABCDEF", "gate": "G",
     # islands
-    "pavilion": "AF", "boat": "AD", "buoy": "AD",
+    "pavilion": "AF", "boat": "AD", "buoy": "AD", "ferry": "A", "coral": "ADH", "clam-shut": "AC", "clam-open": "HD",
     # swamp
     "mangrove": "BEF", "nipah": "ACE", "lily": "BDF", "swamp-lamp": "BD",
     # mountain
     "rafflesia": "ADF", "rest-house": "BD", "twin-peak": "CD", "cairn": "ACF", "spire": "BCDE", "granite-wall": "ACDF",
+    "trail-gate": "A",
 }
 WIDTH, GAP = 1024, 1
 

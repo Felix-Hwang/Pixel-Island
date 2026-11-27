@@ -6,7 +6,7 @@ PI.registerInteraction('market', 'hawker', {
   bake(cfg) {
     cfg.spots.forEach((s, n) => {
       PI.gfx.sprite('hawker', s.x, s.y + .5, { v: n, flip: Math.cos(s.yaw) < 0 });
-      PI.island.addSolid({ x: s.x, y: s.y, r: .7 });
+      PI.island.addSolid({ x: s.x, y: s.y, r: .5 });
     });
   },
   update(cfg, st, dt) {

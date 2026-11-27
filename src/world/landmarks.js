@@ -43,16 +43,27 @@
     I.addSolid({ x, y, r: r * .5 });
   };
 
-  // A gate over a lane that runs front to back: two pillars and a tiled roof beam. Only the pillars are solid.
-  M.gate = (x, y, span, h, pillar, beam, roof) => {
-    for (const side of [-1, 1]) I.addSolid(P.box({ x: x + side * span, y, z0: 0, z1: h, hx: .34, hy: .34, yaw: 0 }, pillar, { grain: .5 }));
-    P.box({ x, y, z0: h, z1: h + .55, hx: span + .5, hy: .3, yaw: 0 }, beam, { grain: .4, seed: 3 });
-    P.box({ x, y, z0: h + .55, z1: h + .8, hx: span + 1, hy: .62, yaw: 0 }, roof, { grain: .7, seed: 5 });
-    P.box({ x, y, z0: h + .8, z1: h + 1.05, hx: span * .62, hy: .42, yaw: 0 }, roof, { grain: .7, seed: 7 });
+  // A gate over a lane that runs front to back: sprite `name` drawn wide enough that its pillars stand `span` units
+  // either side of x. Only the pillars are solid; the shadows are those of the pillars and the roof.
+  M.gate = (x, y, span, name = 'gate') => {
+    const s = G.sprite(name, x, y + .3, { v: 0, flip: false, width: (span * 2 + 1.1) * G.U, shadow: false });
+    if (!s) return;
+    const h = s.h * .8;
+    for (const side of [-1, 1]) {
+      const b = I.addSolid({ x: x + side * span, y, z0: 0, z1: h, hx: .45, hy: .35, yaw: 0 });
+      G.boxShadow(b);
+    }
+    G.boxShadow({ x, y, z0: h, z1: s.h, hx: span + .6, hy: .5, yaw: 0 });
   };
-  // a string of paper lanterns hanging over a street, from x0 to x1
+  // a string of paper lanterns hanging over a street, from x0 to x1. The cord dips between each pair of lanterns,
+  // so the row reads as hung up and not as red dots on the ground.
   M.lanterns = (x0, x1, y, z = 2.9, rgb = [226, 52, 48]) => {
     const ramp = G.ramp(rgb), tassel = G.ramp([250, 200, 80]), n = Math.round(Math.abs(x1 - x0) / 2.1);
+    const cord = G.pack(70, 52, 44), step = (x1 - x0) / n;
+    for (let x = x0; x <= x1; x += .05) {
+      const t = (x - x0) / step, dip = Math.sin((t - Math.floor(t)) * Math.PI) * .32;
+      G.plot(Math.floor(G.sx(x)), Math.floor(G.sy(y, z + .22 - dip)), G.depthOf(y, z + .22 - dip), cord, K.PROP);
+    }
     for (let k = 0; k <= n; k++) {
       const x = x0 + (x1 - x0) * k / n, sag = Math.sin(k / n * Math.PI * (n / 4)) * .12;
       G.ball(x, y, z + sag, .2, ramp, S.GLOSS, K.PROP);
