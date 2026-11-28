@@ -1,5 +1,4 @@
 'use strict';
-// Current language and string lookup. Strings live in data/i18n/*.js, species names in data/i18n/species/*.js.
 (() => {
   const LANGS = ['ko', 'en', 'zh', 'ms'];
   const NAMES = { ko: '한국어', en: 'English', zh: '中文', ms: 'Bahasa Melayu' };
@@ -40,7 +39,6 @@
     const t = PI.i18n.species[lang] || {}, en = PI.i18n.species.en || {};
     return t[id] || en[id] || id;
   };
-  // one line about the real animal, for the field guide
   PI.fact = id => (PI.i18n.facts[lang] || {})[id] || (PI.i18n.facts.en || {})[id] || '';
   PI.setLang = l => {
     if (!LANGS.includes(l)) l = 'en';
@@ -53,7 +51,6 @@
   PI.langs = () => LANGS.slice();
   PI.langName = l => NAMES[l];
   PI.langEnglish = l => ENGLISH[l];
-  // the words that describe one creature in a sentence: level, colour and species
   PI.describe = c => ({ lv: c.lv, color: PI.t('color.' + c.color), species: PI.speciesName(c.sp.id) });
   PI.detectLang = detect;
   const saved = PI.store.get('lang');

@@ -1,5 +1,4 @@
 'use strict';
-// Effects that make a hit feel like a hit: bursts, sparks, rings, floating numbers, light, flashes and screen shake. Nothing here changes the rules of the game.
 (() => {
   const G = PI.gfx, cfg = PI.config;
   const Fx = PI.fx = {};
@@ -25,8 +24,7 @@
   const rich = () => !calm();
   const pack = rgb => G.pack(rgb[0], rgb[1], rgb[2]);
 
-  // A screen transition covers the view in black: amount 0 shows everything and 1 covers it all.
-  // fade: a dither pattern fills in. iris: a circle closes on the centre. blinds: rows of bars thicken.
+  // amount 0 shows everything and 1 covers it all. fade: dither. iris: a closing circle. blinds: thickening bars.
   const curtain = { kind: 'fade', amount: 0 };
   Fx.curtain = (kind, amount) => { curtain.kind = kind; curtain.amount = amount; };
   function drawCurtain() {
@@ -43,7 +41,7 @@
     }
   }
   Fx.reset = () => { parts = []; rings = []; texts = []; glows = []; beams = []; puffs = []; shakeFor = 0; flashFor = 0; };
-  // n soft clouds of dust kicked up from a ground point; size grows them (1 for a small foot)
+  // size 1 is a small foot
   Fx.puff = (x, y, rgb, n = 2, size = 1) => {
     if (!rich() && puffs.length > 20) return;
     const color = pack(rgb), pale = pack(rgb.map(v => v + (255 - v) * .35));
@@ -52,7 +50,7 @@
       puffs.push({ x: x + Math.cos(a) * .2, y: y + Math.sin(a) * .15, z: .05, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, vz: .6 + Math.random() * .6, t: 0, life: .35 + Math.random() * .25 * size, r: .8 + size * .9, color, pale });
     }
   };
-  // n pixels thrown out of (x, y, z); power is their speed in units per second
+  // power: speed in units per second
   Fx.burst = (x, y, z, rgb, n = 10, power = 5) => {
     if (!rich()) n = Math.ceil(n / 3);
     const color = pack(rgb), pale = pack(rgb.map(v => v + (255 - v) * .6));
@@ -64,7 +62,6 @@
       });
     }
   };
-  // twinkling sparks that drift upward
   Fx.sparks = (x, y, z, rgb, n = 6, spread = 1) => {
     if (!rich()) n = Math.ceil(n / 3);
     const color = pack(rgb);
@@ -78,13 +75,11 @@
   };
   // a ring on the ground that grows from r0 to r1 units
   Fx.ring = (x, y, r0, r1, rgb = WHITE, seconds = .4) => rings.push({ x, y, r0, r1, t: 0, life: seconds, color: pack(rgb) });
-  // a short text such as '+1' that pops up and floats away from a world point
   Fx.text = (x, y, z, text, rgb = [255, 214, 64]) => texts.push({ x, y, z, text: String(text), t: 0, color: pack(rgb) });
-  // one frame of light around a world point: radius in game pixels, strength 0..1
+  // radius in game pixels, strength 0..1
   Fx.glow = (x, y, z, radius, strength) => glows.push({ x, y, z, radius, strength });
-  // one frame of a pillar of light standing on a ground point: half-width in game pixels
+  // half-width in game pixels
   Fx.beam = (x, y, half, strength) => { if (rich()) beams.push({ x, y, half, strength }); };
-  // the whole screen flashes white and fades
   Fx.flash = (amount, seconds = .25) => { if (rich()) { flashBy = amount; flashFor = flashLen = seconds; } };
   Fx.shake = (amount, seconds = .25) => {
     if (calm()) return;
@@ -141,7 +136,7 @@
     const width = t.text.length * 6 * big;
     let left = Math.round(G.sx(t.x) - width / 2);
     const top = Math.round(G.sy(t.y, t.z)) - rise - 7 * big;
-    if (t.t > .8 && Math.floor(t.t * 30) % 2) return; // blinks out
+    if (t.t > .8 && Math.floor(t.t * 30) % 2) return;
     for (const pass of [INK, t.color]) {
       let x0 = left;
       for (const ch of t.text) {
@@ -163,7 +158,7 @@
       const u = r.t / r.life;
       G.groundRing(r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - (1 - u) * (1 - u)), r.color, u > .6 ? 2 : 0, 0);
     }
-    for (const p of puffs) { // a round cloud that swells and thins out in a dither as it fades
+    for (const p of puffs) {
       const u = p.t / p.life, r = p.r * (.6 + u * .8), cx = G.sx(p.x), cy = G.sy(p.y, p.z), keep = 1 - u * u;
       for (let py = Math.floor(cy - r); py <= Math.ceil(cy + r); py++) for (let px = Math.floor(cx - r); px <= Math.ceil(cx + r); px++) {
         const q = ((px + .5 - cx) ** 2 + (py + .5 - cy) ** 2) / (r * r);
@@ -173,7 +168,7 @@
     }
     for (const p of parts) {
       const px = Math.round(G.sx(p.x)), py = Math.round(G.sy(p.y, p.z));
-      if (p.size === 0) { // a spark: a dot, or a cross on every other beat
+      if (p.size === 0) {
         put(px, py, p.color);
         if (Math.floor(p.life * 14) % 2) { put(px - 1, py, p.color); put(px + 1, py, p.color); put(px, py - 1, p.color); put(px, py + 1, p.color); }
         continue;

@@ -1,6 +1,4 @@
 'use strict';
-// Two notices in a player's very first round, for someone who has not opened the guide: how to move, and what to
-// eat and what to keep away from. They are shown once.
 PI.ui.hints = {
   firstRound() {
     if (PI.store.get('hinted')) return;

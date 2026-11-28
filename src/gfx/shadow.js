@@ -1,5 +1,5 @@
 'use strict';
-// Long hard shadows. Shapes stamp into a mask; the mask darkens only pixels that are still bare ground.
+// Shapes stamp into a mask; the mask darkens only bare ground.
 (() => {
   const G = PI.gfx, { U, SIN, KIND } = G;
   G.shadowBlob = (x, y, z, r, strength = 1) => {
@@ -42,20 +42,18 @@
         mask[i] = 0;
         const k = kinds[i];
         if (k !== KIND.GROUND && k !== KIND.GRASS) continue;
-        if (baked[mrow + px] >= s) continue; // the map is already this dark here
+        if (baked[mrow + px] >= s) continue;
         if (s === 1) G.mul(i, a[0], a[1], a[2]); else G.mul(i, b[0], b[1], b[2]);
       }
     }
   };
-  // Shadows of the static scene. They are applied once while baking and kept in staticMask, which the grass and the
-  // moving shadows read.
+  // Applied once while baking and kept in staticMask, which grass and moving shadows read.
   G.bakeShadows = () => {
     const keep = new Uint8Array(G.mask);
     G.staticMask.fill(0);
     G.applyShadows();
     G.staticMask.set(keep);
   };
-  // darken the ground next to props, so a prop looks like it stands on the ground
   G.contactShade = () => {
     const kinds = G.kind, ring = [], W = G.W, H = G.H;
     for (const r of [2, 4]) for (let k = 0; k < 8; k++) ring.push([Math.round(Math.cos(k * Math.PI / 4) * r), Math.round(Math.sin(k * Math.PI / 4) * r * .6)]);

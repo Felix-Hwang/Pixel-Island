@@ -1,6 +1,5 @@
 'use strict';
-// Small bitmaps stamped on top of the finished frame (stars, markers), and decals painted onto the ground.
-// Stamps get a white halo so they stay readable over busy detail. No text is ever drawn into the canvas.
+// Stamps get a white halo so they stay readable. No text is ever drawn into the canvas.
 (() => {
   const G = PI.gfx, { U, SIN, KIND } = G;
   const PAPER = 0xffffffff;
@@ -22,7 +21,7 @@
     }
   };
   const bare = i => G.kind[i] === KIND.GROUND || G.kind[i] === KIND.GRASS;
-  // a ring on the ground. Only bare ground pixels are painted, so it never draws over a body.
+  // Only bare ground pixels are painted, so it never draws over a body.
   G.groundRing = (x, y, r, color, dashed = 0, phase = 0) => {
     if (!G.visible(x, y, r * U + 4)) return;
     const cx = G.sx(x), cy = G.sy(y, 0), rx = r * U, ry = r * U * SIN, n = Math.max(12, Math.ceil(rx * 7));
@@ -34,9 +33,8 @@
       if (bare(i)) G.col[i] = color;
     }
   };
-  // Decals. paint(i, wx, wy, ...) gets the buffer index and the pixel's position on the MAP, so any pattern made from
-  // wx, wy stays fixed to the ground while the camera moves.
-  // an ellipse: paint(i, wx, wy, t) with t running 0 at the centre to 1 at the rim
+  // paint() gets the buffer index and the MAP position, so patterns stay fixed to the ground as the camera moves.
+  // ellipse: paint(i, wx, wy, t), t from 0 at the centre to 1 at the rim
   G.groundDisc = (x, y, rx, ry, paint) => {
     const W = G.W, H = G.H, cx = G.sx(x), cy = G.sy(y, 0), sx = rx * U, sy = ry * U * SIN;
     const x0 = Math.max(0, Math.floor(cx - sx)), x1 = Math.min(W - 1, Math.ceil(cx + sx));

@@ -1,7 +1,4 @@
 'use strict';
-// Pachy, measured from its reference picture (heights drawn a fifth taller for the camera). A huge round ivory dome
-// rimmed with dark knobs sits on a short upright body; the small face with its beak and eye peeks out low on the
-// front of the dome. A pale chest, short arms, thick legs and a stiff tail that rises a little.
 PI.bodies.pachycephalosaurus = {
   cadence: 1.05, bounce: .9, lean: .2,
   height: g => 1.6 - (1 - g) * .36,

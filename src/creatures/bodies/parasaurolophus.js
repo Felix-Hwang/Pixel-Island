@@ -1,7 +1,4 @@
 'use strict';
-// Parasaur, measured from its reference picture (heights drawn a fifth taller for the camera). A deep body leaning
-// forward on strong legs, a long tail held level, a pale neck, a head with a flat ivory bill, and a long ivory
-// crest that sweeps up from the back of the head and curls back over the neck. Dark bands across the back.
 PI.bodies.parasaurolophus = {
   cadence: 1, bounce: .8, lean: .12,
   height: g => 1.6 - (1 - g) * .38,

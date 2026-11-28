@@ -1,8 +1,5 @@
 'use strict';
-// Level marks: three slots above every creature, a star for each filled one and a small dot for each empty one. The stars are one 9 x 9 star in the colours and shading of
-// an RD Flow 64 star, recoloured per tier (star0-star3, star-empty in the atlas; see tools/sprites/pack.py). Levels 1-3 fill green stars, 4-6 blue, 7-9 yellow, and level 10 shows
-// three red stars. Until the atlas has loaded, a small bitmap star stands in.
-// Above the stars, small icons show the effects a creature is under (see PI.statusOf).
+// Star sprites come from the atlas (see tools/sprites/pack.py); a bitmap star stands in until it loads.
 (() => {
   const G = PI.gfx;
   const STAR = ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'];
@@ -20,8 +17,7 @@
   };
   const TIERS = [[72, 176, 88], [66, 136, 232], [246, 200, 44], [230, 64, 56]], EMPTY = [86, 84, 92];
   const INK = G.pack(26, 24, 34);
-  // Effects that come from the ground and hold for everyone standing on it. Over a wide zone they would hang
-  // above every head and bury the stars, so only the player's are drawn.
+  // Ground effects apply to everyone in a zone. Drawn over every head they would bury the stars, so only the player's show.
   const FROM_GROUND = ['slow', 'feast', 'slip', 'drift'];
   const tones = rgb => [G.pack(rgb[0], rgb[1], rgb[2]), G.pack(rgb[0] + (255 - rgb[0]) * .55, rgb[1] + (255 - rgb[1]) * .55, rgb[2] + (255 - rgb[2]) * .55), G.pack(rgb[0] * .68, rgb[1] * .66, rgb[2] * .74)];
   // A bitmap as a list of [x, y, tone]: tone 3 is the outline, 1 the lit upper left, 2 the shaded lower right.
@@ -46,7 +42,7 @@
   const St = PI.ui.stars = {};
   St.tier = lv => lv >= 10 ? 3 : Math.floor((lv - 1) / 3);
   St.filled = lv => lv >= 10 ? 3 : (lv - 1) % 3 + 1;
-  const art = {}; // the star sprites by tier, read from the atlas once it is there
+  const art = {};
   const putArt = (s, left, top) => {
     const W = G.W, H = G.H;
     for (const [x, y, c] of s.px) {
@@ -66,7 +62,6 @@
         if (lit) putArt(lit, left + i * gap, top); else paint(star, left + i * gap, top, tierTones[tier]);
         continue;
       }
-      // an empty slot: a 3 x 3 dot level with the middle of the stars
       const dx = left + n * gap + (i - n) * 4 + 1, dy = top + (lit ? lit.h >> 1 : 3) - 1;
       paint(dot, dx, dy, emptyTones);
     }
@@ -75,7 +70,7 @@
       const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));
       paint(icons[key], cx - status.length * 5 + i * 10 + 1, top - 10 - (c.isPlayer ? beat : 0), three);
     });
-    if (c.stun > 0) { // three sparks circle the head
+    if (c.stun > 0) {
       const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
       for (let k = 0; k < 3; k++) {
         const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(head + 1 + Math.sin(a + k * 2.1) * 3);
@@ -83,7 +78,6 @@
       }
     }
   };
-  // the same star and icon bitmaps as data URLs, for the HTML screens
   St.image = (kind, key) => {
     const pixels = kind === 'star' ? star : icons[key], three = kind === 'star' ? (key === 'empty' ? emptyTones : tierTones[key]) : tones(PI.statusColors[key]);
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');

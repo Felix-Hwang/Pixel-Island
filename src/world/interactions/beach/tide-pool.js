@@ -1,12 +1,11 @@
 'use strict';
-// Tide pool. Shallow water left on the wet sand. Wading through it is slow, and so is wading in the sea itself.
 // cfg: pools [{ x, y, rx, ry }], speed (factor in a pool), sea (factor in the sea)
 PI.registerInteraction('beach', 'tide-pool', {
   bake(cfg) {
     const G = PI.gfx, pack = c => G.pack(c[0], c[1], c[2]);
     const water = [[84, 98, 156], [104, 124, 176], [136, 156, 198]].map(pack), shine = pack([214, 206, 226]);
     const line = pack([112, 72, 88]), rim = pack([168, 118, 112]);
-    for (const p of cfg.pools) { // flat bands of water inside a wet rim with a dark outline, like the sprites
+    for (const p of cfg.pools) {
       G.groundDisc(p.x, p.y, p.rx, p.ry, (i, wx, wy, t) => {
         const edge = t + (G.noise(wx * .3, wy * .5) - .5) * .25;
         if (edge > 1) return;

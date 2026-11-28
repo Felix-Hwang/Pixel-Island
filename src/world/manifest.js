@@ -1,6 +1,5 @@
 'use strict';
-// The maps and the terrain effects of each, by file name. Map files are loaded when a round needs them
-// (PI.needMap), so this list is what the menus and the map picker know before that.
+// Map files load only when a round needs them (PI.needMap), so the menus read map and effect names from here.
 PI.mapParts = {
   beach: ['wave', 'coconut-fall', 'parasol', 'beach-bar', 'tide-pool'],
   market: ['food-stall', 'handcart', 'alley', 'awning-bounce', 'hawker'],

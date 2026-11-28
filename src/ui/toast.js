@@ -1,7 +1,5 @@
 'use strict';
-// Notices at the top right, directly under the name of the map.
-// show() is for the start of a round and for evolutions: the cards queue and show one at a time.
-// flash() is for eating: one short card that the next one replaces, so quick meals never pile up.
+// show(): queued cards for round starts and level-ups. flash(): one short card for eating; the next replaces it.
 (() => {
   const queue = [];
   let card = null, timer = 0, quick = null, quickTimer = 0;
@@ -35,13 +33,12 @@
   PI.ui.toast = {
     show(text, ms = PI.config.toastMs) { queue.push({ text, ms }); if (queue.length > 2) queue.shift(); closeQuick(); pump(); },
     flash(text) {
-      if (card) return; // a start or evolution card has the corner to itself
+      if (card) return;
       closeQuick();
       quick = make(text, 'toast quick');
       box().append(quick);
       quickTimer = setTimeout(closeQuick, PI.config.eatToastMs);
     },
-    // at the start of a new round, remove the cards on screen and empty the queue
     clear() { queue.length = 0; close(); closeQuick(); },
   };
 })();

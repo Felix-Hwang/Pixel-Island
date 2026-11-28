@@ -1,15 +1,11 @@
 'use strict';
-// Map objects as pixel-art sprites, packed into assets/sprites/atlas.png by tools/sprites/pack.py.
-// A sprite stands upright at its foot point like a cut-out facing the camera: each row sits as high above the ground
-// as it is drawn above the foot, so creatures pass behind and in front of it correctly. A flat sprite lies on the
-// ground instead. Upright sprites cast the long shadow of a stack of discs, one per row, as wide as that row,
-// and sit in a contact shadow as wide as their lowest quarter, so they stand on the ground and do not float.
+// An upright sprite stands at its foot point facing the camera, each row as high above the ground as it is
+// drawn above the foot, so creatures pass in front of and behind it correctly.
 (() => {
   const G = PI.gfx, { U, SIN, COS, KIND } = G;
   let atlas = null, AW = 0, loading = null;
   const tinted = new Map();
 
-  // fetch and decode the atlas once; PI.needMap waits for it
   G.loadSprites = () => loading || (loading = new Promise((done, fail) => {
     const img = new Image();
     img.onload = () => {
@@ -62,7 +58,7 @@
     const left = Math.round(G.sx(x)) - (dw >> 1), top = Math.round(G.sy(y, z0)) - h + 1;
     const rows = (r0, r1) => {
       for (let sy = r0; sy < r1; sy++) {
-        const up = h - 1 - sy; // pixels above the foot row
+        const up = h - 1 - sy;
         const d = o.flat ? (y - up / (U * SIN)) * COS + (z0 + .02) * SIN : y * COS + (z0 + up / (U * COS)) * SIN;
         const base = (ay + sy) * AW + ax;
         for (let sx = 0; sx < dw; sx++) {
@@ -76,7 +72,7 @@
     if (split) G.leaf(x, y, z0 + (h - split / 2) / (U * COS), split / U / 2, () => rows(0, split), 1, false);
     rows(split, h);
     if (!o.flat && o.shadow !== false) {
-      const span = sy => { // the first and last solid pixel of a row, or null
+      const span = sy => {
         const base = (ay + sy) * AW + ax;
         let a = -1, b = -1;
         for (let sx = 0; sx < dw; sx++) if (atlas[base + col(sx)] >>> 24 >= 128) { if (a < 0) a = sx; b = sx; }

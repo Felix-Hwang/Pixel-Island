@@ -1,8 +1,6 @@
 'use strict';
-// Every round is played on a map picked at random. The same map never comes twice in a row.
 (() => {
   const C = PI.mapCycle = {};
-  // the map the next round will be played on
   C.upcoming = () => {
     const forced = PI.param('map'); // ?map=swamp plays one map; ?map= or no parameter picks at random
     if (forced && PI.mapParts[forced]) return forced;

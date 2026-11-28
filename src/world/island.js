@@ -1,7 +1,4 @@
 'use strict';
-// The land: a rectangle of terrain much larger than the screen, which the camera scrolls over.
-// Every part of it can be reached; only solid props (trunks, stalls, houses, rocks) stand in the way.
-// This file knows where creatures may stand, scatters decoration, and bakes a map into the big static frame.
 (() => {
   const G = PI.gfx, { KIND } = G;
   const I = PI.island = { map: null, cover: [], solids: [] };
@@ -10,8 +7,7 @@
 
   // How close a point is to the border of the map: 1 on the border, .92 where walking stops, 0 or less deep inside.
   I.edge = (x, y) => { const w = bounds(); return 1 - Math.min(w.hx - Math.abs(x), w.hy - Math.abs(y)) / 15; };
-  // Solid things nobody can walk through: { x, y, r } circles or { x, y, hx, hy, yaw } boxes. Props add them while
-  // baking. They are also filed in a coarse grid, so a lookup only tests the few solids near the point.
+  // Solids: { x, y, r } circles or { x, y, hx, hy, yaw } boxes, filed in a coarse grid for lookups.
   const CELL = 4, REACH = 1.6, grid = new Map();
   const cellKey = (cx, cy) => (cx + 512) * 1024 + cy + 512;
   I.addSolid = s => {
@@ -38,7 +34,6 @@
     return null;
   };
   I.hitsSolid = (x, y, pad) => !!I.solidAt(x, y, pad);
-  // where a creature may stand: inside the map and not inside something solid
   I.walkable = (x, y) => I.edge(x, y) < .92 && !(I.map.solid && I.map.solid(x, y)) && !I.hitsSolid(x, y);
   I.randomPoint = (test, tries = 80) => {
     const w = bounds();
@@ -48,8 +43,7 @@
     }
     return { x: I.map.start ? I.map.start.x : 0, y: I.map.start ? I.map.start.y : 0 };
   };
-  // The open place nearest to a point: nothing solid on it, and nothing in front of it (toward the camera) that
-  // could stand tall enough to hide it, such as a tree or a house. The player starts and hatches there.
+  // The nearest open spot with nothing in front of it (toward the camera) tall enough to hide it.
   I.openSpot = at => {
     const clear = (x, y) => {
       if (!I.walkable(x, y) || I.edge(x, y) > .6) return false;

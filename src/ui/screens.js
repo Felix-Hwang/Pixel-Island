@@ -1,6 +1,4 @@
 'use strict';
-// The main menu, the dinosaur picker, the guide, the settings, the field guide to all species, the guide to the
-// maps, and the two end screens. HTML over the live map; all words come from the language files, except the name of the game.
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
   const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'colors', 'move', 'maps'];
@@ -16,8 +14,6 @@
     try { await PI.needMap(id); } catch { id = PI.state.map.id; }
     PI.game.loadMap(id);
   }
-  // nextRound and toMenu change the map behind a transition, so the old map never jumps straight to the new one
-  // another round draws a new dinosaur and colour first
   function nextRound() {
     Sc.hide();
     PI.ui.transition(async () => {
@@ -48,15 +44,14 @@
     actions.append(back);
     return actions;
   }
-  // A row of tabs over one panel. The arrow keys move along the row, and a tab opens when it is pressed,
-  // because opening one can be costly (the map guide loads a map).
+  // Arrow keys move along the tabs; a tab opens only when pressed, because opening one can be costly.
   function tabs(labels, open, label) {
     const list = el('div', 'tabs'), panel = el('div', 'tabpanel');
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', label);
     panel.setAttribute('role', 'tabpanel');
     const select = n => {
-      if (PI.ui.transition.busy()) return; // a scene change is still running
+      if (PI.ui.transition.busy()) return;
       [...list.children].forEach((tab, k) => { tab.setAttribute('aria-selected', k === n); tab.tabIndex = k === n ? 0 : -1; });
       panel.setAttribute('aria-labelledby', list.children[n].id);
       if (list.isConnected) list.children[n].scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -77,7 +72,6 @@
     });
     return { list, panel, select };
   }
-  // the species at levels 1, 4, 7 and 10, side by side and to scale: how it grows up
   function growth(sp, color) {
     const strip = el('div', 'growth');
     strip.setAttribute('role', 'img');
@@ -90,7 +84,6 @@
     }
     return strip;
   }
-  // the RD Flow 64 picture of a grown animal, the facts, and the game's own model at four ages
   function codexEntry(sp, color) {
     const card = el('article', 'entry'), art = dinoArt(sp), body = el('div', 'body'), name = el('h3', null, PI.speciesName(sp.id));
     art.className = 'art dino';
@@ -102,10 +95,8 @@
     card.append(art, body, growth(sp, color));
     return card;
   }
-  // The RD Flow 64 picture of a species (assets/dinos), repainted in one of the body colours. The pictures are
-  // green: every green pixel takes the hue of the game's colour, and its saturation and brightness are bent so the
-  // game's green lands on the game's colour while white stays white and black stays black. Ivory horns, the pale
-  // belly and the eyes are not green, so they keep their own colours.
+  // The RD Flow 64 pictures are green. Each green pixel takes the hue of the chosen colour, with saturation and
+  // brightness bent so the game's green maps onto it. Pixels that are not green keep their own colours.
   const hsv = ([r, g, b]) => {
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
     const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -149,7 +140,6 @@
     img.dataset.id = sp.id;
     return img;
   }
-  // shows the picture in a colour; a random colour shows the green original
   function tint(img, color) {
     const id = img.dataset.id, key = id + '/' + color;
     img.dataset.want = key;
@@ -161,7 +151,6 @@
       if (img.dataset.want === key) img.src = painted[key];
     });
   }
-  // what one map looks like, what stands on it, and what its five terrain effects do
   function mapInfo(id) {
     const shot = el('img', 'mapshot'), effects = el('dl', 'effects');
     shot.src = PI.gfx.mapImage(3); shot.alt = '';
@@ -174,7 +163,6 @@
   }
 
   const builders = {
-    // the icon and the name of the game, a wide start button, a row of three small buttons, and a row of two
     title() {
       const panel = el('div', 'panel title'), icon = el('img', 'icon'), logo = heading(NAME), row = el('div', 'row'), books = el('div', 'row two');
       icon.src = 'icons/icon-192.png'; icon.alt = ''; icon.width = 128; icon.height = 128;
@@ -189,9 +177,6 @@
       panel.append(icon, logo, start, row, books);
       return { panel, look: 'bare' };
     },
-    // Before a round the dinosaur and its colour are drawn at random, like a slot machine: pictures flick through a
-    // box, slow down and land, then the colours do the same and the colour's power is shown. The main button stops
-    // the reel that is turning; once both have landed it hatches the egg. The page address can fix either for testing.
     pick() {
       const panel = el('div', 'panel pick'), reel = el('div', 'reel'), win = el('div', 'window'), art = el('img', 'dino');
       const flash = el('i', 'flash'), name = el('p', 'reel-name', '?'), ticker = el('div', 'ticker'), swatches = el('div', 'swatches spin');
@@ -208,12 +193,10 @@
       for (const key of PI.palette.order) { const s = el('span'); s.style.background = rgb(key); swatches.append(s); }
       ticker.setAttribute('aria-hidden', 'true'); swatches.setAttribute('aria-hidden', 'true');
       power.append(powerName, powerText);
-      // the seven colours of the drawn dinosaur are painted ahead, while the first reel still turns
       source(sp).then(data => { if (data) for (const key of PI.palette.order) if (key !== 'green') painted[sp.id + '/' + key] = painted[sp.id + '/' + key] || repaint(data, key); });
 
       const pop = (node, from = 1.35) => moving && node.animate([{ transform: `scale(${from})` }, { transform: 'scale(.92)' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 320, easing: 'steps(6)' });
       const drop = () => moving && art.animate([{ transform: 'translateY(-55%)', opacity: .4 }, { transform: 'translateY(6%)' }, { transform: 'none' }], { duration: 110, easing: 'steps(3)' });
-      // pixels thrown out of the box when a reel lands
       function sparks(colors, n) {
         if (!moving) return;
         for (let k = 0; k < n; k++) {
@@ -227,8 +210,7 @@
           ], { duration: 650 + Math.random() * 300, easing: 'steps(10)', fill: 'forwards' }).finished.then(() => bit.remove());
         }
       }
-      // a reel turns: `steps` delays that grow, one random item per step and never the same twice in a row, and the
-      // drawn one on the last step
+      // steps: growing delays, a random item per step (never the same twice in a row), and the drawn one last
       function spin(count, final, first, grow, slowest, show, land) {
         const steps = [];
         for (let d = first; d < slowest; d *= grow) steps.push(d);
@@ -296,11 +278,11 @@
       }
       const actions = el('div', 'buttons'), go = button(PI.t('pick.stop'), 'primary', () => {
         if (phase === 'done') { Sc.hide(); PI.game.start(); return; }
-        if (turn) turn(); // stop the reel that is turning
+        if (turn) turn();
         else if (phase === 'pause') { clearTimeout(timer); phase = 'color'; spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor); turn(); }
       });
       go.autofocus = true; go.dataset.sound = 'select';
-      win.addEventListener('click', () => { if (phase !== 'done') go.click(); }); // tapping the box also stops it
+      win.addEventListener('click', () => { if (phase !== 'done') go.click(); });
       const back = button(PI.t('menu.back'), 'quiet', () => { clearTimeout(timer); turn = null; phase = 'gone'; Sc.show('title'); });
       back.dataset.sound = 'back'; back.dataset.back = '';
       actions.append(go, back);
@@ -320,7 +302,7 @@
       panel.append(heading(PI.t('settings.title')));
       for (const key of PI.settings.keys()) {
         const row = el('div', 'setting'), choices = el('div', 'choices');
-        const named = key === 'zoom'; // zoom has named choices; the others are on or off
+        const named = key === 'zoom';
         for (const value of PI.settings.choices(key)) {
           const b = button(PI.t(named ? 'settings.' + key + '.' + value : 'settings.' + value), null, () => {
             PI.settings.set(key, value);
@@ -335,7 +317,6 @@
       panel.append(backButton());
       return { panel };
     },
-    // every species, in a body colour the reader picks
     codex() {
       const panel = el('div', 'panel codex'), swatches = el('div', 'swatches'), list = el('div', 'entries');
       let color = PI.palette.order[3];
@@ -355,14 +336,11 @@
       fill();
       return { panel, look: 'wide' };
     },
-    // One tab per map. Opening a tab puts that map on screen behind the panel, and the picture in the panel is
-    // taken from it. Leaving puts back the map the next round was going to be played on.
     maps() {
       const ids = PI.mapOrder, first = PI.state.map.id, panel = el('div', 'panel maps');
       const t = tabs(ids.map(id => ({ text: PI.t('map.' + id) })), (n, into) => {
         const fill = () => into.replaceChildren(...mapInfo(PI.state.map.id));
         if (ids[n] === PI.state.map.id) return fill();
-        // a map that cannot be fetched leaves the old one on screen, and then the tab goes back to that one
         PI.ui.transition(async () => { await enter(ids[n]); PI.state.phase = 'start'; fill(); })
           .then(() => { if (PI.state.map.id !== ids[n]) t.select(ids.indexOf(PI.state.map.id)); });
       }, PI.t('maps.title'));
@@ -370,13 +348,13 @@
       t.select(ids.indexOf(first));
       return { panel, look: 'wide' };
     },
-    // the camera is following the killer, so this card sits low and leaves the middle of the screen free
+    // the camera follows the killer, so this card sits low
     over() {
       const panel = el('div', 'panel over'), killer = PI.state.killer, result = PI.state.result, best = PI.records.best();
       const score = (text, isRecord) => { const s = el('span', null, text); if (isRecord) s.append(' ', el('b', 'record', PI.t('screen.record'))); return s; };
       panel.append(heading(PI.t('screen.gameover')));
       if (killer) panel.append(el('p', null, PI.t('screen.eatenBy', killer.words)));
-      if (killer && result) { // the level and the time share a row where there is room
+      if (killer && result) {
         const scores = el('p', 'muted scores');
         scores.append(score(PI.t('screen.reached', { lv: killer.reached }), result.beat && result.beat.lv), score(PI.t('screen.survived', { time: clock(result.time) }), result.beat && result.beat.time));
         panel.append(scores);
@@ -385,7 +363,6 @@
       panel.append(endButtons());
       return { panel, look: 'low' };
     },
-    // the report of a won round: the map, the time, the player's dinosaur at every level on the way up, and the credit
     report() {
       const S = PI.state, panel = el('div', 'panel report'), facts = el('div', 'facts'), rows = el('ol', 'path');
       const total = S.history.length ? S.history[S.history.length - 1].to - S.history[0].from : 0;
@@ -409,7 +386,6 @@
     },
   };
   Sc.hide = () => PI.ui.modal.hide();
-  // leave a round at once and go back to the main menu
   Sc.exit = () => { if (PI.state.phase === 'play' && !PI.ui.transition.busy()) toMenu(); };
   Sc.show = kind => {
     if (kind === 'codex' && !PI.i18n.facts[PI.lang()]) { // the facts are only fetched when the field guide is opened

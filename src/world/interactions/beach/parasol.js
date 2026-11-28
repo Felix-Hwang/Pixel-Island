@@ -1,5 +1,5 @@
 'use strict';
-// Parasol. A creature under a parasol is hidden, and hunters stop chasing it. A hunter within cfg.reveal units still sees it.
+// A hunter within cfg.reveal units still sees a creature under a parasol.
 // cfg: spots [{ x, y, a, b }] (position and the two cloth colours), reveal (units)
 PI.registerInteraction('beach', 'parasol', {
   bake(cfg) {

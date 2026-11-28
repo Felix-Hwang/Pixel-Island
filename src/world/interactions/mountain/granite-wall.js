@@ -1,5 +1,4 @@
 'use strict';
-// Granite wall. A creature that runs into one bounces back at the speed it arrived with.
 // cfg: walls [{ x, y, hx, hy }]
 PI.registerInteraction('mountain', 'granite-wall', {
   bake(cfg) {
@@ -12,7 +11,6 @@ PI.registerInteraction('mountain', 'granite-wall', {
     for (const w of cfg.walls) if (Math.abs(x - w.x) < w.hx + .3 && Math.abs(y - w.y) < w.hy + .3) return true;
     return false;
   },
-  // Look one step ahead. A creature about to hit a wall has its velocity mirrored.
   update(cfg, st, dt) {
     for (const c of PI.world.creatures()) {
       const vx = c.vx + c.kx, vy = c.vy + c.ky;
@@ -20,7 +18,7 @@ PI.registerInteraction('mountain', 'granite-wall', {
       const nx = c.x + vx * dt * 2, ny = c.y + vy * dt * 2;
       for (const w of cfg.walls) {
         if (Math.abs(nx - w.x) >= w.hx + .3 || Math.abs(ny - w.y) >= w.hy + .3) continue;
-        const sideHit = Math.abs(c.x - w.x) - w.hx > Math.abs(c.y - w.y) - w.hy; // which face is it nearer to
+        const sideHit = Math.abs(c.x - w.x) - w.hx > Math.abs(c.y - w.y) - w.hy;
         if (sideHit) { c.kx = -vx; c.vx = 0; if (c.ai.wx) c.ai.wx = -c.ai.wx; }
         else { c.ky = -vy; c.vy = 0; if (c.ai.wy) c.ai.wy = -c.ai.wy; }
         c.pop = Math.max(c.pop, .3);

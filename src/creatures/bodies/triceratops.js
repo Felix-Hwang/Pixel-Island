@@ -1,8 +1,4 @@
 'use strict';
-// Tritops, measured from its reference picture (heights drawn a fifth taller for the camera). A massive, high
-// barrel of a body on short pillar legs; a big round frill standing up behind the head, with an ivory rim and a
-// pale ring inside; a big head with two long ivory brow horns, a short nose horn and a hooked ivory beak; a short
-// tail that tilts up.
 PI.bodies.triceratops = {
   motion: 'heavy', cadence: .95, bounce: .7, lean: .08,
   height: g => 1.52 - (1 - g) * .36,

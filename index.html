@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#1c1b19">
 <meta name="description" content="Pixel Island: hatch a dinosaur, eat lower-level creatures and grow from level 1 to level 10.">
 <title>Pixel Island</title>
-<!-- The card a chat or a social app shows for a link. The image address has to be absolute, so a copy of the
-     game served from another address needs these two addresses changed. -->
+<!-- og:url and og:image must be absolute: change them for a copy served from another address. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pixel Island">
 <meta property="og:description" content="Hatch a dinosaur, eat lower-level creatures and grow from level 1 to level 10. A pixel-art game that runs in the browser.">
@@ -47,18 +46,15 @@
 <div id="stick-base" hidden></div><div id="stick-knob" hidden></div>
 <dialog id="screen" closedby="none" aria-labelledby="screen-title"></dialog>
 
-<!-- Load order matters: every file is a plain script that adds to the global PI object. All paths are relative.
-     Language files and map files are not listed here. src/core/loader.js fetches the ones a visit needs. -->
+<!-- Load order matters. Language and map files are fetched on demand by src/core/loader.js. -->
 <script src="src/core/namespace.js"></script>
 <script src="src/core/config.js"></script>
 <script src="src/core/loader.js"></script>
 <script src="src/core/settings.js"></script>
 <script src="src/core/audio.js"></script>
 
-<!-- words: the strings themselves are loaded on demand -->
 <script src="src/i18n/i18n.js"></script>
 
-<!-- renderer -->
 <script src="src/gfx/screen.js"></script>
 <script src="src/gfx/color.js"></script>
 <script src="src/gfx/shapes.js"></script>
@@ -70,7 +66,6 @@
 <script src="src/gfx/sprite.js"></script>
 <script src="data/sprites.js"></script>
 
-<!-- creatures -->
 <script src="data/species.js"></script>
 <script src="src/creatures/palette.js"></script>
 <script src="src/creatures/builder.js"></script>
@@ -85,7 +80,6 @@
 <script src="src/creatures/bodies/brachiosaurus.js"></script>
 <script src="src/creatures/bodies/argentinosaurus.js"></script>
 
-<!-- world -->
 <script src="src/world/island.js"></script>
 <script src="src/world/flora.js"></script>
 <script src="src/world/props.js"></script>
@@ -94,7 +88,6 @@
 <script src="src/world/manifest.js"></script>
 <script src="src/world/map-cycle.js"></script>
 
-<!-- game -->
 <script src="src/core/state.js"></script>
 <script src="src/creatures/senses.js"></script>
 <script src="src/creatures/motion.js"></script>

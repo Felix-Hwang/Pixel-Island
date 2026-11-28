@@ -1,5 +1,4 @@
 'use strict';
-// Jellyfish. They move slowly over the shallows. Touching one stuns a creature for a moment.
 // cfg: count, speed (units/s), stun (s), radius (units)
 PI.registerInteraction('islands', 'jellyfish', {
   init(cfg, st) { st.list = []; },
@@ -13,7 +12,7 @@ PI.registerInteraction('islands', 'jellyfish', {
     for (const j of st.list) {
       const nx = j.x + j.vx * cfg.speed * dt, ny = j.y + j.vy * cfg.speed * dt;
       if (atSea(nx, ny)) { j.x = nx; j.y = ny; }
-      else { const a = Math.random() * Math.PI * 2; j.vx = Math.cos(a); j.vy = Math.sin(a); } // pick a new direction at the sand or the border
+      else { const a = Math.random() * Math.PI * 2; j.vx = Math.cos(a); j.vy = Math.sin(a); }
     }
     for (const c of Wd.creatures()) {
       if (Wd.cooling(c, 'jelly', dt)) continue;

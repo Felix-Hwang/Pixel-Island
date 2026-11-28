@@ -1,5 +1,4 @@
 'use strict';
-// Falling coconut. A shadow appears under a palm, then the nut drops. Whoever stands there is stunned.
 // cfg: every [min, max] (s between drops), warn (s of shadow before the drop), stun (s), radius (units)
 PI.registerInteraction('beach', 'coconut-fall', {
   init(cfg, st) { st.next = 2; st.nuts = []; },
@@ -15,7 +14,7 @@ PI.registerInteraction('beach', 'coconut-fall', {
       const nut = st.nuts[n];
       nut.t += dt;
       if (!nut.rang && nut.t >= nut.fall - .56) { nut.rang = true; PI.audio.at('sfx_coconut_drop', nut.x, nut.y); } // its thud comes .56 s in
-      if (nut.t < 0) continue;       // still only a shadow
+      if (nut.t < 0) continue;
       if (nut.done) { nut.done += dt; if (nut.done > 1.2) st.nuts.splice(n, 1); continue; }
       nut.vz -= 22 * dt; nut.z += nut.vz * dt;
       if (nut.z > .22) continue;
@@ -26,7 +25,7 @@ PI.registerInteraction('beach', 'coconut-fall', {
   draw(cfg, st) {
     const G = PI.gfx, ramp = G.ramp([112, 78, 50]);
     for (const nut of st.nuts) {
-      if (nut.t < 0) { G.shadowBlob(nut.x, nut.y, 0, .4 + (1 + nut.t / cfg.warn) * .7, 2); continue; } // the warning shadow grows
+      if (nut.t < 0) { G.shadowBlob(nut.x, nut.y, 0, .4 + (1 + nut.t / cfg.warn) * .7, 2); continue; }
       G.ball(nut.x, nut.y, nut.z + .2, .46, ramp, G.STYLE.GLOSS, G.KIND.BODY);
       G.shadowBlob(nut.x, nut.y, 0, .5, 2);
     }

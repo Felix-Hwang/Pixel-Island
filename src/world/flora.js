@@ -1,7 +1,5 @@
 'use strict';
-// Plants and rocks, drawn as sprites (src/gfx/sprite.js). Crowns, fronds and reeds sway in the wind.
-// The arguments that once set sizes and colours stay in the signatures, so the maps read the same; the sprites
-// bring their own shapes and colours, and seed picks the variant.
+// Size and colour arguments are ignored; the sprites bring their own. seed picks the variant.
 (() => {
   const G = PI.gfx;
   const F = PI.flora = {};
@@ -20,7 +18,7 @@
     sp('mangrove', x, y, { seed, sway: .55 });
     PI.island.addCover(x, y + .4, 1.4 * scale);
   };
-  // a low bush. It is registered as cover for the lurk behaviour.
+  // registered as cover for the lurk behaviour
   F.bush = (x, y, r = .8, seed = 0) => {
     sp('bush', x, y, { seed, sway: .5 });
     PI.island.addCover(x, y, r + .5);
@@ -30,7 +28,7 @@
     PI.island.addSolid({ x, y: y - .3, r: s.w * .4 });
   };
   F.reeds = (x, y, h, rgb, count, seed = 0) => { sp('reeds', x, y, { seed, sway: .7, shadow: 'contact' }); };
-  // ---------- small decoration: none of it is cover, and only logs, stumps and cairns are solid ----------
+  // small decoration: not cover; only logs, stumps and cairns are solid
   F.flowers = (x, y, rgb, n, seed = 0) => { sp('flowers', x, y, { seed, shadow: 'contact' }); };
   F.mushrooms = (x, y, rgb, n, seed = 0) => { sp('mushrooms', x, y, { seed }); };
   F.log = (x, y, len, yaw, rgb, seed = x * 3 + y) => {
@@ -41,13 +39,10 @@
     sp('stump', x, y, { seed });
     PI.island.addSolid({ x, y: y - .2, r: .35 });
   };
-  // a pile of balanced stones, as hikers leave on bare rock
   F.cairn = (x, y, rgb, seed = x * 3 + y) => {
     sp('cairn', x, y, { seed });
     PI.island.addSolid({ x, y: y - .2, r: .3 });
   };
-  // shells and a starfish lying on sand
   F.shells = (x, y, seed = 0) => { sp('shells', x, y, { seed, flat: true }); };
-  // a lily pad on water, sometimes with a flower
   F.lily = (x, y, r, seed = 0) => { sp('lily', x, y, { seed, flat: true }); };
 })();

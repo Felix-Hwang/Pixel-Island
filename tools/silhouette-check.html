@@ -57,22 +57,21 @@
 <script src="../src/creatures/bodies/argentinosaurus.js"></script>
 <script>
 'use strict';
-// Renders every species alone on flat sand, reads its shadow from the shadow mask, and compares every pair.
-// Same level: the shadows must differ by at least 15%. Different levels: at least 8%.
+// Compares the shadows of every pair of species: same level must differ by at least SAME, other levels by CROSS.
 (() => {
   const G = PI.gfx, KIND = G.KIND, W = 360, H = 280;
   const CELL_W = 112, CELL_H = 88, SCALE = 2, COLS = 5, SAME = .15, CROSS = .08;
-  const X0 = W / 2 - 46, Y0 = H / 2 - 62;           // crop of the frame that holds one creature
+  const X0 = W / 2 - 46, Y0 = H / 2 - 62;
   G.init(document.getElementById('c'));
   G.setScene({});
-  G.setMap(W, H); G.setView(W, H); G.toView();     // one small frame, no scrolling
+  G.setMap(W, H); G.setView(W, H); G.toView();
   const sheet = document.getElementById('sheet'), sctx = sheet.getContext('2d');
   sheet.width = COLS * CELL_W * SCALE; sheet.height = 2 * CELL_H * SCALE;
   sheet.style.width = sheet.width + 'px';
   sctx.imageSmoothingEnabled = false;
   const SAND = [[214, 190, 148], [222, 199, 156], [229, 207, 164]].map(c => G.pack(...c));
   const list = [];
-  PI.species.forEach(sp => list.push({ sp, lv: 10, n: 0 })); // grown animals
+  PI.species.forEach(sp => list.push({ sp, lv: 10, n: 0 }));
   const state = { mode: 'still', turn: false, shadowOnly: false, time: 0 };
 
   function ground() {

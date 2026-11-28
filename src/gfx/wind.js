@@ -1,6 +1,5 @@
 'use strict';
-// Wind. Only plants move: leaf clusters and grass blades sway in whole pixels at 8 fps.
-// A leaf cluster is drawn once into a recording (in map pixels) and replayed every frame with an offset.
+// Only plants move, in whole pixels at 8 fps. A leaf cluster is recorded once in map pixels and replayed with an offset.
 (() => {
   const G = PI.gfx, { KIND } = G;
   const FPS = 8;
@@ -49,7 +48,6 @@
     if (still === null) still = G.still();
     const t = still ? 0 : Math.floor(time * FPS) / FPS;
     const col = G.col, dep = G.dep, kinds = G.kind, W = G.W, H = G.H, offX = G.offX, offY = G.offY;
-    // only the squares under the view, plus a margin to the left and above for shadows that fall into it
     stamp++;
     for (let bx = (offX - 160) >> 6; bx <= (offX + W + 8) >> 6; bx++) for (let by = (offY - 40) >> 6; by <= (offY + H + 60) >> 6; by++) {
       const list = bins.get(bx * 4096 + by);
@@ -83,7 +81,7 @@
         const jx = vx + Math.round(gust * .95 * k / 3), jy = vy - k;
         if (jx < 0 || jx >= W || jy < 0 || jy >= H) continue;
         const j = jy * W + jx;
-        if (kinds[j] > KIND.GRASS) continue; // a prop or a body covers this pixel
+        if (kinds[j] > KIND.GRASS) continue;
         col[j] = tuft.bloom && k === tuft.h ? tuft.bloom : tones[G.clamp(tuft.base + k + (gust > 1 ? 1 : 0), 1, 4)];
       }
     }

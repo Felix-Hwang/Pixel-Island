@@ -32,8 +32,7 @@
 <script src="../data/species.js"></script>
 <script>
 'use strict';
-// Checks that the four language files agree: the same keys, the same {placeholders}, a name for each of the
-// ten species in every language, with a fact for each. English is the reference.
+// English is the reference: every language needs the same keys and {placeholders}, and a name and a fact per species.
 (() => {
   const LANGS = ['ko', 'en', 'zh', 'ms'], problems = [], notes = [];
   const holders = s => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');

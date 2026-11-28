@@ -1,6 +1,4 @@
 'use strict';
-// Bounce awning. A striped cloth on the ground throws whoever steps on it forward in the direction they were
-// moving. It works for escaping and for chasing.
 // cfg: pads [{ x, y, hx, hy }], distance (units thrown), cooldown (s)
 PI.registerInteraction('market', 'awning-bounce', {
   bake(cfg) {
@@ -18,7 +16,7 @@ PI.registerInteraction('market', 'awning-bounce', {
       const speed = Math.hypot(c.vx, c.vy);
       if (speed < .6 || !cfg.pads.some(p => Wd.inRect(c, p))) continue;
       Wd.knock(c, c.vx / speed * cfg.distance * 6, c.vy / speed * cfg.distance * 6);
-      c.pop = Math.max(c.pop, .5); // squash the body briefly at take-off
+      c.pop = Math.max(c.pop, .5);
       PI.audio.on(c, 'sfx_awning_bounce');
       Wd.cooldown(c, 'bounce', cfg.cooldown);
     }

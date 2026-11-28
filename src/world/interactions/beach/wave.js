@@ -1,5 +1,4 @@
 'use strict';
-// Wave. Every few seconds the sea runs up the beach and pushes whatever it touches inland.
 // cfg: period (s), reach (units up the beach), push (units carried), runUp / runBack (s)
 PI.registerInteraction('beach', 'wave', {
   init(cfg, st) { st.t = cfg.period * .55; st.reach = 0; st.id = 0; },
@@ -16,10 +15,9 @@ PI.registerInteraction('beach', 'wave', {
       const shore = map.shoreAt(c.x), f = Wd.fx(c, 'wave');
       if (f.id === st.id || c.y < shore - reach || c.y > shore + 2) continue;
       f.id = st.id;
-      Wd.knock(c, 0, -cfg.push * 6); // a knock of 6v travels about v units
+      Wd.knock(c, 0, -cfg.push * 6);
     }
   },
-  // a thin sheet of water with a foam line at its front, laid evenly over the sand
   drawGround(cfg, st) {
     if (!st.reach) return;
     const G = PI.gfx, map = PI.world.map, FOAM = G.pack(255, 240, 226), WATER = [150, 128, 178];

@@ -1,6 +1,4 @@
 'use strict';
-// Movement input. The keyboard uses the arrow keys or WASD, in eight directions. With touch or a mouse, press
-// anywhere and drag. The press point becomes the centre of a floating stick, so one thumb is enough.
 (() => {
   const In = PI.input = { x: 0, y: 0 };
   const DEAD = 6, FULL = 42;
@@ -28,7 +26,7 @@
     const dx = pointer.x - pointer.x0, dy = pointer.y - pointer.y0, len = Math.hypot(dx, dy) || 1, cap = Math.min(len, FULL);
     knob.style.transform = 'translate(' + (pointer.x0 + dx / len * cap - 11) + 'px,' + (pointer.y0 + dy / len * cap - 11) + 'px)';
   }
-  // the world vector to steer along, length 0..1
+  // world steering vector, length 0..1
   In.read = () => {
     if (pointer) {
       const dx = pointer.x - pointer.x0, dy = pointer.y - pointer.y0, len = Math.hypot(dx, dy);
@@ -50,8 +48,7 @@
     stage.addEventListener('touchstart', e => { if (PI.state.phase === 'play') e.preventDefault(); }, { passive: false });
     stage.addEventListener('contextmenu', e => e.preventDefault());
     for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
-    // A swipe from the edge of the screen means "back" on a phone. During a round it lands on a spare history
-    // entry and the round goes on. Outside a round, back works as usual.
+    // During a round, an edge-swipe back gesture lands on a spare history entry and the round goes on.
     addEventListener('popstate', () => { if (PI.state.phase === 'play') history.pushState({ round: true }, ''); });
     addEventListener('keydown', e => {
       if (!KEYMAP[e.code] || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -61,7 +58,7 @@
     addEventListener('keyup', e => keys.delete(e.code));
     addEventListener('blur', () => { keys.clear(); pointer = null; showStick(false); });
     document.addEventListener('pointerdown', e => {
-      if (PI.state.phase !== 'play' || e.button !== 0 || pointer || (e.target.closest && e.target.closest('button, a'))) return; // primary button, one finger
+      if (PI.state.phase !== 'play' || e.button !== 0 || pointer || (e.target.closest && e.target.closest('button, a'))) return;
       pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       showStick(true); moveStick();
     });

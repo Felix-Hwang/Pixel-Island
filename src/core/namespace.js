@@ -1,19 +1,18 @@
 'use strict';
-// Global PI namespace. Every other file adds to it; nothing else is global.
-// Every file is a classic script. index.html loads them in order.
+// Every file is a classic script that adds to PI; nothing else is global.
 window.PI = {
   config: {},
   state: {},
-  species: [],        // the ten dinosaurs (data/species.js); every one grows through all ten levels
-  i18n: { species: {}, facts: {} }, // strings by language, and species names by language under species
-  bodies: {},         // body templates (src/creatures/bodies)
-  behaviors: {},      // steering styles (src/behaviors)
-  maps: {},           // map definitions by id (src/world/maps)
+  species: [],
+  i18n: { species: {}, facts: {} },
+  bodies: {},
+  behaviors: {},
+  maps: {},
   mapOrder: [],       // map ids, in the order the map guide lists them
-  interactions: {},   // interaction definitions by 'map/id' (src/world/interactions)
-  game: {},           // the rules of a round (src/core/population.js, src/core/rules.js)
+  interactions: {},
+  game: {},
   ui: {},
-  tools: {},          // results of the check pages under tools/
+  tools: {},
 };
 // A map may list only the temperament numbers it changes; the rest come from config.styles.
 PI.registerMap = def => {
@@ -29,11 +28,10 @@ PI.speciesById = id => PI.species.find(s => s.id === id);
 PI.randomSpecies = () => PI.pick(PI.species);
 // A test parameter from the page address. It is null when absent and '' when given without a value, which means random.
 PI.param = name => { try { const q = new URLSearchParams(location.search); return q.has(name) ? q.get(name) : null; } catch { return null; } };
-// Settings and the language are kept in localStorage. A browser may refuse storage (some private windows do), so
-// every value is also kept in memory and still holds for the rest of the visit.
+// Some private windows refuse storage, so every value is also kept in memory.
 const kept = {};
 PI.store = {
-  get(key) { // read from storage once; the game asks for some settings many times a frame
+  get(key) { // the game reads some settings many times a frame
     if (!(key in kept)) { try { kept[key] = localStorage.getItem('pixel-island.' + key); } catch { kept[key] = null; } }
     return kept[key];
   },

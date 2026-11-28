@@ -1,7 +1,4 @@
 'use strict';
-// T-Rex, measured from its reference picture (heights drawn a fifth taller for the camera). A huge head as deep as
-// the body, held high on a thick pale-throated neck, its jaws wide open over a dark mouth with ivory teeth; a heavy
-// level body, tiny arms, powerful legs and a long tail held straight out. Dark stripes across the back.
 PI.bodies.tyrannosaurus = {
   cadence: 1, bounce: .9, lean: .14,
   height: () => 1.52,

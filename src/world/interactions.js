@@ -38,7 +38,7 @@
   Wd.blocked = (c, x, y) => { for (const it of Wd.active) if (it.def.blocks && it.def.blocks(it.cfg, it.st, c, x, y)) return true; return false; };
   Wd.dim = c => { for (const it of Wd.active) if (it.def.dim && it.def.dim(it.cfg, it.st, c)) return true; return false; };
 
-  /* ---------- helpers shared by the interaction files ---------- */
+  // helpers for the interaction files
   Wd.creatures = () => PI.state.all().filter(c => !c.ride);
   Wd.inCircle = (c, z, pad = 0) => Math.hypot(c.x - z.x, c.y - z.y) < z.r + pad;
   Wd.inRect = (c, z, pad = 0) => Math.abs(c.x - z.x) < z.hx + pad && Math.abs(c.y - z.y) < z.hy + pad;

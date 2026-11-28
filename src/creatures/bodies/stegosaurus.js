@@ -1,7 +1,4 @@
 'use strict';
-// Stego, measured from its reference picture (heights drawn a fifth taller for the camera). A big deep body under
-// two staggered rows of tall cream leaf-shaped plates, tallest over the middle of the back; a large head carried
-// low with a pale jaw; legs set wide; and a tail that rises behind to a few ivory spikes.
 PI.bodies.stegosaurus = {
   motion: 'heavy', cadence: .9, bounce: .6, lean: .04,
   height: g => 1.62 - (1 - g) * .44,

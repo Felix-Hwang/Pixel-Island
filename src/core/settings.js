@@ -1,10 +1,8 @@
 'use strict';
-// The player's settings, kept in localStorage. Each one has a list of choices and a default.
 (() => {
   const CHOICES = {
     zoom: ['near', 'normal', 'far'],
-    // off: higher levels no longer come after the player, but touching one is still fatal.
-    // peace: they do not come after the player either, and touching one only pushes.
+    // off: hunters stop chasing, but touching one still costs a heart. peace: touching one only pushes.
     chase: ['peace', 'off', 'on'],
     music: ['off', 'on'],
     sound: ['off', 'on'],

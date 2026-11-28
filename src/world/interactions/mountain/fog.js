@@ -1,9 +1,8 @@
 'use strict';
-// Fog bank. Inside one, every creature's detection range is cut. This applies to hunters and prey.
 // cfg: zones [{ x, y, rx, ry }], detect (factor on detection range)
 PI.registerInteraction('mountain', 'fog', {
   inside(z, x, y) { const dx = (x - z.x) / z.rx, dy = (y - z.y) / z.ry; return dx * dx + dy * dy < 1; },
-  bake(cfg) { // blend the ground under the fog toward white, in three flat steps that thin out toward the edge
+  bake(cfg) {
     const G = PI.gfx, pale = [226, 230, 236];
     for (const z of cfg.zones) {
       G.groundDisc(z.x, z.y, z.rx, z.ry, (i, wx, wy, t) => {
@@ -13,7 +12,6 @@ PI.registerInteraction('mountain', 'fog', {
     }
   },
   modify(cfg, st, c, m) { if (cfg.zones.some(z => this.inside(z, c.x, c.y))) m.detect *= cfg.detect; },
-  // bodies inside the fog are partly covered with moving bands of white
   drawOver(cfg) {
     const G = PI.gfx, t = Math.floor(PI.state.time * 4) / 4, veil = [236, 238, 244];
     for (const z of cfg.zones) {

@@ -1,8 +1,7 @@
 'use strict';
-// Beach bar. Wait in front of a bar for a drink and run faster for a few seconds. Then the bars are closed to you for a while.
 // cfg: bars [{ x, y }], wait (s), boost (speed factor), time (s), cooldown (s)
 PI.registerInteraction('beach', 'beach-bar', {
-  init(cfg) { for (const b of cfg.bars) b.zone = { x: b.x, y: b.y + 2.9, r: 2 }; }, // the waiting spot in front of the counter
+  init(cfg) { for (const b of cfg.bars) b.zone = { x: b.x, y: b.y + 2.9, r: 2 }; },
   bake(cfg) {
     cfg.bars.forEach((b, n) => {
       PI.gfx.sprite('beach-bar', b.x, b.y + 1, { v: n, flip: n % 2 === 1 });
@@ -23,13 +22,12 @@ PI.registerInteraction('beach', 'beach-bar', {
     }
   },
   modify(cfg, st, c, m) { if (c.fx.bar && c.fx.bar.boost > 0) m.speed *= cfg.boost; },
-  // The ring at each waiting spot is dashed while a bar will serve the player and solid while the player waits.
+  // The ring is dashed while a bar will serve the player and solid while the player waits.
   drawGround(cfg) {
     const p = PI.state.player, G = PI.gfx, f = p && p.fx.bar;
     if (f && f.cool > 0) return;
     for (const b of cfg.bars) G.groundRing(b.zone.x, b.zone.y, b.zone.r, G.pack(255, 244, 214), f && f.dwell > 0 ? 0 : 2, Math.floor(PI.state.time * 4));
   },
-  // chevrons over a creature that is running on a drink
   drawOver() {
     const G = PI.gfx, mark = ['X.X', '.X.'], pal = { X: G.pack(255, 214, 60) };
     for (const c of PI.state.all()) if (c.seen && c.fx.bar && c.fx.bar.boost > 0 && !c.dim) {

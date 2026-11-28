@@ -1,7 +1,4 @@
 'use strict';
-// Argentino, measured from its reference picture (heights drawn a fifth taller for the camera). A huge humped body
-// with a ridge of dark bony bumps along the back, massive pillar legs, a thick neck with a pale front rising forward
-// to a broad head, and a long tail that sweeps up behind to a thin tip.
 PI.bodies.argentinosaurus = {
   motion: 'heavy', cadence: .7, bounce: .35, lean: .02,
   height: () => 1.25,

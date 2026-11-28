@@ -1,6 +1,4 @@
 'use strict';
-// Language choice. Shown on the very first run, and again from the Language button of the main menu.
-// Each button shows a flag, the language's own name and its English name.
 (() => {
   const TITLE = 'Choose a language'; // always English, because no language is chosen yet on the first run
   PI.ui.language = {
@@ -24,8 +22,8 @@
           english.textContent = PI.langEnglish(l);
           b.append(english);
         }
-        if (l === guess) { b.classList.add('hint'); b.autofocus = true; } // highlighted, but still the player's own choice
-        b.addEventListener('click', () => { // the words of that language are fetched first
+        if (l === guess) { b.classList.add('hint'); b.autofocus = true; }
+        b.addEventListener('click', () => {
           for (const other of list.children) other.disabled = true;
           PI.needLang(l).then(() => { PI.setLang(l); done(); }, () => { for (const other of list.children) other.disabled = false; });
         });

@@ -1,5 +1,4 @@
 'use strict';
-// Colour: packing, five-tone ramps with a hue shift, ordered dither, and value noise.
 (() => {
   const G = PI.gfx;
   const VIOLET = [50, 38, 92], WARM = [255, 234, 178];
@@ -10,8 +9,7 @@
 
   G.pack = (r, g, b) => (0xff000000 | byte(b) << 16 | byte(g) << 8 | byte(r)) >>> 0;
   G.unpack = c => [c & 255, c >> 8 & 255, c >> 16 & 255];
-  // Returns five tones of one base colour: deep, shade, mid, base, light. The dark tones are shifted toward violet
-  // and the light tone toward warm yellow.
+  // Five tones: deep, shade, mid, base, light. Dark tones shift toward violet, the light one toward warm yellow.
   G.ramp = rgb => {
     const key = rgb[0] << 16 | rgb[1] << 8 | rgb[2];
     let ramp = ramps.get(key);
@@ -40,13 +38,12 @@
   // 4x4 ordered dither threshold in 0..1
   const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   G.dither = (px, py) => (ORDER[(py & 3) << 2 | px & 3] + .5) / 16;
-  // integer hash of (x, y), returned as a number from 0 to 1
   G.rand2 = (x, y) => {
     let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0;
     n = Math.imul(n ^ n >>> 13, 1274126177);
     return ((n ^ n >>> 16) >>> 0) / 4294967296;
   };
-  // value noise over a 256 x 256 lattice of random values (it repeats every 256 units, far beyond any map)
+  // value noise on a 256 x 256 lattice; it repeats every 256 units
   const LATTICE = new Float32Array(65536);
   for (let i = 0; i < 65536; i++) LATTICE[i] = G.rand2(i & 255, i >> 8);
   const smooth = t => t * t * (3 - 2 * t);

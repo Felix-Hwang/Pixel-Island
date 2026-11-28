@@ -1,5 +1,4 @@
 'use strict';
-// Slippery mud. On the wet slopes a creature speeds up slowly and cannot stop or turn quickly.
 // cfg: zones [{ x, y, rx, ry }], accel (factor on how fast velocity changes)
 PI.registerInteraction('swamp', 'slippery-mud', {
   bake(cfg) {
@@ -8,7 +7,7 @@ PI.registerInteraction('swamp', 'slippery-mud', {
       G.groundDisc(z.x, z.y, z.rx, z.ry, (i, wx, wy, t) => {
         const edge = t + (G.noise(wx * .25, wy * .4) - .5) * .35;
         if (edge > 1) return;
-        const streak = G.noise(wx * .12 + wy * .5, wy * .08) > .7; // long wet streaks running down the slope
+        const streak = G.noise(wx * .12 + wy * .5, wy * .08) > .7;
         G.col[i] = streak ? gloss : G.flat(tone, G.noise(wx * .15, wy * .5));
       });
     }

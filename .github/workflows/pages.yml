@@ -1,5 +1,4 @@
-# Publishes the repository as it is to GitHub Pages. There is no build step.
-# To use it, set Settings > Pages > Build and deployment > Source to "GitHub Actions".
+# Requires Settings > Pages > Source set to "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:

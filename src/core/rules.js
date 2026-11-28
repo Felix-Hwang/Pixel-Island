@@ -1,5 +1,4 @@
 'use strict';
-// The rules of a round: how it starts, eating, growing up, and the two ways it ends. population.js keeps the map stocked.
 (() => {
   const cfg = PI.config, S = PI.state, I = PI.island, G = PI.gfx, Fx = PI.fx;
   const Gm = PI.game;
@@ -8,7 +7,7 @@
   Gm.berryColors = BERRY;
 
   Gm.need = lv => lv >= 10 ? 0 : Math.max(cfg.minFood, cfg.foodBase(lv));
-  // Bites that follow each other within config.comboGap seconds climb a major scale, one note a bite.
+  // Quick bites climb a major scale, one note per bite.
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
   let combo = 0, lastBite = -9;
   const farFromPlayer = (x, y, min) => !S.player || Math.hypot(x - S.player.x, y - S.player.y) >= min;
@@ -24,9 +23,7 @@
     PI.mapCycle.played(id);
     document.dispatchEvent(new CustomEvent('pi:map', { detail: id }));
   };
-  // The form the player starts in: the species and colour picked before the round (PI.game.choice, kept between
-  // visits), random where none was picked. The page address can set them for testing: ?lv=5, ?species=triceratops,
-  // ?color=red; a parameter with no value means a random one.
+  // Test parameters: ?lv=5, ?species=triceratops, ?color=red. An empty value means random.
   Gm.choice = {
     get: () => ({ species: PI.store.get('pick.species') || 'random', color: PI.store.get('pick.color') || 'random' }),
     set: (species, color) => { PI.store.set('pick.species', species); PI.store.set('pick.color', color); },
@@ -39,7 +36,6 @@
     if (wantLv !== null) { const n = parseInt(wantLv, 10); lv = n >= 1 && n <= 10 ? n : 1 + (Math.random() * 10 | 0); }
     return { lv, sp: PI.speciesById(wantSp) || PI.randomSpecies(), color: PI.palette.rgb[wantColor] ? wantColor : null };
   }
-  // S.history gets one entry for every level the player reaches
   const beginForm = p => S.history.push({ lv: p.lv, id: p.sp.id, color: p.color, from: S.time, to: null });
   const endForm = () => { const last = S.history[S.history.length - 1]; if (last && last.to === null) last.to = S.time; };
   // A round counts toward the records unless it could not be lost or did not start from a random level-1 form.
@@ -63,12 +59,12 @@
       const to = I.randomPoint((x, y) => farFromPlayer(x, y, cfg.spawnMinDist));
       c.x = to.x; c.y = to.y; c.home = { x: to.x, y: to.y };
     }
-    if (p.lv === 1) { // a round from the start begins in an egg in a nest, which hatches (see drawHatching in loop.js)
+    if (p.lv === 1) {
       p.hatch = { t: 0 };
       S.nest = { x: p.x, y: p.y + .05 };
       p.invuln = cfg.hatch + cfg.invincible;
     } else {
-      p.morph = { t: cfg.morph * .4, from: null }; // it appears out of light
+      p.morph = { t: cfg.morph * .4, from: null };
       p.invuln = cfg.morph + cfg.invincible;
     }
     S.phase = 'play';
@@ -80,8 +76,7 @@
     PI.ui.hints.firstRound();
     PI.ui.hud.update();
   };
-  // gift: the food comes from terrain and not from a catch. Terrain fills at most config.giftShare of a gauge,
-  // so standing at a food stall cannot replace hunting.
+  // gift: food from terrain, capped at config.giftShare of a gauge so a food stall cannot replace hunting.
   Gm.giftLeft = () => S.phase === 'play' && S.player.lv < 10 ? Math.max(0, Math.floor(S.need * cfg.giftShare) - S.gifts) : 0;
   Gm.addFood = (n, gift = false) => {
     if (S.phase !== 'play' || S.player.lv >= 10) return;
@@ -97,8 +92,6 @@
     if (S.gauge >= S.need) evolve();
     PI.ui.hud.update();
   };
-  // The player grows up by one level and stays the same animal: the body flickers between its old size and its new
-  // one and settles big (see drawGrowing in loop.js). Horns, crests and plates grow with the level.
   function evolve() {
     const p = S.player;
     endForm();
@@ -106,7 +99,7 @@
     const lv = p.lv;
     beginForm(p);
     p.invuln = cfg.growTime + cfg.invincible * PI.perk(p, 'armour', 1);
-    p.hpMax = PI.heartsOf(p); p.hp = p.hpMax; p.heal = 0; // a level-up refills every heart
+    p.hpMax = PI.heartsOf(p); p.hp = p.hpMax; p.heal = 0;
     S.gauge = 0; S.gifts = 0; S.need = Gm.need(lv);
     S.freeze = Math.max(S.freeze, cfg.hitStop.grow);
     Fx.shake(cfg.shake.evolve, .5);
@@ -114,16 +107,15 @@
     Fx.ring(p.x, p.y, p.r * .5, p.r + 5, [255, 240, 170], .5);
     Fx.burst(p.x, p.y, p.r, [255, 244, 190], 20, 6);
     PI.audio.play(lv >= 10 ? 'sfx_apex_start' : 'sfx_evolve');
-    for (const c of S.creatures) c.leaving = S.time + cfg.leaveTime; // the neighbourhood changes with every level
+    for (const c of S.creatures) c.leaving = S.time + cfg.leaveTime;
     PI.ui.banner(PI.t('banner.grow', { lv }), PI.ui.stars.tier(lv));
     PI.ui.toast.show(PI.t('card.evolve', PI.describe(p)));
     if (lv >= 10) { S.apexAt = S.time + cfg.apexDelay; PI.ui.toast.show(PI.t('card.apex', { s: cfg.apexDelay })); }
   }
-  // the egg has burst (called from drawHatching in loop.js)
+  // called from drawHatching in loop.js
   Gm.hatched = p => {
     PI.ui.toast.show(PI.t('card.hatch', PI.describe(p)));
   };
-  // The round ends in a loss. The camera turns to the creature that ate the player; the panel opens a moment later.
   function over(killer) {
     const p = S.player;
     closeRound(p.lv);
@@ -143,8 +135,6 @@
     PI.input.release();
     PI.ui.hud.update();
   }
-  // The round ends in a win, config.apexDelay seconds after level 10. Every other creature bursts, nearest
-  // first, while the player spins and rises into the sky. Then the report opens.
   function ascend() {
     const p = S.player;
     closeRound(p.lv);
@@ -172,8 +162,8 @@
       Fx.shake(2.5, .12);
       PI.audio.play('sfx_finale_pop', { gap: .07, rate: .85 + Math.random() * .4, volume: .7 });
     }
-    p.face += dt * (5 + 30 * u * u);                       // it spins faster and faster
-    if (u > .3) p.lift += dt * (.6 + (u - .3) * (u - .3) * 60); // and leaves the ground
+    p.face += dt * (5 + 30 * u * u);
+    if (u > .3) p.lift += dt * (.6 + (u - .3) * (u - .3) * 60);
     p.sq = .12 + u * .3;
     if (Math.random() < dt * 40) Fx.sparks(p.x, p.y, p.lift + p.r, GOLD, 2, 1.6 + u);
     if (Math.floor(t / .35) !== Math.floor((t - dt) / .35)) {
@@ -198,10 +188,9 @@
     if (big) { Fx.shake(cfg.shake.eat, .18); S.freeze = cfg.hitStop.eat; }
     combo = S.time - lastBite < cfg.comboGap ? Math.min(combo + 1, SCALE.length - 1) : 0;
     lastBite = S.time;
-    if (combo >= 1) Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), COMBO[Math.min(combo, COMBO.length) - 1]); // a run of quick bites
+    if (combo >= 1) Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), COMBO[Math.min(combo, COMBO.length) - 1]);
     PI.audio.play(big ? 'sfx_eat_creature' : 'sfx_eat_berry', { rate: Math.pow(2, SCALE[combo] / 12) * (combo ? 1 : .94 + Math.random() * .12), gap: 0 });
   }
-  // violet's power: now and then a bite counts double, with a gold burst
   function lucky(x, y, z) {
     if (Math.random() >= PI.perk(S.player, 'luck')) return 0;
     Fx.sparks(x, y, z, GOLD, 12, 1.6);
@@ -219,8 +208,6 @@
     if (!luck) PI.ui.toast.flash(PI.t('card.eat', PI.describe(c)));
     Gm.addFood(gain);
   }
-  // A hunter has bitten the player. It costs a heart; the last heart ends the round. Otherwise both are thrown
-  // apart, the hunter is dazed and backs off, and the player is safe for a moment (longer in indigo).
   function hurt(p, q) {
     p.hp--; p.heal = 0;
     if (p.hp <= 0) return over(q);
@@ -243,7 +230,6 @@
     PI.ui.hud.update();
     PI.ui.hud.heart(-1);
   }
-  // blue's power: a lost heart comes back after config.perks.blue.regen seconds without a bite
   function regen(p, dt) {
     const every = PI.perk(p, 'regen');
     if (!every || p.hp >= p.hpMax) { p.heal = 0; return; }
@@ -259,9 +245,7 @@
     PI.ui.hud.update();
     PI.ui.hud.heart(1);
   }
-  // The player eats a lower level from a little further away than anything else touches (config.eatReach
-  // against config.touchReach, and further still in orange). A higher level bites the player, unless the pursuit
-  // setting is 'peace', and everything else that touches pushes apart.
+  // The player eats from config.eatReach (further in orange); every other contact uses config.touchReach.
   Gm.collide = () => {
     const list = S.all(), playing = S.phase === 'play', deadly = PI.settings.get('chase') !== 'peace';
     const mouth = cfg.eatReach * PI.perk(S.player, 'mouth', 1);
@@ -294,8 +278,7 @@
       if (S.phase !== 'play') return;
     }
   };
-  // A safe moment has just ended: the one after evolving, after a ferry ride, or in a root shelter. Hunters that
-  // stand on top of the player would kill it on the spot, so they are thrown back and dazed.
+  // Hunters standing on the player when a safe moment ends would bite at once, so they are thrown back.
   Gm.guard = p => {
     let hit = false;
     for (const c of S.creatures) {

@@ -1,7 +1,4 @@
 'use strict';
-// Brachio, measured from its reference picture (heights drawn a fifth taller for the camera). A deep body that rises
-// toward high shoulders, thick pillar legs with the front pair longer, a long neck standing almost straight up with
-// a pale stripe down its front, a big rounded head with a smiling mouth line, and a short tail held level.
 PI.bodies.brachiosaurus = {
   motion: 'heavy', cadence: .75, bounce: .4, lean: .03,
   height: g => 1.68 - (1 - g) * .4,

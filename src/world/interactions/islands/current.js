@@ -1,9 +1,6 @@
 'use strict';
-// Current. The shallow sea flows around the big island in one fixed direction and pushes every creature in it.
-// Moving with the flow is faster and moving against it is slower.
 // cfg: strength (drift as a fraction of the creature's own speed), turn (1 = clockwise on screen, -1 = the other way)
 PI.registerInteraction('islands', 'current', {
-  // the direction of the flow at a point: along the shore, circling the island
   flow(cfg, x, y) {
     const c = PI.world.map.centre, dx = -(y - c.y) * .9 * cfg.turn, dy = (x - c.x) * 1.1 * cfg.turn, len = Math.hypot(dx, dy) || 1;
     return [dx / len, dy / len];
@@ -14,7 +11,7 @@ PI.registerInteraction('islands', 'current', {
   },
   update(cfg, st, dt) {
     const I = PI.island, map = PI.world.map;
-    for (const f of st.flecks) { // drifting flecks show which way the water runs
+    for (const f of st.flecks) {
       f.life -= dt;
       if (f.life <= 0) { const at = I.randomPoint((x, y) => map.terrain(x, y) === 'sea', 8); f.x = at.x; f.y = at.y; f.life = 2 + Math.random() * 4; }
       const [ux, uy] = this.flow(cfg, f.x, f.y);

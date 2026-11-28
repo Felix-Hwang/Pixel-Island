@@ -1,9 +1,6 @@
 'use strict';
-// The background music: a small step sequencer and nine tracks written for it. A track sets its pace with bpm (steps
-// per beat in per, 4 by default) or fits itself into seconds.
-// A bar is a string of tokens 'NOTE:STEPS'. In a tune the note is a name such as E5; in a part that follows the
-// chords it is R (root), T (third), F (fifth), O (root an octave up) or a number counting up the chord tones.
-// '-' is a rest. Every bar must add up to the steps of a bar, which is checked.
+// A bar is a string of 'NOTE:STEPS' tokens. Tunes use names such as E5; chord parts use R (root), T (third),
+// F (fifth), O (root an octave up) or a number counting up the chord tones. '-' is a rest. Bar lengths are checked.
 const { hz, shift, slide, vibrato, adsr, decay, swell, Mix } = require('./synth');
 
 const TAIL = 1.5; // room after the end for notes that ring on; in a loop it is folded back onto the start
@@ -103,7 +100,7 @@ const tracks = [];
 // Every track carries the same short theme, the island's own: up a fifth, down by step, a turn, and home.
 // In minor (A): A E D C D | E G A. In major (C): C G F E F | G B C. Each piece moves it to its own key and pace.
 
-// ---- main menu: A minor, 76 BPM, 12 bars. A music box over a slow broken chord.
+// ---- main menu: A minor, 76 BPM
 {
   const sp = 60 / 76 / 4;
   tracks.push({
@@ -124,7 +121,7 @@ const tracks = [];
   });
 }
 
-// ---- beach: F major, 104 BPM, 16 bars. A sleepy seaside town: a bouncing bass, seventh chords on the off-beat.
+// ---- beach: F major, 104 BPM
 {
   const a1 = 'F5:3 C6:1 -:2 Bb5:2 A5:3 Bb5:1 -:4', a2 = 'C6:3 A5:1 -:2 F5:2 D5:8';
   tracks.push({
@@ -149,7 +146,7 @@ const tracks = [];
   });
 }
 
-// ---- market: E minor with a G major middle, 132 BPM, 20 bars. A busy shop street: octave bass, off-beat chords.
+// ---- market: E minor with a G major middle, 132 BPM
 {
   const m1 = 'E5:2 -:2 B5:2 -:2 A5:1 G5:1 A5:2 -:4', m2 = 'B5:3 -:1 D5:2 E5:2 G5:2 E5:2 -:4';
   const chk = '-:2 1:1 -:1 -:2 2:1 -:1 -:2 1:1 -:1 -:2 2:1 -:1';
@@ -172,7 +169,7 @@ const tracks = [];
   });
 }
 
-// ---- islands: E minor, 80 BPM, 12 bars. Quiet water: a broken chord that echoes far, drops, and the theme late.
+// ---- islands: E minor, 80 BPM
 {
   const sp = 60 / 80 / 4;
   tracks.push({
@@ -202,7 +199,7 @@ const tracks = [];
   });
 }
 
-// ---- swamp: D minor, 96 BPM, 16 bars. A dark marsh: a creeping broken-chord bass, the theme low and slow.
+// ---- swamp: D minor, 96 BPM
 tracks.push({
   name: 'bgm_swamp', steps: 16, bpm: 96,
   chords: ['Dm', 'Dm', 'Dm C', 'A', 'Dm C', 'Dm', 'Gm', 'A', 'Bb F', 'C', 'Am E', 'Dm', 'Gm', 'Bb', 'E7', 'A7'],
@@ -228,7 +225,7 @@ tracks.push({
   },
 });
 
-// ---- mountain: E minor, 144 BPM, 24 bars. A climb: galloping bass, the theme bold, a brighter middle.
+// ---- mountain: E minor, 144 BPM
 tracks.push({
   name: 'bgm_mountain', steps: 16, bpm: 144,
   chords: ['Em D', 'G C', 'D', 'Em', 'Em D', 'C', 'D', 'B', 'C', 'D', 'Bm', 'Em', 'C', 'D', 'B', 'B7', 'G', 'D', 'Em', 'C', 'Am', 'C', 'D', 'B'],
@@ -249,7 +246,7 @@ tracks.push({
   ],
 });
 
-// ---- chase: B minor, 172 BPM, 24 bars. Danger: a racing bass and the theme cut short and pushed.
+// ---- chase: B minor, 172 BPM
 {
   const c1 = 'B4:2 F#5:2 -:1 E5:1 D5:2 E5:4 F#5:2 B5:2';
   const b1 = 'B5:1 B5:1 -:2 B5:2 D6:2 -:2 B5:2 G5:4', b2 = 'C#6:1 C#6:1 -:2 C#6:2 E6:2 -:2 C#6:2 A5:4';
@@ -273,7 +270,7 @@ tracks.push({
   });
 }
 
-// ---- apex: the last 30 seconds. The theme in C major, then up to D and to E, 18 bars. It builds and ends; no loop.
+// ---- apex, the last 30 seconds: C major, then D and E. No loop.
 {
   const run = 'B4:1 C#5:1 D#5:1 E5:1 F#5:1 G#5:1 A5:1 B5:1 C#6:1 D#6:1 E6:1 F#6:1 G#6:1 A6:1 B6:1 B6:1';
   const theme = [
@@ -305,7 +302,7 @@ tracks.push({
   });
 }
 
-// ---- ending: C major, 72 BPM, 10 bars. The theme once more, slow and warm.
+// ---- ending: C major, 72 BPM
 tracks.push({
   name: 'bgm_ending', steps: 16, bpm: 72,
   chords: ['C F', 'Em Am', 'F C', 'G', 'C F', 'Em', 'F', 'G', 'F G', 'C'],

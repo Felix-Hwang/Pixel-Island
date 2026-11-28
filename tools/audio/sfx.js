@@ -72,9 +72,7 @@ module.exports = {
     for (const [note, d] of [['G5', .12], ['E5', .12], ['C5', .25]]) { pulse(m, t, d, slide(N(note), N(note) * .94, d), { v: .4, env: adsr(.01, .04, .7, .08) }); tri(m, t, d, N(note) / 2, { v: .4, env: adsr(.01, .04, .7, .08) }); t += d; }
   }],
   sfx_bump_edge: [.25, m => pulse(m, 0, .23, vibrato(t => 170 * Math.pow(2, Math.sin(Math.min(1, t / .2) * Math.PI) * 1.3), 30, 1.2), { duty: .25, v: .5, env: decay(7) })],
-  // the egg rocks in its nest: a dry wooden tick
   sfx_egg_tick: [.12, m => { noise(m, 0, .04, 4200, { v: .5, env: decay(60) }); tri(m, 0, .06, slide(620, 380, .05), { v: .5, env: decay(40) }); }],
-  // the shell bursts and the hatchling pops out with a rising chirp
   sfx_hatch: [.8, m => {
     noise(m, 0, .09, slide(7000, 1800, .09), { v: .8, env: decay(20) });
     noise(m, .05, .05, 3000, { v: .4, env: decay(40) });
@@ -83,9 +81,7 @@ module.exports = {
     pulse(m, .26, .14, slide(N('E6'), N('C7'), .1), { duty: .25, v: .4, env: decay(10) });
     sparkle(m, .38, ['G7', 'C8', 'E7'], .06, .35);
   }],
-  // a heavy foot hits the ground
   sfx_stomp: [.35, m => { tri(m, 0, .3, slide(95, 38, .25), { v: 1, env: decay(9) }); noise(m, 0, .08, slide(900, 200, .08), { v: .35, env: decay(25) }); }],
-  // a hunter is close: two low beats of a heart
   sfx_heartbeat: [.5, m => { tri(m, 0, .12, slide(80, 50, .1), { v: 1, env: decay(18) }); tri(m, .17, .14, slide(70, 44, .12), { v: .8, env: decay(16) }); }],
   sfx_push: [.15, m => { tri(m, 0, .11, slide(150, 68, .08), { v: .9, env: decay(22) }); noise(m, 0, .03, 1500, { v: .25, env: decay(60) }); }],
   sfx_death: [1, m => {

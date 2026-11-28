@@ -1,6 +1,5 @@
 'use strict';
-// Boat ride. Wait on a jetty and the boat carries you to the other jetty. While aboard you cannot steer,
-// and nothing can touch you. A jetty stands in the sea, but the current does not reach whoever is on it.
+// The current does not reach whoever stands on a jetty.
 // cfg: docks [{ x, y, out: [dx, dy] }] (jetty and the direction out to sea), reach (units around a jetty that count
 //      as standing on it), via { x, y } (the route bends through here), wait (s), time (s)
 PI.registerInteraction('islands', 'boat-ride', {
@@ -12,7 +11,6 @@ PI.registerInteraction('islands', 'boat-ride', {
       PI.props.post(d.x + d.out[0] * 2, d.y + d.out[1] * 2 + .4, 1, [226, 84, 76]);
     }
   },
-  // where the boat is: moored beside its jetty, or somewhere along the curved route
   place(cfg, st) {
     const a = cfg.docks[st.at], b = cfg.docks[1 - st.at];
     const moor = d => ({ x: d.x + d.out[0] * 3.4, y: d.y + d.out[1] * 3.4 });
@@ -28,7 +26,7 @@ PI.registerInteraction('islands', 'boat-ride', {
       st.t = Math.min(1, st.t + dt / cfg.time);
       const at = this.place(cfg, st), c = st.rider;
       c.x = at.x; c.y = at.y; c.vx = 0; c.vy = 0; c.kx = 0; c.ky = 0;
-      if (st.t >= 1) { // on arrival, put the rider on the other jetty
+      if (st.t >= 1) {
         st.at = 1 - st.at;
         const d = cfg.docks[st.at];
         c.x = d.x; c.y = d.y; c.ride = null; st.rider = null;

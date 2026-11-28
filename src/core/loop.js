@@ -1,18 +1,15 @@
 'use strict';
-// The frame loop. update moves everything and draw paints one frame.
-// Behaviour files only return the direction a creature wants to go. This file turns that into velocity, and
-// movement.js carries the creature over the ground.
+// Behaviours return a wanted direction. This file turns it into velocity; movement.js moves the creature.
 (() => {
   const G = PI.gfx, S = PI.state, cfg = PI.config, Wd = PI.world, B = PI.builder, Fx = PI.fx, Gm = PI.game, Mv = PI.movement;
   const L = PI.loop = {};
   const BERRY = Gm.berryColors.map(c => G.ramp(c)), LEAF = G.ramp([84, 170, 80]);
   const RING = G.pack(255, 255, 255), DANGER = G.pack(226, 60, 52), GOLD = [255, 220, 90], SHELL = [250, 240, 214];
   const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255);
-  // the dust a foot kicks up on each map; a map file may set its own (dust: [r, g, b])
+  // a map file may set its own (dust: [r, g, b])
   const DUST = { beach: [226, 200, 152], market: [190, 184, 172], islands: [244, 236, 208], swamp: [104, 92, 70], mountain: [176, 162, 132] };
 
-  // The player's own effects show as a ring when one starts and a steady trickle of particles while it lasts.
-  // Each also has a sound: [name, delay]. Water and mud have their own, so a slowing there is not announced twice.
+  // Sounds are [name, delay]. Water and mud have their own, so a slowdown there is not announced twice.
   const BEGINS = { stun: ['sfx_status_stun', .15], safe: ['sfx_status_safe', 0], hidden: ['sfx_status_hidden', 0], fast: ['sfx_status_fast', .45], slip: ['sfx_slip', 0] };
   const ENDS = ['stun', 'safe', 'hidden', 'fast'];
   let statusKey = '', statusTick = 0, ground = '', foggy = false;
@@ -41,12 +38,11 @@
     else if (s === 'slow' || s === 'drift') Fx.burst(p.x, p.y, top * .6, rgb, 1, 1.2);
     else if (s !== 'stun') Fx.sparks(p.x, p.y, top * .3, rgb, 1, p.r + .3);
   }
-  // A foot comes down. Heavy bodies, big ones and runners kick up dust. The steps of a giant that outranks the player
-  // shake the screen a little and thud, louder as it comes closer, so a big hunter is heard before it arrives.
+  // The steps of a giant that outranks the player shake the screen and thud, so it is heard before it arrives.
   function footfall(c, p) {
     if (!c.seen || c.ride || c.lift) return;
     const heavy = PI.motion.kindOf(c) === 'heavy', g = c.mods.ground;
-    if (!c.dim && (c.running || heavy || c.lv >= 6)) { // no dust in the dark, but the thud of a giant is still heard
+    if (!c.dim && (c.running || heavy || c.lv >= 6)) {
       const rgb = g === 'mud' ? [92, 72, 50] : g ? [214, 238, 250] : S.map.dust || DUST[S.map.id] || [200, 190, 170];
       const back = c.r * .5, n = (c.running ? 1 : 0) + (heavy ? 1 : 0) + (c.lv >= 7 ? 1 : 0);
       if (n) Fx.puff(c.x - Math.cos(c.face) * back, c.y - Math.sin(c.face) * back, rgb, n, .5 + c.lv * .09);
@@ -59,7 +55,6 @@
     Fx.shake(1 + near * 1.5, .1);
     PI.audio.play('sfx_stomp', { volume: .2 + near * .5, gap: .15, rate: .9 + Math.random() * .15 });
   }
-  // While the player is fast it leaves a trail of pale afterimages: where it was a few frames ago.
   const trail = [];
   let trailTick = 0;
   function trace(p, dt) {
@@ -69,8 +64,7 @@
     trail.unshift({ x: p.x, y: p.y, face: p.face, gaitPhase: p.gaitPhase });
     trail.length = Math.min(trail.length, 6);
   }
-  // How close the nearest chasing hunter is, 0 (none, or far) to 1 (on top of the player). It reddens the edges of
-  // the screen and starts a heartbeat that quickens as the hunter closes in.
+  // Danger 0..1 from the nearest chasing hunter. It drives the red screen edges and the heartbeat.
   let danger = 0, beatIn = 0, beatAt = -9;
   function sense(p, dt) {
     let want = 0;
@@ -86,10 +80,8 @@
       PI.audio.play('sfx_heartbeat', { volume: .35 + danger * .5, gap: .3 });
     }
   }
-  // a bite flashes the edges of the screen red for a moment
   let hurtAt = -9;
   L.hurt = () => { hurtAt = S.time; beatAt = S.time; };
-  // the edges of the screen glow red with the danger and throb with the heartbeat; a bite makes them flare
   function drawDanger() {
     const level = Math.max(danger, 1.4 * (1 - (S.time - hurtAt) / .6));
     if (level < .05 || G.still()) return;
@@ -104,7 +96,6 @@
       }
     }
   }
-  // the camera follows the player; after a game over it follows the creature that ate the player
   const cam = L.cam = { x: 0, y: 0 };
   const focus = () => S.player || (S.phase === 'over' && S.killer && S.killer.body) || null;
   L.snapCamera = () => { const at = focus() || S.map.start || { x: 0, y: 0 }; cam.x = at.x; cam.y = at.y; };
@@ -113,7 +104,7 @@
     if (S.freeze > 0) { S.freeze -= dt; return; }
     S.time += dt;
     const target = focus();
-    if (target) { // it looks a little ahead of the way the player is going
+    if (target) {
       const k = 1 - Math.exp(-dt * (S.player ? cfg.cameraFollow : 3.5)), lead = S.player ? cfg.cameraLead : 0;
       cam.x += (target.x + target.vx * lead - cam.x) * k; cam.y += (target.y + target.vy * lead - cam.y) * k;
     }
@@ -132,23 +123,21 @@
       if (c.alert > 0) c.alert -= dt;
       if (c.leaving && S.time > c.leaving) c.leaving = 0; // it did not get away in time, so it stays
       if (c.ride) { B.tick(c, dt, 0, 0, 0); continue; } // it is being carried, and the interaction sets its position
-      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1); // yellow runs faster; hunters stay capped against c.speed
+      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1);
       v.x = 0; v.y = 0;
       if (!(c.stun > 0) && !(c.bounce > 0)) {
         if (c.isPlayer) { if (playing && !c.hatch) { v.x = input.x; v.y = input.y; } }
         else {
-          // One on its way out walks straight away from the player, and so does a hunter that comes close during
-          // the calm at the start of a round. Everything else follows its behaviour.
           const backsOff = p && (c.leaving || (calm && c.lv > p.lv && Math.hypot(c.x - p.x, c.y - p.y) < cfg.calmGap));
           const away = backsOff ? PI.ai.away(c, p.x, p.y, .85) : null;
           const want = away ? PI.ai.home(c, away) : PI.behaviors[c.sp.behavior].steer(c, dt), len = Math.hypot(want.x, want.y);
           v.x = want.x + c.sepX * .8; v.y = want.y + c.sepY * .8;
           const cap = Math.max(len, Math.min(1, Math.hypot(c.sepX, c.sepY)) * .55), now = Math.hypot(v.x, v.y);
-          if (now > cap && now > 0) { v.x *= cap / now; v.y *= cap / now; } // a crowd spreads at a walk
+          if (now > cap && now > 0) { v.x *= cap / now; v.y *= cap / now; }
           Mv.unstick(c, dt, v);
           PI.motion.shape(c, v, dt, !!away || S.time - (c.ai.busy == null ? -9 : c.ai.busy) < .3 || c.ai.dash > 0 || S.time < c.jam.until);
-          // It swims against the flow to hold its place, but not while it chases or flees. One that ignored the
-          // current then would outrun a player who cannot.
+          // Swim against the current to hold position, except while chasing or fleeing; a hunter that ignored the
+          // current would outrun a player who cannot.
           const busy = S.time - (c.ai.busy == null ? -9 : c.ai.busy) < .3 || c.ai.dash > 0;
           if (steady && top > 0 && !busy) { v.x -= m.driftX / top * steady; v.y -= m.driftY / top * steady; }
         }
@@ -166,11 +155,10 @@
     Gm.tick(dt);
   };
 
-  // The round starts in an egg: it rocks in its nest, harder and faster, then bursts and the hatchling pops out.
   function hatching(p, dt) {
     const h = p.hatch, before = h.t;
     h.t += dt;
-    const ticks = u => Math.floor(u * u * 9); // the rocking speeds up
+    const ticks = u => Math.floor(u * u * 9);
     if (ticks(h.t / cfg.hatch) !== ticks(before / cfg.hatch)) PI.audio.play('sfx_egg_tick', { gap: .05, rate: .9 + h.t / cfg.hatch * .4, volume: .7 });
     if (h.t < cfg.hatch) return;
     p.hatch = null;
@@ -193,8 +181,6 @@
     if (u > .45) Fx.glow(c.x, c.y, .8, 6 + u * 10, (u - .45) * 1.2);
     if (u > .6 && Math.random() < .4) Fx.sparks(c.x, c.y, .9, [255, 244, 190], 1, .6);
   }
-  // A level-up: the body flickers between its old size and its new one, white on every other step, inside a pillar
-  // of light. When it settles at the new size it gives a last bounce and a burst.
   function drawGrowing(c, t) {
     const u = c.grow.t / cfg.growTime, swell = 1 - u, top = B.headHeight(c) * .5;
     Fx.glow(c.x, c.y, top, 8 + c.r * G.U * swell, .3 + swell * .5);
@@ -212,8 +198,6 @@
       PI.audio.play('sfx_guard_burst', { volume: .6 });
     }
   }
-  // An eaten creature does not just vanish: for a moment it is pulled into the player's mouth, shrinking and
-  // turning white.
   const gulps = [];
   L.swallow = c => gulps.push({ c: Object.assign({}, c, { morph: null, grow: null }), x: c.x, y: c.y, k: c.k, t: 0 });
   function drawGulps(dt) {
@@ -228,11 +212,9 @@
     }
   }
   let lastDraw = 0;
-  // Where something stands in front of the player, the hidden part shows as a dotted silhouette with a white edge.
   let mask = null;
   function drawXray(p, t) {
     const W = G.W, H = G.H, n = W * H;
-    // only the box the body can cover is cleared and searched, not the whole screen
     const half = Math.ceil((p.r * 2.2 + 1) * G.U), cx = Math.round(G.sx(p.x)), foot = Math.round(G.sy(p.y, 0));
     const x0 = Math.max(1, cx - half), x1 = Math.min(W - 2, cx + half);
     const y0 = Math.max(1, Math.round(G.sy(p.y, B.headHeight(p) * 1.3 + .5))), y1 = Math.min(H - 2, foot + half);
@@ -249,19 +231,18 @@
       else if ((px + py + G.offX + G.offY) % 2 === 0) col[i] = fill;
     }
   }
-  // A creature that is changing shape is drawn first as its old body in white, then as light alone, then as the new body.
   function drawMorphing(c, t) {
     const m = c.morph, u = m.t / cfg.morph, top = B.headHeight(c) * .5;
     const swell = u < .45 ? u / .45 : 1 - (u - .45) / .55;
     Fx.glow(c.x, c.y, top, 8 + (c.r * G.U + 18) * swell, .4 + swell * .6);
     Fx.beam(c.x, c.y, Math.round(3 + swell * (c.r * G.U * .7 + 4)), swell * .9);
-    if (Math.random() < .6) { // sparks circle in toward the body, then out again
+    if (Math.random() < .6) {
       const a = t * 9 + Math.random() * 6.3, d = (u < .5 ? 1 - u : u) * (c.r + 2.4);
       Fx.sparks(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * .6, top * (.4 + u), [255, 244, 190], 1, .2);
     }
     if (u < .34) { if (m.from) B.draw(Object.assign({}, c, m.from), t, { flash: true }); }
     else if (u >= .52) B.draw(c, t, { flash: u < .74 });
-    if (u >= .52 && !m.shown) { // the moment the new shape appears
+    if (u >= .52 && !m.shown) {
       m.shown = true;
       c.sqv += 11; c.pop = .45;
       Fx.burst(c.x, c.y, top, [255, 244, 190], 28, 7.5);
@@ -283,18 +264,18 @@
     }
     const dt = Math.min(.05, Math.max(0, t - lastDraw)); lastDraw = t;
     if (S.nest && G.visible(S.nest.x, S.nest.y, 30) && !(p && p.hatch)) G.sprite('nest', S.nest.x, S.nest.y, { shadow: 'contact' });
-    if (p && S.phase === 'play' && PI.statusOf(p).includes('fast') && !p.ride) { // afterimages, every other frame
+    if (p && S.phase === 'play' && PI.statusOf(p).includes('fast') && !p.ride) {
       if (Math.floor(t * 30) % 2) for (let n = 2; n < trail.length; n += 2) B.draw(Object.assign({}, p, trail[n], { pop: 0, sq: 0 }), t, { ghost: true, shadow: false });
     } else trail.length = 0;
     drawGulps(dt);
     for (const c of S.all()) {
-      c.seen = G.visible(c.x, c.y, 60) || c.lift > 0; // off-screen creatures are not drawn at all
+      c.seen = G.visible(c.x, c.y, 60) || c.lift > 0;
       if (!c.seen) continue;
       c.dim = Wd.dim(c);
       if (c.hatch) { drawHatching(c, t); continue; }
       if (c.morph) { drawMorphing(c, t); continue; }
       if (c.grow && c.isPlayer) { drawGrowing(c, t); continue; }
-      if (c.isPlayer && S.phase === 'play' && c.invuln > 0 && Math.floor(t * 6) % 2) continue; // blink while invincible, three times a second
+      if (c.isPlayer && S.phase === 'play' && c.invuln > 0 && Math.floor(t * 6) % 2) continue;
       B.draw(c, t, { dim: c.dim, flash: c === ending && Math.floor(t * 4) % 2 === 0 });
     }
     for (const m of S.morsels) {
@@ -313,12 +294,12 @@
     if (p && !p.hatch && !p.ride && !p.lift && S.phase === 'play') drawXray(p, t);
     const killer = S.phase === 'over' && S.killer && S.killer.body;
     if (p && !p.ride && !p.lift && !p.hatch) {
-      G.groundRing(p.x, p.y, p.r + .35, RING, 2, Math.floor(t * 8)); // a white ring on the ground marks the player
-      if (S.phase === 'play' && p.invuln > 0 && !p.morph) { // a gold ring closes in as the safe moment runs out
+      G.groundRing(p.x, p.y, p.r + .35, RING, 2, Math.floor(t * 8));
+      if (S.phase === 'play' && p.invuln > 0 && !p.morph) {
         G.groundRing(p.x, p.y, p.r + .35 + Math.min(1, p.invuln / cfg.invincible) * 1.3, G.pack(GOLD[0], GOLD[1], GOLD[2]), 0, 0);
       }
       const effect = S.phase === 'play' && PI.statusOf(p)[0];
-      if (effect) { // and a second, coloured ring pulses while an effect is on
+      if (effect) {
         const rgb = PI.statusColors[effect];
         G.groundRing(p.x, p.y, p.r + .75 + (Math.floor(t * 6) % 2) * .15, G.pack(rgb[0], rgb[1], rgb[2]), 0, 0);
       }

@@ -1,9 +1,7 @@
 'use strict';
-// Turns a species into capsules. A body template (src/creatures/bodies) describes the animal in its own
-// frame: [forward, left, up], in units of the creature size. This file handles facing, gait, materials and drawing:
-// eight facings, a walk cycle, a run cycle with longer strides and a moment in the air, wing beats, tail sway,
-// and squash and stretch. The amount of run (runQ) rises smoothly with speed, so a walk grows into a run.
-// Parts name a material (see palette.js): nothing or false = body, true or 'dark', 'light', 'bone', 'ink'.
+// Templates in src/creatures/bodies use their own frame, [forward, left, up], in units of creature size.
+// Heights there are drawn a fifth taller than the reference pictures, because the camera foreshortens them.
+// Materials (see palette.js): none or false = body, true or 'dark', 'light', 'bone', 'ink'.
 (() => {
   const G = PI.gfx, TAU = Math.PI * 2, STEP = Math.PI / 4;
   const MIN_R = .085;                 // thinner parts collapse into a 1px dot
@@ -12,10 +10,8 @@
   const INK = G.pack(26, 24, 38), WHITE = G.pack(255, 255, 255);
   const frac = v => v - Math.floor(v);
   let k = 1, px = 0, py = 0, faceCos = 1, faceSin = 0, lean = 0, bob = 0, sway = 0, twist = 0, tall = 1, wide = 1, baseZ = 0, mats = null, ramps = null, shadow = true, dim = false;
-  // k: the creature's size. px, py: where it stands. faceCos, faceSin: the way it faces.
-  // gait.run is 1 while running; gait.mix runs 0..1 from a slow walk to a full run
-  // g: how grown the creature is, 0 for a level-1 hatchling to 1 at level 10. Templates grow horns, frills, plates,
-  // crests, sails and long necks with it (R.adult and R.grown), so a species reads as the same animal at every age.
+  // k: size. px, py: position. faceCos, faceSin: facing. gait.mix: 0 for a slow walk to 1 for a full run.
+  // g: growth, 0 at level 1 to 1 at level 10 (see R.adult and R.grown).
   const R = { s: null, t: 0, g: 1, gait: { phase: 0, run: 0, mix: 0, moving: false, q: 0 }, flap: 0 };
   const ease = t => t * t * (3 - 2 * t);
 
@@ -27,7 +23,7 @@
     const r = G.ramp(mats[key] || mats.body);
     return (ramps[key] = key === 'bone' ? Uint32Array.of(r[1], r[2], r[3], r[4], r[4]) : r);
   };
-  // tall and wide carry the squash and stretch: a stretched body is taller and thinner, a squashed one lower and wider
+  // tall and wide carry squash and stretch
   function world(l) {
     const f = (l[0] + (l[2] - .3) * lean) * k * wide, s = (l[1] + sway + l[0] * twist) * k * wide, u = (l[2] + bob) * k * tall + baseZ;
     return [px + f * faceCos - s * faceSin, py + f * faceSin + s * faceCos, u < 0 ? 0 : u];
@@ -63,9 +59,8 @@
     seg(world(a), world(b), ra, rb, false);
     G.under = null;
   };
-  // A torso that is wider than it is tall: two capsules side by side with a pale underside, so an animal seen from
-  // the front, the back or above shows a broad back and not a thin tube. spread: half the gap, as a share of the radius.
-  // mat: paint the whole part in that material (a saddle or a band) and leave the underside as it is.
+  // A torso wider than tall: two capsules side by side, so a front or top view shows a broad back.
+  // spread: half the gap as a share of the radius. mat: paint the whole part in that material.
   R.torso = (a, b, ra, rb = ra, spread = .38, mat = false) => {
     if (!mat) G.under = rampOf('light');
     for (const side of [1, -1]) seg(world([a[0], a[1] + side * ra * spread, a[2]]), world([b[0], b[1] + side * rb * spread, b[2]]), ra, rb, mat);
@@ -80,8 +75,7 @@
     let df = 0, lift = 0;
     if (g.moving) {
       const p = frac(g.phase + (g.run && o.phRun != null ? o.phRun : o.ph || 0));
-      // A walking foot is on the ground for 60% of the cycle and a running foot for 40%, which leaves a moment
-      // in the air. Strides get longer and feet lift higher as the walk turns into a run.
+      // A foot is planted for 60% of a walk cycle and 40% of a run, which leaves a moment in the air.
       const stance = .6 - .2 * g.mix, reach = (o.stride == null ? .16 : o.stride) * (.85 + .25 * g.q + .8 * g.mix);
       if (p < stance) df = reach * (1 - p / stance * 2);          // planted, sliding back under the body
       else {
@@ -100,7 +94,7 @@
       seg(top, mid, o.r0 || r * 1.2, r * 1.1, mat);
       seg(mid, end, r * 1.1, o.r1 || r, o.sock);
     } else seg(top, end, o.r0 || r * 1.2, o.r1 || r, mat);
-    if (o.foot) { // the foot points the way the animal faces
+    if (o.foot) {
       const fr = (o.footR || r * 1.15) * k, toe = [end[0] + faceCos * fr * .9, end[1] + faceSin * fr * .9, Math.max(fr * .7, end[2])];
       G.capsule(end[0], end[1], Math.max(fr * .7, end[2]), toe[0], toe[1], toe[2], Math.max(fr, MIN_R), Math.max(fr * .8, MIN_R), rampOf(o.foot), G.STYLE.FLAT, G.KIND.BODY);
     }
@@ -139,8 +133,7 @@
     }
     return p;
   };
-  // Eyes, only where the head surface is actually visible. A big enough head gets a white of the eye with the
-  // pupil on the side the animal is facing; a small head gets a single dark pixel.
+  // Eyes only where the head surface is visible. A small head gets a single dark pixel.
   R.eyes = (head, r) => {
     if (G.cover) return;
     const big = r * k * G.U >= (R.g < .45 ? 1.5 : 2.3), ahead = faceCos > .35 ? 1 : faceCos < -.35 ? -1 : 0;
@@ -149,7 +142,7 @@
       const i = G.index(w[0], w[1], w[2]);
       if (i < 0 || G.kind[i] !== G.KIND.BODY || G.dep[i] - G.bodyDepth(w[1], w[2]) > Math.max(.06, r * k * .6)) continue;
       if (big && !dim) {
-        const j = i - ahead; // the white sits behind the pupil
+        const j = i - ahead;
         if (ahead && G.kind[j] === G.KIND.BODY) G.col[j] = WHITE; else if (!ahead && G.kind[i - G.W] === G.KIND.BODY) G.col[i - G.W] = WHITE;
       }
       G.col[i] = INK;
@@ -181,18 +174,18 @@
       const cadence = (2 + 1.1 * c.runQ) * (tmpl.cadence || 1); // steps per second rise with the run
       const before = c.gaitPhase;
       c.gaitPhase = frac(c.gaitPhase + dt * cadence);
-      c.stepped = Math.floor(before * 2) !== Math.floor(c.gaitPhase * 2); // a foot has just come down
+      c.stepped = Math.floor(before * 2) !== Math.floor(c.gaitPhase * 2);
       const want = Math.atan2(vy, vx) + (c.isPlayer || !PI.motion ? 0 : PI.motion.faceOffset(c));
       let diff = want - c.face;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      if (Math.abs(diff) > STEP * .62) { c.face = Math.round(want / STEP) * STEP; c.sqv -= 1.2; } // snap to one of eight facings
+      if (Math.abs(diff) > STEP * .62) { c.face = Math.round(want / STEP) * STEP; c.sqv -= 1.2; }
     }
     // squash and stretch is a damped spring, so anything that hits the body gives sqv a kick and it rings out
     c.sqv += (-c.sq * 210 - c.sqv * 15) * dt;
     c.sq = G.clamp(c.sq + c.sqv * dt, -.5, .6);
     if (c.pop > 0) c.pop = Math.max(0, c.pop - dt * 3);
     if (c.morph) { c.morph.t += dt; if (c.morph.t >= PI.config.morph) c.morph = null; }
-    if (c.grow) { // after a level-up it flickers between its old size and its new one, then settles at the new one
+    if (c.grow) {
       const to = B.scaleOf(c.sp, c.lv), u = (c.grow.t += dt) / PI.config.growTime;
       if (u >= 1) { c.k = to; c.grow = null; } else c.k = u > .6 || Math.floor(u * 12) % 2 === 0 ? to : c.grow.from;
     }
@@ -212,13 +205,11 @@
     g.moving = !!c.moving; g.run = c.running ? 1 : 0; g.mix = c.runQ || 0; g.q = Math.min(1.2, c.gaitQ || 0);
     g.phase = (Math.floor((c.gaitPhase || 0) * FRAMES) + .5) / FRAMES;
     const hover = s.hover || 0, seed = c.seed || 0;
-    // Two bounces per cycle. Walking barely lifts the body; running throws it up between footfalls.
     const beat = Math.abs(Math.sin(g.phase * TAU)), spring = tmpl.bounce == null ? 1 : tmpl.bounce;
-    bob = g.moving ? beat * (.03 + .09 * g.mix * spring) : hover ? 0 : (Math.floor(time * 2.4 + seed * .37) & 1) * .014; // standing still, it breathes
+    bob = g.moving ? beat * (.03 + .09 * g.mix * spring) : hover ? 0 : (Math.floor(time * 2.4 + seed * .37) & 1) * .014;
     lean = g.moving ? (tmpl.lean == null ? .12 : tmpl.lean) * g.mix : 0;
-    sway = g.moving && !hover ? Math.sin(g.phase * TAU) * .022 * (1 - g.mix * .6) : 0; // weight shifts from side to side
-    twist = g.moving && !hover ? Math.cos(g.phase * TAU) * .07 * (1 - g.mix * .4) : 0; // and the spine turns: the front swings one way as the back swings the other
-    // stretch in the air and squash on landing while running, on top of the spring
+    sway = g.moving && !hover ? Math.sin(g.phase * TAU) * .022 * (1 - g.mix * .6) : 0;
+    twist = g.moving && !hover ? Math.cos(g.phase * TAU) * .07 * (1 - g.mix * .4) : 0;
     const squash = G.clamp((c.sq || 0) + (g.moving ? (beat - .55) * .14 * g.mix * spring : 0), -.42, .5);
     const young = 1 - (R.g = G.clamp(((c.lv || 10) - 1) / 9, 0, 1)); // the young are rounder and lower
     tall = (1 + squash * .8) * (1 - young * .06); wide = (1 - squash * .42) * (1 + young * .1);
@@ -229,9 +220,9 @@
     G.slab(py);
     tmpl.build(R);
     G.noSlab();
-    if (shadow && !hover && !c.lift) G.shadowBlob(px, py, 0, B.radius(c) * .7, 2); // contact shadow under the body
+    if (shadow && !hover && !c.lift) G.shadowBlob(px, py, 0, B.radius(c) * .7, 2);
   };
-  // how far above the ground the top of the creature is, for placing the stars
+  // height of the top of the creature, for placing the stars
   B.headHeight = c => {
     const s = c.sp.sil, tmpl = PI.bodies[c.sp.body];
     return c.k * ((s.hover || 0) + tmpl.height(G.clamp(((c.lv || 10) - 1) / 9, 0, 1)));

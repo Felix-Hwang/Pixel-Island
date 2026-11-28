@@ -1,6 +1,4 @@
 'use strict';
-// Charge. It detects the player from further away and runs straight at them. Close in, it lunges: for a moment
-// it is faster than the player, and then it has to slow down.
 PI.behaviors.charge = {
   steer(self, dt) {
     const A = PI.ai, cfg = PI.config.lunge, s = self.ai, p = A.player();

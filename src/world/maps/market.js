@@ -1,6 +1,4 @@
 'use strict';
-// Map: the market town in daylight. Three streets and two cross lanes with rows of roofed stalls and open
-// tables, shophouses, arch gates, strings of lanterns, hawkers, and a park with a clock tower along the front.
 (() => {
   const G = PI.gfx, F = PI.flora, P = PI.props, I = PI.island, M = PI.landmarks;
   const pack = c => G.pack(c[0], c[1], c[2]);
@@ -38,17 +36,16 @@
     start: { x: 2, y: 1 },
     grass: [120, 152, 80], grassDensity: .14,
     onStreet,
-    temperaments: { passive: .22, neutral: .48, aggressive: .3 }, // share of creatures with each temperament
-    styles: { passive: { roam: .6 }, neutral: { pace: 1.05 }, aggressive: { pace: 1.25, notice: 1.25 } }, // a busy place
+    temperaments: { passive: .22, neutral: .48, aggressive: .3 },
+    styles: { passive: { roam: .6 }, neutral: { pace: 1.05 }, aggressive: { pace: 1.25, notice: 1.25 } },
 
-    // Flat tones with crisp lines, drawn the way the sprites are: one tone per slab or tile, no dither.
     ground(x, y, wx, wy, cell) {
-      if (onStreet(x, y)) { // big stone slabs, with a kerb line where the street meets the pavement
+      if (onStreet(x, y)) {
         if (!onStreet(x, y - ROW) || !onStreet(x, y + ROW * 2) || !onStreet(x - .1, y) || !onStreet(x + .1, y)) return KERB;
         const tx = x / 1.5 + (Math.floor(y / 1.1) % 2 ? .5 : 0), ty = y / 1.1;
         if (tx - Math.floor(tx) < .07 || ty - Math.floor(ty) < .1) return JOINT;
         const slab = G.rand2(Math.floor(tx) * 7, Math.floor(ty) * 13);
-        if (slab > .9 && G.noise(x * 3, y * 3) > .7) return JOINT; // a crack across an old slab
+        if (slab > .9 && G.noise(x * 3, y * 3) > .7) return JOINT;
         return G.flat(STREET, .5 + (slab - .5) * .9);
       }
       const lawn = inPark(x, y) || G.noise(x * .12 + 30, y * .12) > .7;
@@ -58,7 +55,7 @@
         if (edge) return LAWN[0];
         return G.flat(LAWN, .25 + G.noise(x * .3, y * .35) * .7);
       }
-      const ux = x / .8, uy = y / .8; // pavement: small tiles
+      const ux = x / .8, uy = y / .8;
       if (ux - Math.floor(ux) < .1 || uy - Math.floor(uy) < .16) return SEAM;
       return G.flat(WALK, .5 + (G.rand2(Math.floor(ux) * 5, Math.floor(uy) * 11) - .5) * .8);
     },
@@ -77,7 +74,6 @@
           n++;
         }
       }
-      // each house is a terrace of shophouse sprites standing along its front edge
       houses.forEach((h, k) => {
         const front = h.y + h.hy, n = Math.max(1, Math.round(h.hx * 2 / 5));
         for (let j = 0; j < n; j++) G.sprite('shophouse', h.x - h.hx + (j + .5) * h.hx * 2 / n, front, { v: k * 2 + j, flip: (k + j) % 2 === 1 });
@@ -86,11 +82,11 @@
       for (const l of lanes) for (const y of [45.6, -45.6]) M.gate(l.x, y, l.w + .3, 'gate');
       for (const s of streets) M.lanterns(-45, 45, s.y - s.w + .35);
       M.clockTower(TOWER.x, TOWER.y);
-      for (const s of streets) for (const l of lanes) for (const side of [-1, 1]) { // a signboard at every corner
+      for (const s of streets) for (const l of lanes) for (const side of [-1, 1]) {
         P.post(l.x + side * (l.w + .8), s.y - s.w - .8, 2.5, ROOFS[(n++) % ROOFS.length], { w: .6, h: .35 });
       }
       I.scatter(22, 640, 6, (x, y) => !onStreet(x, y) && !inPark(x, y), (x, y, k) => P.crate(x, y, .3 + (k % 3) * .04, [146 + (k % 4) * 4, 110, 70], k * .4, k));
-      const LEAVES = [undefined, [[60, 98, 52], [104, 146, 62], [164, 184, 86]], [[36, 82, 64], [58, 116, 80], [98, 150, 98]]]; // three kinds of tree
+      const LEAVES = [undefined, [[60, 98, 52], [104, 146, 62], [164, 184, 86]], [[36, 82, 64], [58, 116, 80], [98, 150, 98]]];
       I.scatter(26, 700, 6, (x, y) => inPark(x, y) && !onStreet(x, y), (x, y, k) => { F.tree(x, y, .7 + (k % 4) * .1, k * 3 + 2, LEAVES[k % 3]); I.addSolid({ x, y, r: .3 }); });
       const paved = (x, y) => !onStreet(x, y) && !inPark(x, y);
       I.scatter(16, 980, 7, paved, (x, y, k) => P.barrel(x, y, [150 - (k % 3) * 14, 104, 66]));
@@ -99,7 +95,6 @@
       I.scatter(9, 1070, 12, (x, y) => inPark(x, y) && !onStreet(x, y), (x, y) => M.lamp(x, y, 2.2));
       I.scatter(34, 1100, 4, (x, y) => inPark(x, y) && !onStreet(x, y), (x, y, k) => F.flowers(x, y, [[250, 214, 90], [240, 120, 130], [250, 250, 240], [170, 120, 220]][k % 4], 6, k * 3));
       I.scatter(30, 900, 4.5, (x, y) => !onStreet(x, y), (x, y, k) => F.bush(x, y, .7 + (k % 2) * .15, k * 5 + 1));
-      // ground details: drain grates and puddles on the streets, weeds in the pavement, leaves under the park trees
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
       I.scatter(14, 1130, 9, (x, y) => streets.some(s => Math.abs(y - s.y - s.w + .6) < .3), (x, y, n) => lay('grate', x, y, n));
       I.scatter(10, 1160, 12, onStreet, (x, y, n) => lay('puddle', x, y, n));

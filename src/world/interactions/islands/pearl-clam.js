@@ -1,6 +1,4 @@
 'use strict';
-// Pearl clam. It opens and closes on a fixed cycle. Touching it while it is open takes the pearl,
-// and the clam then stays shut for a while.
 // cfg: clams [{ x, y }], cycle (s open + shut), closed (s shut after its pearl is taken), food (gauge gained)
 PI.registerInteraction('islands', 'pearl-clam', {
   init(cfg, st) { st.clams = cfg.clams.map((c, n) => ({ x: c.x, y: c.y, off: n * 1.3, shut: 0, open: false })); },

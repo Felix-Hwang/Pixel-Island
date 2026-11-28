@@ -1,11 +1,9 @@
 'use strict';
-// Pictures of species for the HTML screens, drawn with the game's own renderer into a corner of the view
-// buffers and copied out. The next frame repaints the view, so nothing of it shows in the game.
+// Draws species into a corner of the view buffers and copies them out. The next frame repaints the view.
 (() => {
   const cache = {}, PAPER = PI.gfx.pack(243, 239, 228);
   const SIZE = { small: { w: 64, h: 48, k: 2.1 }, large: { w: 112, h: 84, k: 3.3 } };
-  // A picture as ImageData: the species in that colour, standing and facing down and to the right. lv: its age;
-  // size.k is the scale of a grown body, and a younger one is drawn smaller.
+  // ImageData of the species standing, facing down-right. lv: age; a younger body is drawn smaller.
   function shot(sp, color, size, lv) {
     const G = PI.gfx, W = Math.min(size.w, G.W), H = Math.min(size.h, G.H);
     for (let y = 0; y < H; y++) {

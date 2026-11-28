@@ -1,5 +1,4 @@
 'use strict';
-// Flat-faced shapes: a convex quad with exact depth, and a yawed box built from quads.
 (() => {
   const G = PI.gfx, { KIND } = G;
 
@@ -49,13 +48,12 @@
       const len = Math.hypot(nx, ny) || 1;
       nx /= len; ny /= len;
       if (nx * ((p[0] + q[0]) / 2 - b.x) + ny * ((p[1] + q[1]) / 2 - b.y) < 0) { nx = -nx; ny = -ny; }
-      if (ny < .02) continue; // faces away from the viewer
+      if (ny < .02) continue;
       const tone = nx < 0 ? 2.5 - nx * .5 : 1.5 - nx * .6;
       quad([[p[0], p[1], b.z1], [q[0], q[1], b.z1], [q[0], q[1], b.z0], [p[0], p[1], b.z0]], tone, ramp, grain, seed + e, kind);
     }
     quad(c.map(k => [k[0], k[1], b.z1]), opt.topTone == null ? 3.6 : opt.topTone, ramp, grain, seed + 7, kind);
   };
-  // the shadow of a box: its volume stamped onto the mask
   G.boxShadow = b => {
     const cos = Math.cos(b.yaw || 0), sin = Math.sin(b.yaw || 0), r = .18;
     for (let a = -b.hx; a <= b.hx + .01; a += .22) for (let c = -b.hy; c <= b.hy + .01; c += .22) {

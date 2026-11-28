@@ -1,7 +1,4 @@
 'use strict';
-// Spino, measured from its reference picture (heights drawn a fifth taller for the camera). A tall sail over the
-// back, tallest in the middle, of ivory spines with green skin between; a long low head with a crocodile snout, a
-// pale toothed jaw and a small crest; strong arms with ivory claws; and a tail that curls up and over at its tip.
 PI.bodies.spinosaurus = {
   cadence: .95, bounce: .8, lean: .12,
   height: g => 1.65 - (1 - g) * .48,

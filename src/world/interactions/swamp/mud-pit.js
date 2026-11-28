@@ -1,5 +1,4 @@
 'use strict';
-// Mud pit. Deep mud pulls a creature toward its centre and cuts its speed.
 // cfg: pits [{ x, y, r }], pull (units/s toward the centre), speed (factor inside)
 // The pull is never more than 60% of what the creature can still walk, so anything can climb out.
 PI.registerInteraction('swamp', 'mud-pit', {
@@ -9,7 +8,7 @@ PI.registerInteraction('swamp', 'mud-pit', {
       G.groundDisc(p.x, p.y, p.r, p.r, (i, wx, wy, t) => {
         const edge = t + (G.noise(wx * .3, wy * .5) - .5) * .3;
         if (edge > 1) return;
-        const ring = Math.abs((edge * 3) % 1 - .5) < .06; // rings of wet mud around the centre
+        const ring = Math.abs((edge * 3) % 1 - .5) < .06;
         G.col[i] = edge > .94 ? mud[0] : ring ? shine : G.flat(mud, 1 - edge * .8);
       });
     }

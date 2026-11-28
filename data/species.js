@@ -1,8 +1,6 @@
 'use strict';
-// The ten species, one dinosaur per level, smallest first. Names live in data/i18n/species/*.js.
-// body: the species' own template in src/creatures/bodies. sil.len: body length, relative to the level size, which
-// sets the size of the body for collisions.
-// behavior: the steering style in src/behaviors. sense: detection range, one of config.senses.
+// sil.len: body length relative to the level size; it sets the collision size.
+// behavior: a file in src/behaviors. sense: a key of config.senses.
 PI.species = [
   { id: 'velociraptor',       body: 'velociraptor', sil: { len: 1.2 }, behavior: 'flock', sense: 'wide' },
   { id: 'pachycephalosaurus', body: 'pachycephalosaurus', sil: { len: 1.1 }, behavior: 'charge', sense: 'medium' },

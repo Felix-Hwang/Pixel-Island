@@ -1,7 +1,5 @@
 'use strict';
-// A change of scene: the picture closes to black, the scene changes while nothing can be seen, and the new one
-// opens. One of three curtains is picked at random (see Fx.curtain). People who asked for less motion get the
-// plain fade, which has no movement in it.
+// People who prefer less motion get the plain fade.
 (() => {
   const KINDS = ['fade', 'iris', 'blinds'], CLOSE = 380, HOLD = 140, OPEN = 480;
   const ease = t => t * t * (3 - 2 * t);

@@ -1,6 +1,5 @@
 'use strict';
-// Small flags for the language buttons, drawn as inline SVG. Flag emoji are not used because Windows shows
-// two letters in their place.
+// Inline SVG flags, because Windows shows flag emoji as two letters.
 (() => {
   // points of a star with n tips, outer radius r and inner radius q, first tip pointing up (turned by rot degrees)
   const star = (cx, cy, r, n = 5, q = r * .382, rot = 0) => {
@@ -40,7 +39,6 @@
     ms: '<rect width="24" height="16" fill="#fff"/>' + stripes(14, '#cc0001') + '<rect width="12" height="9.14" fill="#010066"/>'
       + '<circle cx="4.9" cy="4.57" r="3" fill="#fc0"/><circle cx="5.8" cy="4.57" r="2.6" fill="#010066"/><polygon fill="#fc0" points="' + star(8.3, 4.57, 2, 14, .95) + '"/>',
   };
-  // an <svg> element for one language, or null when there is no flag for it
   PI.ui.flag = lang => {
     if (!ART[lang]) return null;
     const box = document.createElement('span');

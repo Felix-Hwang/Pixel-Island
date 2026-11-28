@@ -1,6 +1,4 @@
 'use strict';
-// Hawker. Walk too close to a vendor and you are held in place for a moment.
-// Afterwards they leave you alone for a few seconds.
 // cfg: spots [{ x, y, yaw }], radius (units), hold (s), immune (s)
 PI.registerInteraction('market', 'hawker', {
   bake(cfg) {
@@ -20,7 +18,6 @@ PI.registerInteraction('market', 'hawker', {
       Wd.cooldown(c, 'hawker', cfg.hold + cfg.immune);
     }
   },
-  // the reach of each hawker, as a faint ring on the pavement
   drawGround(cfg) {
     const G = PI.gfx, color = G.pack(170, 120, 110), phase = Math.floor(PI.state.time * 3);
     for (const s of cfg.spots) G.groundRing(s.x, s.y, cfg.radius, color, 1, phase);

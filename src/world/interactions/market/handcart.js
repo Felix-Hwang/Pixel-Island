@@ -1,5 +1,4 @@
 'use strict';
-// Handcart. Vendors push loaded carts up and down the streets. A cart knocks aside whatever it hits.
 // cfg: carts [{ y (the lane), from, to (x range), speed (units/s) }], knock (sideways velocity), stop (s stunned)
 PI.registerInteraction('market', 'handcart', {
   init(cfg, st) { st.carts = cfg.carts.map(c => ({ x: c.from, y: c.y, dir: Math.sign(c.to - c.from), pause: 0, cfg: c })); },
@@ -14,7 +13,7 @@ PI.registerInteraction('market', 'handcart', {
       if (cart.x < lo) { cart.x = lo; cart.dir = 1; cart.pause = 1.2; }
       for (const c of all) {
         if (c.fx.cart.cool > 0 || Math.abs(c.x - cart.x) > 1.8 + c.r * .5 || Math.abs(c.y - cart.y) > 1.05 + c.r * .5) continue;
-        Wd.knock(c, cart.dir * 5, (c.y >= cart.y ? 1 : -1) * cfg.knock); // thrown to the side of the lane it is on
+        Wd.knock(c, cart.dir * 5, (c.y >= cart.y ? 1 : -1) * cfg.knock);
         Wd.stun(c, cfg.stop);
         PI.audio.on(c, 'sfx_handcart_hit');
         Wd.cooldown(c, 'cart', .9);
@@ -32,7 +31,6 @@ PI.registerInteraction('market', 'handcart', {
       G.boxShadow(bed);
       for (const dx of [-1, 1]) { G.ball(x + dx, y + .92, .42, .42, wheel, G.STYLE.FLAT, K); G.ball(x + dx, y + .96, .42, .14, G.ramp([150, 146, 150]), G.STYLE.FLAT, K); }
       for (let k = 0; k < 4; k++) G.ball(x - 1.05 + k * .7, y + (k % 2 ? .25 : -.2), 1.42, .42, G.ramp(goods[k % 3]), G.STYLE.FLAT, K);
-      // two shafts run back from the bed to a bar, and the vendor walks behind with both hands on it
       const back = x - cart.dir * 1.6, grip = x - cart.dir * 2.55;
       for (const side of [.42, -.42]) G.capsule(back, y + side, 1, grip, y + side, 1.45, .08, .08, wood, G.STYLE.FLAT, K);
       G.capsule(grip, y - .5, 1.45, grip, y + .5, 1.45, .09, .09, wood, G.STYLE.FLAT, K);

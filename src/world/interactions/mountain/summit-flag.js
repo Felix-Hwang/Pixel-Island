@@ -1,6 +1,4 @@
 'use strict';
-// Summit flag. A flag of a random colour stands somewhere in the high zone. Touching it fills the gauge by cfg.food,
-// and a new flag appears somewhere else later.
 // cfg: food (gauge gained), respawn (s until the next flag)
 PI.registerInteraction('mountain', 'summit-flag', {
   init(cfg, st) { st.flag = null; st.wait = 0; },

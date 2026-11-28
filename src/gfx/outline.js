@@ -1,7 +1,6 @@
 'use strict';
-// Pixel-art edges read from the kind and depth buffers. Ground pixels are never changed, so no shape gets a halo.
-// A shape's own rim pixels are darkened where they meet the ground, and warmed where the shape overlaps another shape.
-// A creature on dark ground gets a pale rim instead: a dark rim would vanish into the night map or deep water.
+// Ground pixels are never changed, so no shape gets a halo. A creature on dark ground gets a pale rim,
+// because a dark one would vanish into the night map or deep water.
 (() => {
   const G = PI.gfx, { KIND } = G;
   const STEP = .3, WARM = [255, 234, 178], PALE = [206, 216, 250], DARK_GROUND = 74;

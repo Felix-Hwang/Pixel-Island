@@ -1,7 +1,4 @@
 'use strict';
-// Ankylo, measured from its reference picture (heights drawn a fifth taller for the camera). A high, wide dome of
-// armour, mottled with dark plates, with ivory spikes along its edges, over short thick legs; a big low head with a
-// pale ivory beak and horns at the back corners; a short stiff tail with a small ivory club.
 PI.bodies.ankylosaurus = {
   motion: 'heavy', cadence: .9, bounce: .5, lean: .04,
   height: () => 1.2,

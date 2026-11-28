@@ -1,5 +1,4 @@
 'use strict';
-// Round shapes drawn straight into the buffers: balls and capsules. Map objects are sprites instead (sprite.js).
 (() => {
   const G = PI.gfx, { U, SIN, COS, KIND } = G;
   const STYLE = G.STYLE = { FLAT: 0, DITHER: 1, ROUGH: 2, GLOSS: 3 };
@@ -12,16 +11,14 @@
   // G.cover: when set to an array of the view's size, balls only mark the pixels they cover in it, whatever is in
   // front of them. The player's x-ray silhouette is made this way (see loop.js).
   G.cover = null;
-  // While a slab is set, depth is taken as if the shape were squeezed toward the ground line y. A creature is
-  // drawn this way: its parts keep their order among themselves, but all of it sorts at its feet, the way a
-  // sprite would. Without this the back half of a large animal vanished into any wall it stood in front of.
+  // While a slab is set, depth is measured as if the shape were squeezed to the ground line y, so a creature
+  // sorts at its feet like a sprite. Without it the back half of a large animal vanished into walls behind it.
   let slabOn = false, slabY = 0, slabK = 1;
   G.slab = (y, k = .15) => { slabOn = true; slabY = y; slabK = k; };
   G.noSlab = () => { slabOn = false; };
   G.bodyDepth = (y, z) => (slabOn ? slabY + (y - slabY) * slabK : y) * COS + z * SIN;
   G.record = () => { rec = []; };
   G.stopRecord = () => { const out = rec; rec = null; return out; };
-  // one pixel at buffer position (px, py) with depth d, or into the recording while one is running
   G.plot = (px, py, d, c, kind) => {
     if (rec) { rec.push(px + G.offX, py + G.offY, d, c); return; }
     if (px < 0 || py < 0 || px >= G.W || py >= G.H) return;
@@ -71,7 +68,6 @@
   G.capsule = (x0, y0, z0, x1, y1, z1, ra, rb, ramp, style, kind) => {
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
     const n = Math.min(90, Math.max(1, Math.ceil(len / (Math.min(ra, rb) * .6))));
-    // the capsule axis in screen space: right, down, toward the viewer
     const sx = dx, sy = dy * SIN - dz * COS, sd = dy * COS + dz * SIN, sl = Math.hypot(sx, sy, sd);
     if (sl > .001) { ax = sx / sl; ay = sy / sl; az = sd / sl; }
     for (let k = 0; k <= n; k++) {

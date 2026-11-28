@@ -1,8 +1,6 @@
 'use strict';
-// The frame buffers and the fixed camera, which looks down at 36 degrees.
-// There are two sets of buffers. The MAP is the whole world, baked once per round. The VIEW is the window onto it
-// that fills the screen; every frame starts as a copy of the map under the camera, then the moving things are drawn in.
-// World axes: x runs screen-right, y runs toward the viewer (screen-down), z is up. 1 unit = 10 px.
+// The MAP buffers hold the whole world, baked once per round. The VIEW buffers fill the screen; each frame
+// starts as a copy of the map under the camera. Axes: x right, y toward the viewer, z up. 1 unit = 10 px.
 (() => {
   const U = 10, TILT = Math.PI / 5, SIN = Math.sin(TILT), COS = Math.cos(TILT);
   // SPRITE: pixels of map-object sprites, which bring their own outline and shading (sprite.js)
@@ -19,7 +17,6 @@
   };
   G.init = canvas => { G.canvas = canvas; ctx = canvas.getContext('2d'); };
   G.setScene = scene => { G.scene = { ...DEFAULT_SCENE, ...scene }; };
-  // the world: mw x mh pixels
   G.setMap = (mw, mh) => {
     if (map && map.w === mw && map.h === mh) return;
     const n = mw * mh;
@@ -27,7 +24,6 @@
     G.staticMask = new Uint8Array(n); // shadows baked into the map
     G.MW = mw; G.MH = mh;
   };
-  // the window shown on screen; never larger than the world
   G.setView = (vw, vh) => {
     vw = Math.min(vw, G.MW); vh = Math.min(vh, G.MH);
     G.canvas.width = vw; G.canvas.height = vh;
@@ -38,9 +34,7 @@
   };
   G.toMap = () => { onMap = true; use(map, G.MW / 2, G.MH / 2, 0, 0); };
   G.toView = () => { if (!view) return; onMap = false; use(view, G.MW / 2 - camX, G.MH / 2 - camY, camX, camY); };
-  // Centre the view on a world point, without ever showing anything beyond the edge of the map.
-  // The view is one pixel larger than the screen. subX and subY are the part of a pixel the camera is past its
-  // whole-pixel position; the canvas is shifted by that much on screen, so scrolling is smooth and never steps.
+  // The view is one pixel larger than the screen. subX, subY: the sub-pixel remainder, applied as a canvas shift.
   G.lookAt = (x, y) => {
     G.lookX = x; G.lookY = y;
     const fx = Math.max(0, Math.min(G.MW - G.VW, G.MW / 2 + x * U - (G.VW - 1) / 2));
@@ -66,7 +60,6 @@
     G.col.fill(0xffffffff); G.dep.fill(-1e9); G.kind.fill(0); G.mask.fill(0);
     if (onMap) G.staticMask.fill(0);
   };
-  // start a frame by copying the part of the baked map under the camera into the view
   G.restore = () => {
     const vw = G.VW, mw = G.MW;
     for (let y = 0; y < G.VH; y++) {

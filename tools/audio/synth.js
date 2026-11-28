@@ -1,7 +1,6 @@
 'use strict';
-// A small chiptune synthesizer: pulse, stepped triangle and shift-register noise, the three kinds of sound an
-// 8-bit console makes. Sound is drawn at four times the output rate and filtered down, which keeps square waves
-// free of the harsh ringing they get when drawn at the output rate directly.
+// Pulse, stepped triangle and shift-register noise. Sound is rendered at four times the output rate and
+// filtered down, so square waves do not ring.
 const fs = require('fs');
 
 const SR = 44100, OS = 4, FS = SR * OS, CONTROL = 8;
@@ -113,8 +112,7 @@ function biquad(x, b0, b1, b2, a1, a2) {
   }
   return y;
 }
-// The K-weighting of ITU-R BS.1770: it weighs sound the way the ear does, so a thin high beep and a low thump
-// that measure the same also sound about equally loud.
+// ITU-R BS.1770 K-weighting, so a thin beep and a low thump that measure the same also sound equally loud.
 function weighted(x) {
   let K = Math.tan(Math.PI * 1681.974450955533 / SR), Q = .7071752369554196, a0 = 1 + K / Q + K * K;
   const Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, .4996667741545416);

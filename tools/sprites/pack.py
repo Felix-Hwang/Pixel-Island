@@ -20,8 +20,7 @@ PICKS = {
     # beach
     "palm": "BDF", "casuarina": "ADF", "parasol": "CEF", "beach-bar": "CE", "surfboard": "BDF", "sandcastle": "CDF",
     "beach-ball": "ABF", "shells": "ACD",
-    # level marks: RD Flow 64 cannot draw a star as small as 9 px (and shrinking its 14 px one blurred the points), so
-    # these are one 9 x 9 star drawn by hand in the RD star's colours and shading, recoloured per tier
+    # RD Flow 64 cannot draw a 9 px star, so these are one hand-drawn star in its colours, recoloured per tier
     "star0": "A", "star1": "A", "star2": "A", "star3": "A", "star-empty": "A",
     # beach ground details
     "pebbles": "ABDF", "seaweed": "ABD", "driftwood": "ABD", "beach-grass": "AE", "towel": "ABDF",

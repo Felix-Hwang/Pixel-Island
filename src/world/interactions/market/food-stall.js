@@ -1,10 +1,8 @@
 'use strict';
-// Street-food stall. Wait in front of one and get fed. Then the cooks need time before they serve you again.
-// A player who has had all the terrain food this level allows is not served, and sees no waiting ring.
 // cfg: stalls [{ x, y }], wait (s), food (gauge gained), cooldown (s)
 PI.registerInteraction('market', 'food-stall', {
-  init(cfg) { for (const s of cfg.stalls) s.zone = { x: s.x, y: s.y + 2.3, r: 1.7 }; }, // the waiting spot in front of the counter
-  bake(cfg) { // the red and white striped roof sets these stalls apart from the plain ones along the rows
+  init(cfg) { for (const s of cfg.stalls) s.zone = { x: s.x, y: s.y + 2.3, r: 1.7 }; },
+  bake(cfg) {
     cfg.stalls.forEach((s, n) => {
       PI.gfx.sprite('food-stall', s.x, s.y + .7, { v: n, flip: n % 2 === 1 });
       PI.island.addSolid({ x: s.x, y: s.y, z0: 0, z1: .9, hx: 1.5, hy: .7, yaw: 0 });
@@ -20,10 +18,9 @@ PI.registerInteraction('market', 'food-stall', {
   },
   drawGround(cfg) {
     const p = PI.state.player, G = PI.gfx, f = p && p.fx.food;
-    if (p && (f && f.cool > 0 || !PI.game.giftLeft())) return; // still cooking, or the player has had its share
+    if (p && (f && f.cool > 0 || !PI.game.giftLeft())) return;
     for (const s of cfg.stalls) G.groundRing(s.zone.x, s.zone.y, s.zone.r, 0xffffffff, f && f.dwell > 0 ? 0 : 2, Math.floor(PI.state.time * 4));
   },
-  // steam rises from the pots while a portion is ready
   drawOver(cfg) {
     const p = PI.state.player, G = PI.gfx;
     if (p && (p.fx.food && p.fx.food.cool > 0 || !PI.game.giftLeft())) return;

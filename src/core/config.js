@@ -1,5 +1,5 @@
 'use strict';
-// Game constants. Numbers that belong to one map live in that map's file.
+// Game constants. Per-map numbers live in the map files.
 PI.config = {
   zoom: { near: 170, normal: 200, far: 240 }, // game pixels along the shorter side of the screen, per Zoom setting
   population: 84,
@@ -7,26 +7,23 @@ PI.config = {
   morselsNear: [0, 6, 3],  // of those, how many stay on or just beside the screen
   morselReach: 9,          // units; at the start of a round the near ones lie this close
   invincible: 1.5,         // seconds after evolving
-  // The player has hearts instead of one life: 3 at levels 1-2, 4 at 3-5, 5 at 6-8 and 6 at 9-10. A hunter's bite
-  // takes one, throws both apart, dazes the hunter and keeps the player safe for `safe` seconds. A level-up refills them.
+  // A hunter's bite takes one heart; the player is then safe for hurt.safe seconds. A level-up refills them.
   hearts: lv => 3 + Math.floor(lv / 3),
   hurt: { safe: 1.6, knock: 11, back: 8, stun: 1.4, rest: 2.5 },
-  // The player's body colour gives it one power (only the player's; other creatures' colours are looks only).
-  // red: extra hearts. orange: eat reach. yellow: speed. green: hunters' and prey's detection range against it.
-  // blue: seconds per heart regained. indigo: safe time after a hit or a level-up. violet: chance a bite counts double.
+  // Colour powers, for the player only. green scales detection range against it, blue is seconds per
+  // regained heart, indigo multiplies safe time, violet is the chance a bite counts double.
   perks: {
     red: { hearts: 1 }, orange: { mouth: 1.35 }, yellow: { speed: 1.08 }, green: { camo: .72 },
     blue: { regen: 15 }, indigo: { armour: 2 }, violet: { luck: .25 },
   },
   minFood: 2,
   foodBase: lv => lv + 2,
-  // data/species.js gives every species one of these detection ranges, in units. Hunters also have to be on
-  // screen before they notice the player, so nothing ever chases from outside the view.
+  // Detection ranges in units. Hunters also have to be on screen to notice the player.
   senses: { short: 4, medium: 5.5, wide: 7 },
   senseMax: 7.5,
-  // Every creature draws one of three temperaments, by the shares in its map's `temperaments`. A map may override
-  // any number here in its own `styles`. pace: wander speed. roam: how far it strays. notice: hunter detection range.
-  // stamina: chase time. chase: chase speed. fear: how early prey runs.
+  // Temperaments. A map draws them by its `temperaments` shares and may override values in `styles`.
+  // pace: wander speed. roam: stray distance. notice: hunter detection. stamina: chase time. chase: chase speed.
+  // fear: how early prey runs.
   styles: {
     passive: { pace: .8, roam: .7, notice: .55, stamina: .5, chase: .95, fear: 1.35 },
     neutral: { pace: 1, roam: 1, notice: 1, stamina: 1, chase: 1, fear: 1 },
@@ -34,17 +31,16 @@ PI.config = {
   },
   speed: lv => 95 + lv * 9,           // top speed by level, px/s
   speedScale: .056,                   // px/s to world units per second
-  // Every species grows through all ten levels. grownSize is how big a creature of that level looks, in world units
-  // (the square root of its height times its length), whatever its species, so a level reads the same on every body:
-  // a hatchling of 1.45 grows to 3.6 at level 10. grownReach: its collision radius as a share of that size.
+  // grownSize: how big a level looks in world units (sqrt of height times length), the same for every species.
+  // grownReach: collision radius as a share of that size.
   grownSize: lv => 1.45 * Math.pow(2.5, (lv - 1) / 9),
   grownReach: .33,
   growTime: .9,           // seconds the body takes to swell to its new size on a level-up
   chaseFactor: .9,
   chaseCap: .9,           // hunters never exceed this share of the player's speed
   stamina: 10, rest: 3,    // seconds a hunter chases, then ignores the player
-  // A player chased for `after` seconds gains `gain` of its speed every second, until it matches its fastest
-  // chaser's own top speed or runs `max` faster than usual. After the chase it loses `fade` every second.
+  // Chased for `after` seconds, the player gains `gain` speed per second, up to its fastest chaser's top speed
+  // or `max` above normal, and loses `fade` per second once the chase ends.
   rush: { after: 2, gain: .04, fade: .05, max: .15 },
   fleeFactor: .86,
   fleeCap: .92,            // prey never exceeds this share of the player's speed
@@ -67,15 +63,14 @@ PI.config = {
   stuck: { window: 1.2, moved: .35, escape: .9, giveUp: 3 }, // see unstick() in movement.js
   toastMs: 2500, eatToastMs: 1300, hintMs: 4000,
   comboGap: 2,             // bites closer together than this many seconds raise the pitch of the eating sound
-  hitStop: { eat: .05, over: .15, grow: .08, hurt: .12 }, // seconds the world stands still on a bite (3 frames), a death and a level-up
+  hitStop: { eat: .05, over: .15, grow: .08, hurt: .12 }, // seconds the world freezes on a bite, a death, a level-up and a hit
   overDelay: 1.6,          // seconds the camera follows the killer before the game-over panel opens
   morph: 1.2,              // seconds of the flash when a round starts above level 1
   hatch: 1.3,              // seconds from the start of a round until the egg bursts
   apexDelay: 30,           // seconds at level 10 before the ending
   finale: 5,               // seconds of the ending
   shake: { eat: 2.5, evolve: 5, over: 8, bump: 2, finale: 6, hurt: 6 }, // game pixels
-  // Who shares the map with a player of level p: half can be eaten, 36% are dangerous and the rest are equals.
-  // steps: how many levels below or above, by weight.
+  // Neighbours of a player at level p: half edible, up to 36% dangerous, the rest equals. steps: level offsets by weight.
   levelShare: { lower: .5, same: .14, higher: .36 },
   higherShare: lv => Math.min(.36, .108 + lv * .063), // the dangerous share builds up over levels 1 to 4; equals fill the gap
   calm: 6,                 // seconds at the start of a round before hunters go after the player

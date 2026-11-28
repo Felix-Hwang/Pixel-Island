@@ -1,7 +1,4 @@
 'use strict';
-// Raptor, measured from its reference picture (heights drawn about a fifth taller than measured, because the
-// camera looks down and shortens them). A big head with a crest of dark feathers, a pale throat, a lean level
-// body on long bird legs with ivory claws, folded feathered arms, and a tail that rises to a dark feather fan.
 PI.bodies.velociraptor = {
   cadence: 1.15, bounce: 1, lean: .16,
   height: () => 1.3,

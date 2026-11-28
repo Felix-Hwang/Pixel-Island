@@ -1,5 +1,4 @@
 'use strict';
-// Ambush. A hunter stands still until the player comes close, then dashes in a straight line and has to rest.
 PI.behaviors.ambush = {
   steer(self, dt) {
     const A = PI.ai, s = self.ai, p = A.player();
@@ -8,7 +7,7 @@ PI.behaviors.ambush = {
       if (s.dash > 0) {
         s.dash -= dt;
         if (s.dash <= 0) s.rest = 1.6;
-        const burst = Math.min(1.25, p.speed * 1.12 / (self.speed * self.mods.speed || 1)); // briefly faster than the player
+        const burst = Math.min(1.25, p.speed * 1.12 / (self.speed * self.mods.speed || 1));
         return A.home(self, { x: s.dx * burst, y: s.dy * burst });
       }
       if (A.spots(self, .6) && A.mayJoin(p)) {

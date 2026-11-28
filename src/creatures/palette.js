@@ -1,9 +1,7 @@
 'use strict';
-// The seven body colours. Only the base RGB is defined; the renderer derives the five-tone ramp.
-// For creatures on the map colour only changes looks. The player's colour also gives it one power (config.perks).
-// Every creature is painted with five materials made from its body colour:
+// Seven body colours. The renderer derives a five-tone ramp from each base RGB. Materials:
 //   body   the colour itself            dark   legs, wing bones, frills
-//   light  belly, wing membranes        bone   horns, claws, tusks, beaks, shells (the same ivory for every colour)
+//   light  belly, wing membranes        bone   horns, claws, tusks, beaks, shells (one ivory for every colour)
 //   ink    stripes, spots, hooves
 (() => {
   const rgb = {

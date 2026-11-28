@@ -1,5 +1,4 @@
 'use strict';
-// The state of the current round, and the one place creatures are made.
 (() => {
   const cfg = PI.config;
   const S = PI.state = {
@@ -14,12 +13,12 @@
     gifts: 0,           // food taken from terrain at this level, see config.giftShare
     killer: null,       // after a game over: { words, reached, body }; the camera follows body
     overAt: 0,
-    calmUntil: 0,       // hunters leave the player alone until this time
-    apexAt: 0,          // the time at which a level-10 player ascends
+    calmUntil: 0,
+    apexAt: 0,
     finaleAt: 0,
     history: [],        // one entry per level the player has been this round: { lv, id, color, from, to }
-    nest: null,         // { x, y }: where the player hatched this round
-    freeze: 0,          // seconds the world stands still on a hit
+    nest: null,
+    freeze: 0,
     result: null,       // after a round: { time, beat }; beat is null when the round does not count, see records.js
   };
   S.all = () => S.player ? [S.player, ...S.creatures] : S.creatures;
@@ -28,7 +27,6 @@
     S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null; S.nest = null;
   };
 
-  // A temperament drawn from the shares the map gives (temperaments in the map file).
   function temperament() {
     const shares = S.map && S.map.temperaments;
     if (!shares) return 'neutral';
@@ -36,7 +34,6 @@
     for (const [key, share] of Object.entries(shares)) { r -= share; if (r <= 0) return key; }
     return 'neutral';
   }
-  // speed follows the level and sense the species; every creature draws its own temperament
   function traits(c) {
     c.speed = cfg.speed(c.lv) * cfg.speedScale;
     c.style = temperament();
@@ -63,10 +60,10 @@
       k: PI.builder.scaleOf(sp, lv), r: 0,
       grow: null,             // { t, from } while it swells to the size of a new level
       gaitPhase: Math.random(), gaitQ: 0, runQ: 0, moving: false, running: false, pop: 0,
-      stepped: false,         // a foot came down this frame
+      stepped: false,
       sq: 0, sqv: 0,          // squash and stretch spring; above 0 the body is taller and thinner
       morph: null,            // { t, from } while it flashes into a new shape
-      hatch: null,            // { t } while the player is still in its egg
+      hatch: null,
       lift: 0,                // height above the ground, used by the ending
       stun: 0, invuln: 0, bounce: 0, ride: null, doom: 0,
       hp: 0, hpMax: 0, heal: 0, // the player only: hearts left, hearts at this level, seconds toward the next blue heal
@@ -85,13 +82,11 @@
     c.r = PI.builder.radius(c);
     return c;
   };
-  // turn an existing creature into another species and level
   PI.reshape = (c, sp, lv) => {
     c.sp = sp; c.lv = lv; c.k = PI.builder.scaleOf(sp, lv); c.color = PI.palette.random(); c.grow = null;
     traits(c);
     c.r = PI.builder.radius(c);
   };
-  // The same creature, one level older: it keeps its species and colour, and its body swells to the new size.
   PI.growUp = c => {
     c.grow = { t: 0, from: c.k };
     c.lv++;
@@ -102,7 +97,7 @@
     stun: [255, 206, 40], safe: [90, 200, 120], hidden: [150, 150, 170], fast: [255, 196, 40], slow: [80, 150, 240],
     feast: [255, 140, 60], slip: [200, 236, 250], drift: [60, 200, 190], blind: [170, 170, 180], alert: [236, 60, 52],
   };
-  // The effects a creature is under right now, most important first. Icons, particles and the status card read this.
+  // most important first
   PI.statusOf = c => {
     const m = c.mods, out = [];
     if (c.alert > 0) out.push('alert');
