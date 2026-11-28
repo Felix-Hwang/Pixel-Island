@@ -42,6 +42,12 @@
     c.style = temperament();
     c.sense = cfg.senses[c.sp.sense] || cfg.senses.medium;
   }
+  // the value of a colour power the player has (config.perks), or `none` when it does not have that one
+  PI.perk = (c, key, none = 0) => {
+    const own = c && c.isPlayer && cfg.perks[c.color];
+    return own && own[key] != null ? own[key] : none;
+  };
+  PI.heartsOf = c => cfg.hearts(c.lv) + PI.perk(c, 'hearts');
   PI.styleOf = c => (S.map && S.map.styles && S.map.styles[c.style]) || cfg.styles[c.style] || cfg.styles.neutral;
 
   // Every field of a creature is created here, so other files do not add fields.
@@ -63,6 +69,7 @@
       hatch: null,            // { t } while the player is still in its egg
       lift: 0,                // height above the ground, used by the ending
       stun: 0, invuln: 0, bounce: 0, ride: null, doom: 0,
+      hp: 0, hpMax: 0, heal: 0, // the player only: hearts left, hearts at this level, seconds toward the next blue heal
       rush: 0, hunted: 0,     // the player only: extra share of speed while chased, and seconds chased so far (rush() in senses.js)
       leaving: 0,             // until this time it walks off screen to make room for new neighbours
       passSide: 0,            // the side (1 or -1) on which it last stepped round an obstacle

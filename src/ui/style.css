@@ -32,6 +32,13 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 #hud-status:empty { display: none; }
 #hud-status span { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px 0 3px; font-size: 11px; font-weight: 700; line-height: 16px; border: 2px solid; }
 #hud-status img { width: 9px; height: 9px; image-rendering: pixelated; }
+#hud .vitals { justify-content: space-between; align-items: center; gap: 6px; }
+#hud-hearts { display: flex; gap: 1px; flex-wrap: wrap; }
+#hud-hearts i { width: 18px; height: 16px; background: var(--heart-empty) center / 100% 100% no-repeat; image-rendering: pixelated; }
+#hud-hearts i.on { background-image: var(--heart-full); }
+#hud-hearts.last i.on { animation: heart-beat .6s steps(2) infinite; }
+@keyframes heart-beat { 50% { transform: scale(1.25); } }
+#hud-perk { padding: 0 5px; font-size: 11px; font-weight: 800; line-height: 16px; white-space: nowrap; border: 2px solid var(--ink); border-left: 8px solid var(--perk); }
 #hud-pips { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
 #hud-pips i { width: 8px; height: 8px; border: 2px solid var(--ink); background: var(--paper); }
 #hud-pips i.on { background: var(--ink); }
@@ -96,18 +103,25 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .growth figure { display: grid; justify-items: center; margin: 0; }
 .growth .art { width: 100%; max-width: 112px; aspect-ratio: 4 / 3; height: auto; }
 .growth figcaption { font-size: 11px; font-weight: 800; color: var(--muted); }
-/* the dinosaur picker: RD Flow 64 pictures, two screen pixels per pixel */
-.dinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
-.dino-card { display: grid; justify-items: center; gap: 2px; min-height: 0; padding: 4px 2px 6px; font-size: 12px; border-color: var(--line); }
-.dino-card[aria-pressed="true"] { border-color: var(--ink); background: var(--hint); box-shadow: 3px 3px 0 var(--ink); }
-.dino-card .dino { width: 72px; height: 72px; image-rendering: pixelated; }
-.dino-card[aria-pressed="true"] .dino { animation: dino-hop .5s steps(4) infinite alternate; }
-@keyframes dino-hop { to { transform: translateY(-4px); } }
-.dino-card .dice { display: grid; place-content: center; width: 72px; height: 72px; font-size: 40px; font-weight: 900; color: var(--muted); }
-.dino-card .name { overflow-wrap: anywhere; }
-.pick .swatch { font-size: 18px; color: var(--muted); }
-.pick .preview { padding: 4px 6px; border: 2px solid var(--line); }
-.pick .preview .growth { border-top: 0; padding-top: 0; }
+/* the dinosaur draw: a slot-machine box with the RD Flow 64 picture at three screen pixels per pixel */
+.pick { display: grid; gap: 10px; }
+.pick > p { margin: -4px 0 0; }
+.reel { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 8px 8px; background: var(--hint); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.reel .window { position: relative; display: grid; place-items: center; width: 192px; height: 192px; overflow: hidden; cursor: pointer; background: var(--paper); border: 3px solid var(--ink); box-shadow: inset 0 0 0 5px var(--win, var(--line)); }
+.reel .window img { width: 192px; height: 192px; image-rendering: pixelated; }
+.reel .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.reel-name { margin: 0; min-height: 1.3em; font-size: 20px; font-weight: 900; text-align: center; }
+.reel .spark { position: absolute; left: 50%; top: 45%; border: 1px solid var(--ink); pointer-events: none; }
+.ticker { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.ticker img { width: 100%; height: auto; aspect-ratio: 1; opacity: .35; border: 2px solid transparent; image-rendering: pixelated; }
+.ticker img[aria-current="true"] { opacity: 1; background: var(--hint); border-color: var(--ink); }
+.pick .swatches.spin span { flex: 1; height: 24px; border: 2px solid var(--line); }
+.pick .swatches.spin span.on { border-color: var(--ink); transform: translateY(-3px); box-shadow: 0 3px 0 var(--ink); }
+.power { display: grid; gap: 2px; min-height: 48px; padding: 6px 10px; border: 2px solid var(--line); border-left: 12px solid var(--perk, var(--line)); }
+.power.shown { border-color: var(--ink); border-left-color: var(--perk); box-shadow: 3px 3px 0 var(--ink); }
+.power b { font-size: 16px; }
+.power span { font-size: 13px; color: var(--muted); }
+.pick .primary.ready { color: var(--ink); background: var(--hint); box-shadow: 3px 3px 0 var(--ink); }
 .art { image-rendering: pixelated; object-fit: contain; }
 .entry > .art { width: 224px; height: 168px; background: #f3efe4; }
 .entry > .dino { padding: 20px 48px; background: none; object-fit: contain; image-rendering: pixelated; }
@@ -139,8 +153,6 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
   .entry { grid-template-columns: 1fr; justify-items: center; }
   .entry .body { width: 100%; }
   .toast { font-size: 12px; }
-  .dinos { grid-template-columns: repeat(3, 1fr); }
-  .dino-card .dino, .dino-card .dice { width: 64px; height: 64px; }
 }
 .setting { display: grid; gap: 5px; }
 .setting .label { font-weight: 700; }
@@ -170,4 +182,4 @@ button:focus-visible { outline: 3px solid #3e80e0; outline-offset: 2px; }
 .panel.lang .flag svg { display: block; }
 .panel.lang .english { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
 
-@media (prefers-reduced-motion: reduce) { #banner, .dino-card[aria-pressed="true"] .dino { animation: none; } .toast { animation: none; } .toast.out { transition: none; } #hud-pips.last i:not(.on) { animation: none; } #loading { animation-duration: 3.6s; } }
+@media (prefers-reduced-motion: reduce) { #banner { animation: none; } .toast { animation: none; } .toast.out { transition: none; } #hud-pips.last i:not(.on) { animation: none; } #hud-hearts.last i.on { animation: none; } #loading { animation-duration: 3.6s; } }

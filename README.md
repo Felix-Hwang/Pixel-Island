@@ -14,7 +14,7 @@ License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 ## Rules
 
 - Touch a creature of a lower level to eat it. A full food gauge makes you grow up one level: bigger and faster, the same dinosaur. A level needs its number plus 2 in food.
-- Touch a creature of a higher level and the round is over. Creatures of your own level only push you.
+- You have hearts: 3 at levels 1 and 2, and one more at levels 3, 6 and 9. A creature of a higher level that touches you takes a heart, is thrown back and dazed, and you are safe for a moment. Losing the last heart ends the round. Growing up refills your hearts. Creatures of your own level only push you.
 - At levels 1 and 2 you can also eat the berries on the ground.
 - Thirty seconds after you reach level 10, the round ends in a win.
 - Any creature can be any of the ten dinosaurs at any level, so read its level from its size and from the three stars above it. The stars are green for levels 1 to 3, blue for 4 to 6, yellow for 7 to 9 and red for 10.
@@ -23,9 +23,10 @@ License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 - Hunters run a little slower than you, but some lunge at close range. Once a chase has lasted 2 seconds you speed up little by little, until you match the top speed of your fastest chaser or run 15% faster than usual. The extra speed fades when the chase ends.
 - You cannot be hurt while you hatch, or for a moment after you grow up.
 - Food from terrain, such as food stalls and clams, fills at most half of a gauge.
+- Before each round a dinosaur and a colour are drawn at random. Each colour gives you one power: red one more heart, orange a longer reach when eating, yellow 8% more speed, green later notice by hunters and prey, blue a lost heart back every 15 seconds, indigo twice the safe time after a bite or a level-up, violet a one-in-four chance that a bite counts double.
 - All ten dinosaurs are equally strong as players. As creatures on the map, each has its own detection range and way of moving. Temperament is drawn for every creature, in a mix that differs by map. The field guide in the main menu lists all ten.
 
-The Enemy pursuit setting has three choices, and On is the default. Off stops hunters from coming after you, but touching one still ends the round. In Peaceful a touch only pushes you, so you cannot lose.
+The Enemy pursuit setting has three choices, and On is the default. Off stops hunters from coming after you, but touching one still costs a heart. In Peaceful a touch only pushes you, so you cannot lose.
 
 ## Controls
 

@@ -54,6 +54,7 @@
     const p = PI.makeCreature(form.sp, form.lv, at.x, at.y, true);
     if (form.color) p.color = form.color;
     p.face = Math.PI / 4;
+    p.hpMax = PI.heartsOf(p); p.hp = p.hpMax;
     S.player = p; S.gauge = 0; S.gifts = 0; S.need = Gm.need(p.lv); S.killer = null; S.overAt = 0; S.history = []; S.result = null;
     combo = 0; lastBite = -9;
     S.apexAt = p.lv >= 10 ? S.time + cfg.apexDelay : 0;
@@ -104,7 +105,8 @@
     PI.growUp(p);
     const lv = p.lv;
     beginForm(p);
-    p.invuln = cfg.growTime + cfg.invincible;
+    p.invuln = cfg.growTime + cfg.invincible * PI.perk(p, 'armour', 1);
+    p.hpMax = PI.heartsOf(p); p.hp = p.hpMax; p.heal = 0; // a level-up refills every heart
     S.gauge = 0; S.gifts = 0; S.need = Gm.need(lv);
     S.freeze = Math.max(S.freeze, cfg.hitStop.grow);
     Fx.shake(cfg.shake.evolve, .5);
@@ -199,31 +201,81 @@
     if (combo >= 1) Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), COMBO[Math.min(combo, COMBO.length) - 1]); // a run of quick bites
     PI.audio.play(big ? 'sfx_eat_creature' : 'sfx_eat_berry', { rate: Math.pow(2, SCALE[combo] / 12) * (combo ? 1 : .94 + Math.random() * .12), gap: 0 });
   }
+  // violet's power: now and then a bite counts double, with a gold burst
+  function lucky(x, y, z) {
+    if (Math.random() >= PI.perk(S.player, 'luck')) return 0;
+    Fx.sparks(x, y, z, GOLD, 12, 1.6);
+    Fx.ring(x, y, .2, 3.2, GOLD, .4);
+    PI.audio.play('sfx_food_bonus', { volume: .8, rate: 1.2 });
+    PI.ui.toast.flash(PI.t('card.lucky'));
+    return 1;
+  }
   function eat(c) {
-    const gain = 1 + S.player.mods.food;
+    const luck = lucky(c.x, c.y, c.r), gain = 1 + S.player.mods.food + luck;
     PI.loop.swallow(c);
     S.creatures.splice(S.creatures.indexOf(c), 1);
     S.respawns.push(cfg.respawnDelay);
     bite(c.x, c.y, c.r, PI.palette.rgb[c.color], gain, true);
-    PI.ui.toast.flash(PI.t('card.eat', PI.describe(c)));
+    if (!luck) PI.ui.toast.flash(PI.t('card.eat', PI.describe(c)));
     Gm.addFood(gain);
   }
+  // A hunter has bitten the player. It costs a heart; the last heart ends the round. Otherwise both are thrown
+  // apart, the hunter is dazed and backs off, and the player is safe for a moment (longer in indigo).
+  function hurt(p, q) {
+    p.hp--; p.heal = 0;
+    if (p.hp <= 0) return over(q);
+    const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1, h = cfg.hurt;
+    p.kx = dx / d * h.knock; p.ky = dy / d * h.knock;
+    q.kx = -dx / d * h.back; q.ky = -dy / d * h.back;
+    q.stun = Math.max(q.stun, h.stun); q.ai.restUntil = S.time + h.rest;
+    p.invuln = h.safe * PI.perk(p, 'armour', 1);
+    p.sqv -= 12; p.pop = .4; q.sqv += 8;
+    Fx.burst(p.x, p.y, p.r, PI.palette.rgb[p.color], 16, 6);
+    Fx.sparks(p.x, p.y, p.r, [255, 255, 255], 8, 1.2);
+    Fx.ring(p.x, p.y, .3, 3.6, [226, 60, 52], .4);
+    Fx.text(p.x, p.y, PI.builder.headHeight(p), '-1', [255, 90, 80]);
+    Fx.shake(cfg.shake.hurt, .35);
+    S.freeze = Math.max(S.freeze, cfg.hitStop.hurt);
+    PI.loop.hurt();
+    PI.audio.play('sfx_death', { volume: .55, rate: 1.4 });
+    PI.audio.play('sfx_status_stun', { volume: .6, delay: .1 });
+    PI.ui.toast.show(PI.t('card.hurt', Object.assign(PI.describe(q), { hp: p.hp })));
+    PI.ui.hud.update();
+    PI.ui.hud.heart(-1);
+  }
+  // blue's power: a lost heart comes back after config.perks.blue.regen seconds without a bite
+  function regen(p, dt) {
+    const every = PI.perk(p, 'regen');
+    if (!every || p.hp >= p.hpMax) { p.heal = 0; return; }
+    p.heal += dt;
+    if (p.heal < every) return;
+    p.heal = 0; p.hp++;
+    const top = PI.builder.headHeight(p);
+    Fx.ring(p.x, p.y, .3, p.r + 2.5, [120, 220, 255], .4);
+    Fx.sparks(p.x, p.y, top, [255, 120, 140], 8, 1);
+    Fx.text(p.x, p.y, top, '+1', [255, 120, 140]);
+    PI.audio.play('sfx_status_safe', { volume: .7 });
+    PI.ui.toast.flash(PI.t('card.heal'));
+    PI.ui.hud.update();
+    PI.ui.hud.heart(1);
+  }
   // The player eats a lower level from a little further away than anything else touches (config.eatReach
-  // against config.touchReach). A higher level ends the round, unless the pursuit setting is 'peace', and
-  // everything else that touches pushes apart.
+  // against config.touchReach, and further still in orange). A higher level bites the player, unless the pursuit
+  // setting is 'peace', and everything else that touches pushes apart.
   Gm.collide = () => {
     const list = S.all(), playing = S.phase === 'play', deadly = PI.settings.get('chase') !== 'peace';
+    const mouth = cfg.eatReach * PI.perk(S.player, 'mouth', 1);
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
       const p = list[a], q = list[b];
       if (p.ride || q.ride) continue;
-      const bites = playing && p.isPlayer && q.lv < p.lv, min = (p.r + q.r) * cfg.touchReach, reach = bites ? (p.r + q.r) * cfg.eatReach : min;
+      const bites = playing && p.isPlayer && q.lv < p.lv, min = (p.r + q.r) * cfg.touchReach, reach = bites ? (p.r + q.r) * mouth : min;
       const dx = q.x - p.x, dy = q.y - p.y;
       if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
       const d = Math.hypot(dx, dy);
       if (d >= reach) continue;
       if (bites) { eat(q); return Gm.collide(); }
       if (d >= min) continue;
-      if (deadly && playing && p.isPlayer && q.lv > p.lv && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) return over(q);
+      if (deadly && playing && p.isPlayer && q.lv > p.lv && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) { hurt(p, q); if (S.phase !== 'play') return; continue; }
       const nx = d ? dx / d : 1, ny = d ? dy / d : 0, push = (min - d) / 2;
       if (playing && p.isPlayer && push > .04) PI.audio.play('sfx_push', { gap: .5, volume: .6 });
       const pw = p.isPlayer ? .3 : 1, qw = q.isPlayer ? .3 : 1;
@@ -233,11 +285,12 @@
     const p = S.player;
     if (p && playing && !p.ride) for (let n = S.morsels.length - 1; n >= 0; n--) {
       const m = S.morsels[n];
-      if (Math.hypot(m.x - p.x, m.y - p.y) >= p.r + .5) continue;
+      if (Math.hypot(m.x - p.x, m.y - p.y) >= (p.r + .5) * PI.perk(p, 'mouth', 1)) continue;
       S.morsels.splice(n, 1);
-      bite(m.x, m.y, .3, BERRY[m.hue], 1, false);
-      PI.ui.toast.flash(PI.t('card.berry'));
-      Gm.addFood(1);
+      const gain = 1 + lucky(m.x, m.y, .3);
+      bite(m.x, m.y, .3, BERRY[m.hue], gain, false);
+      if (gain === 1) PI.ui.toast.flash(PI.t('card.berry'));
+      Gm.addFood(gain);
       if (S.phase !== 'play') return;
     }
   };
@@ -265,6 +318,7 @@
       if (S.respawns[n] <= 0) { S.respawns.splice(n, 1); if (S.creatures.length < cfg.population) Gm.spawn(); }
     }
     Gm.restock(dt);
+    if (S.phase === 'play' && S.player) regen(S.player, dt);
     if (S.phase === 'play' && S.apexAt) {
       const left = Math.ceil(S.apexAt - S.time);
       if (left <= 0) ascend();

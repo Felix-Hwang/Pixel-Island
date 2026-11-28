@@ -3,7 +3,7 @@
 // maps, and the two end screens. HTML over the live map; all words come from the language files, except the name of the game.
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
-  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'move', 'maps'];
+  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'colors', 'move', 'maps'];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (text, cls, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const heading = text => { const h = el('h1', null, text); h.id = 'screen-title'; return h; };
@@ -17,13 +17,14 @@
     PI.game.loadMap(id);
   }
   // nextRound and toMenu change the map behind a transition, so the old map never jumps straight to the new one
+  // another round draws a new dinosaur and colour first
   function nextRound() {
     Sc.hide();
     PI.ui.transition(async () => {
       PI.ui.toast.clear();
       await enter(PI.mapCycle.upcoming());
-      PI.game.start();
-    });
+      PI.state.phase = 'start';
+    }).then(() => Sc.show('pick'));
   }
   function toMenu(id) {
     Sc.hide();
@@ -188,46 +189,124 @@
       panel.append(icon, logo, start, row, books);
       return { panel, look: 'bare' };
     },
-    // Before a round: one of the ten dinosaurs, or a random one, and a body colour. The last choice is kept, and
-    // the hatch button has the focus, so a returning player starts with one key.
+    // Before a round the dinosaur and its colour are drawn at random, like a slot machine: pictures flick through a
+    // box, slow down and land, then the colours do the same and the colour's power is shown. The main button stops
+    // the reel that is turning; once both have landed it hatches the egg. The page address can fix either for testing.
     pick() {
-      const panel = el('div', 'panel pick'), grid = el('div', 'dinos'), swatches = el('div', 'swatches'), preview = el('div', 'preview');
-      let { species, color } = PI.game.choice.get();
-      const arts = [];
-      const show = () => {
-        for (const b of grid.children) b.setAttribute('aria-pressed', b.dataset.id === species);
-        for (const b of swatches.children) b.setAttribute('aria-pressed', b.dataset.color === color);
-        for (const img of arts) tint(img, color);
-        const sp = PI.speciesById(species);
-        preview.replaceChildren(...(sp ? [growth(sp, PI.palette.rgb[color] ? color : 'green')] : []));
-        preview.hidden = !sp;
-      };
-      for (const sp of [...PI.species, null]) {
-        const id = sp ? sp.id : 'random', b = button('', 'dino-card', () => { species = id; show(); });
-        b.dataset.id = id;
-        if (sp) { const img = dinoArt(sp); arts.push(img); b.append(img); } else b.append(el('span', 'dice', '?'));
-        b.append(el('span', 'name', sp ? PI.speciesName(sp.id) : PI.t('pick.random')));
-        grid.append(b);
+      const panel = el('div', 'panel pick'), reel = el('div', 'reel'), win = el('div', 'window'), art = el('img', 'dino');
+      const flash = el('i', 'flash'), name = el('p', 'reel-name', '?'), ticker = el('div', 'ticker'), swatches = el('div', 'swatches spin');
+      const power = el('div', 'power'), powerName = el('b', null, '?'), powerText = el('span', null, ' ');
+      const sp = PI.speciesById(PI.param('species')) || PI.randomSpecies();
+      const color = PI.palette.rgb[PI.param('color')] ? PI.param('color') : PI.palette.random();
+      const moving = !PI.gfx.still(), rgb = key => 'rgb(' + PI.palette.rgb[key].join(',') + ')';
+      let timer = 0, phase = 'species', turn = null;
+      art.width = 64; art.height = 64; art.alt = ''; art.src = 'assets/dinos/' + PI.species[0].id + '.png';
+      win.append(art, flash);
+      reel.append(win, name);
+      power.setAttribute('role', 'status'); // the power is read out when the colour lands
+      for (const s of PI.species) { const i = el('img'); i.src = 'assets/dinos/' + s.id + '.png'; i.alt = ''; ticker.append(i); }
+      for (const key of PI.palette.order) { const s = el('span'); s.style.background = rgb(key); swatches.append(s); }
+      ticker.setAttribute('aria-hidden', 'true'); swatches.setAttribute('aria-hidden', 'true');
+      power.append(powerName, powerText);
+      // the seven colours of the drawn dinosaur are painted ahead, while the first reel still turns
+      source(sp).then(data => { if (data) for (const key of PI.palette.order) if (key !== 'green') painted[sp.id + '/' + key] = painted[sp.id + '/' + key] || repaint(data, key); });
+
+      const pop = (node, from = 1.35) => moving && node.animate([{ transform: `scale(${from})` }, { transform: 'scale(.92)' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 320, easing: 'steps(6)' });
+      const drop = () => moving && art.animate([{ transform: 'translateY(-55%)', opacity: .4 }, { transform: 'translateY(6%)' }, { transform: 'none' }], { duration: 110, easing: 'steps(3)' });
+      // pixels thrown out of the box when a reel lands
+      function sparks(colors, n) {
+        if (!moving) return;
+        for (let k = 0; k < n; k++) {
+          const bit = el('i', 'spark'), a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 90, size = 4 + (Math.random() * 3 | 0) * 2;
+          bit.style.background = colors[k % colors.length]; bit.style.width = bit.style.height = size + 'px';
+          reel.append(bit);
+          bit.animate([
+            { transform: 'translate(-50%, -50%)' },
+            { transform: `translate(calc(-50% + ${Math.cos(a) * d * .7}px), calc(-50% + ${Math.sin(a) * d * .7 - 30}px))`, offset: .4 },
+            { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d + 40}px))`, opacity: 0 },
+          ], { duration: 650 + Math.random() * 300, easing: 'steps(10)', fill: 'forwards' }).finished.then(() => bit.remove());
+        }
       }
-      for (const key of [...PI.palette.order, 'random']) {
-        const b = button(key === 'random' ? '?' : '', 'swatch', () => { color = key; show(); });
-        b.dataset.color = key;
-        if (key !== 'random') b.style.background = 'rgb(' + PI.palette.rgb[key].join(',') + ')';
-        b.setAttribute('aria-label', key === 'random' ? PI.t('pick.random') : PI.t('color.' + key));
-        swatches.append(b);
+      // a reel turns: `steps` delays that grow, one random item per step and never the same twice in a row, and the
+      // drawn one on the last step
+      function spin(count, final, first, grow, slowest, show, land) {
+        const steps = [];
+        for (let d = first; d < slowest; d *= grow) steps.push(d);
+        let k = 0, last = -1;
+        const next = () => {
+          if (k >= steps.length - 1) { turn = null; show(final, 1); land(); return; }
+          let n;
+          do n = Math.random() * count | 0; while (n === last || (k === steps.length - 2 && n === final));
+          last = n;
+          show(n, k / steps.length);
+          timer = setTimeout(next, steps[k++]);
+        };
+        turn = () => { clearTimeout(timer); k = steps.length; next(); };
+        next();
       }
-      const actions = el('div', 'buttons'), go = button(PI.t('pick.go'), 'primary', () => {
-        PI.game.choice.set(species, color);
-        Sc.hide();
-        PI.game.start();
+      const tick = (rate, volume = .5) => PI.audio.play('sfx_ui_click', { gap: 0, volume, rate });
+      function showSpecies(n, u) {
+        const s = PI.species[n];
+        art.src = 'assets/dinos/' + s.id + '.png';
+        name.textContent = PI.speciesName(s.id);
+        [...ticker.children].forEach((i, k) => i.setAttribute('aria-current', k === n));
+        drop();
+        tick(1.25 - u * .35);
+      }
+      function landSpecies() {
+        art.dataset.id = sp.id;
+        pop(win, 1.3); pop(name, 2);
+        pop(ticker.children[PI.species.indexOf(sp)], 2);
+        if (moving) flash.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 260, easing: 'steps(4)' });
+        sparks(['#ffe27a', '#ffffff', '#ffb43c'], 18);
+        PI.audio.play('sfx_food_bonus');
+        if (moving) panel.animate([{ translate: '0 -6px' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: 200, easing: 'steps(3)' });
+        phase = 'pause';
+        timer = setTimeout(() => {
+          phase = 'color';
+          spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor);
+        }, 550);
+      }
+      function showColor(n, u) {
+        const key = PI.palette.order[n];
+        tint(art, key);
+        win.style.setProperty('--win', rgb(key));
+        [...swatches.children].forEach((s, k) => s.classList.toggle('on', k === n));
+        power.style.setProperty('--perk', rgb(key));
+        powerName.textContent = PI.t('perk.' + key + '.n');
+        if (moving) swatches.children[n].animate([{ transform: 'translateY(-8px) scale(1.15)' }, { transform: 'translateY(-3px)' }], { duration: 120, easing: 'steps(2)' });
+        tick(1.6 - u * .4, .45);
+      }
+      function landColor() {
+        phase = 'done';
+        powerText.textContent = PI.t('perk.' + color + '.d');
+        power.classList.add('shown');
+        name.textContent = PI.t('report.form', { color: PI.t('color.' + color), species: PI.speciesName(sp.id) });
+        pop(win, 1.45); pop(name, 1.8); pop(power, 1.25);
+        if (moving) {
+          flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'steps(5)' });
+          panel.animate([{ translate: '-6px 0' }, { translate: '6px 3px' }, { translate: '-4px -2px' }, { translate: '2px 0' }, { translate: '0 0' }], { duration: 300, easing: 'steps(5)' });
+          art.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }], { duration: 420, delay: 400, easing: 'steps(3)', iterations: Infinity, direction: 'alternate' });
+        }
+        sparks([rgb(color), '#ffffff', '#ffe27a', rgb(color)], 30);
+        PI.audio.play('sfx_evolve', { volume: .8 });
+        go.textContent = PI.t('pick.go'); go.dataset.sound = 'sfx_game_start';
+        go.classList.add('ready');
+        PI.game.choice.set(sp.id, color);
+      }
+      const actions = el('div', 'buttons'), go = button(PI.t('pick.stop'), 'primary', () => {
+        if (phase === 'done') { Sc.hide(); PI.game.start(); return; }
+        if (turn) turn(); // stop the reel that is turning
+        else if (phase === 'pause') { clearTimeout(timer); phase = 'color'; spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor); turn(); }
       });
-      go.autofocus = true; go.dataset.sound = 'sfx_game_start';
-      const back = button(PI.t('menu.back'), 'quiet', () => Sc.show('title'));
+      go.autofocus = true; go.dataset.sound = 'select';
+      win.addEventListener('click', () => { if (phase !== 'done') go.click(); }); // tapping the box also stops it
+      const back = button(PI.t('menu.back'), 'quiet', () => { clearTimeout(timer); turn = null; phase = 'gone'; Sc.show('title'); });
       back.dataset.sound = 'back'; back.dataset.back = '';
       actions.append(go, back);
-      panel.append(heading(PI.t('pick.title')), el('p', 'muted small', PI.t('pick.intro')), grid, el('h2', null, PI.t('pick.color')), swatches, preview, actions);
-      show();
-      return { panel, look: 'wide' };
+      panel.append(heading(PI.t('pick.title')), el('p', 'muted small', PI.t('pick.intro')), reel, ticker, swatches, power, actions);
+      timer = setTimeout(() => spin(PI.species.length, PI.species.indexOf(sp), 40, 1.15, 360, showSpecies, landSpecies), 250);
+      return { panel };
     },
     guide() {
       const panel = el('div', 'panel guide');

@@ -7,6 +7,17 @@ PI.config = {
   morselsNear: [0, 6, 3],  // of those, how many stay on or just beside the screen
   morselReach: 9,          // units; at the start of a round the near ones lie this close
   invincible: 1.5,         // seconds after evolving
+  // The player has hearts instead of one life: 3 at levels 1-2, 4 at 3-5, 5 at 6-8 and 6 at 9-10. A hunter's bite
+  // takes one, throws both apart, dazes the hunter and keeps the player safe for `safe` seconds. A level-up refills them.
+  hearts: lv => 3 + Math.floor(lv / 3),
+  hurt: { safe: 1.6, knock: 11, back: 8, stun: 1.4, rest: 2.5 },
+  // The player's body colour gives it one power (only the player's; other creatures' colours are looks only).
+  // red: extra hearts. orange: eat reach. yellow: speed. green: hunters' and prey's detection range against it.
+  // blue: seconds per heart regained. indigo: safe time after a hit or a level-up. violet: chance a bite counts double.
+  perks: {
+    red: { hearts: 1 }, orange: { mouth: 1.35 }, yellow: { speed: 1.08 }, green: { camo: .72 },
+    blue: { regen: 15 }, indigo: { armour: 2 }, violet: { luck: .25 },
+  },
   minFood: 2,
   foodBase: lv => lv + 2,
   // data/species.js gives every species one of these detection ranges, in units. Hunters also have to be on
@@ -56,13 +67,13 @@ PI.config = {
   stuck: { window: 1.2, moved: .35, escape: .9, giveUp: 3 }, // see unstick() in movement.js
   toastMs: 2500, eatToastMs: 1300, hintMs: 4000,
   comboGap: 2,             // bites closer together than this many seconds raise the pitch of the eating sound
-  hitStop: { eat: .05, over: .15, grow: .08 }, // seconds the world stands still on a bite (3 frames), a death and a level-up
+  hitStop: { eat: .05, over: .15, grow: .08, hurt: .12 }, // seconds the world stands still on a bite (3 frames), a death and a level-up
   overDelay: 1.6,          // seconds the camera follows the killer before the game-over panel opens
   morph: 1.2,              // seconds of the flash when a round starts above level 1
   hatch: 1.3,              // seconds from the start of a round until the egg bursts
   apexDelay: 30,           // seconds at level 10 before the ending
   finale: 5,               // seconds of the ending
-  shake: { eat: 2.5, evolve: 5, over: 8, bump: 2, finale: 6 }, // game pixels
+  shake: { eat: 2.5, evolve: 5, over: 8, bump: 2, finale: 6, hurt: 6 }, // game pixels
   // Who shares the map with a player of level p: half can be eaten, 36% are dangerous and the rest are equals.
   // steps: how many levels below or above, by weight.
   levelShare: { lower: .5, same: .14, higher: .36 },

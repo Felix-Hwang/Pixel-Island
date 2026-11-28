@@ -1,9 +1,23 @@
 'use strict';
-// The status card at the top left (level, species, the food gauge or the level-10 countdown, and the
-// effects the player is under) and the name of the map at the top right.
+// The status card at the top left (level, species, hearts, the colour power, the food gauge or the level-10
+// countdown, and the effects the player is under) and the name of the map at the top right.
 (() => {
   const TIER = ['#48a854', '#3e80e0', '#e0b020', '#e23c34'];
   const byId = id => document.getElementById(id);
+  // a 9 x 8 pixel heart: o outline, X fill, h shine
+  const HEART = ['.ooo.ooo.', 'oXhXoXXXo', 'oXXXXXXXo', 'oXXXXXXXo', '.oXXXXXo.', '..oXXXo..', '...oXo...', '....o....'];
+  const heartImage = (fill, shine) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 9; c.height = 8;
+    HEART.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      g.fillStyle = ch === 'o' ? '#1c1b19' : ch === 'h' ? shine : fill;
+      g.fillRect(x, y, 1, 1);
+    }));
+    return 'url(' + c.toDataURL() + ')';
+  };
+  document.documentElement.style.setProperty('--heart-full', heartImage('#e23c34', '#ffb0a8'));
+  document.documentElement.style.setProperty('--heart-empty', heartImage('#d8d2c4', '#d8d2c4'));
   const iconUrl = {};
   let flying = 0; // bits of food on their way to the gauge; their pips fill when they land
   PI.ui.hud = {
@@ -17,6 +31,14 @@
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
       byId('hud-level').style.color = TIER[PI.ui.stars.tier(p.lv)];
       byId('hud-name').textContent = PI.speciesName(p.sp.id);
+      const hearts = byId('hud-hearts');
+      hearts.setAttribute('aria-label', PI.t('hud.hearts', { hp: p.hp, max: p.hpMax }));
+      if (hearts.children.length !== p.hpMax) hearts.innerHTML = '<i></i>'.repeat(p.hpMax);
+      [...hearts.children].forEach((h, k) => h.classList.toggle('on', k < p.hp));
+      hearts.classList.toggle('last', p.hp === 1 && p.hpMax > 1); // the last heart throbs
+      const perk = byId('hud-perk');
+      perk.textContent = PI.t('perk.' + p.color + '.n');
+      perk.style.setProperty('--perk', 'rgb(' + PI.palette.rgb[p.color].join(',') + ')');
       const pips = byId('hud-pips'), count = byId('hud-count');
       pips.hidden = !!S.apexAt; count.hidden = !S.apexAt;
       if (S.apexAt) count.textContent = PI.t('hud.ascend', { s: Math.max(0, Math.ceil(S.apexAt - S.time)) });
@@ -39,6 +61,16 @@
         return chip;
       });
       byId('hud-status').replaceChildren(...chips);
+    },
+    // a heart was lost (-1) or won back (1): it pops, and a loss shakes the card
+    heart(change) {
+      const hearts = byId('hud-hearts'), p = PI.state.player;
+      if (PI.gfx.still() || !p) return;
+      const h = hearts.children[change < 0 ? p.hp : p.hp - 1];
+      if (h) h.animate(change < 0
+        ? [{ transform: 'scale(2.4)', filter: 'brightness(3)' }, { transform: 'scale(.6)' }, { transform: 'none' }]
+        : [{ transform: 'scale(.2)' }, { transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 360, easing: 'steps(6)' });
+      if (change < 0) byId('hud').animate([{ translate: '-5px 0' }, { translate: '5px 2px' }, { translate: '-3px -1px' }, { translate: '2px 0' }, { translate: '0 0' }], { duration: 300, easing: 'steps(5)' });
     },
     // n bits of food fly from the creature c on screen into the gauge, one after another
     fly(c, n) {

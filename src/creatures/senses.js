@@ -42,7 +42,7 @@
     if (!p) return false;
     const d = A.dist(self, p);
     if (p.mods.hidden && d > p.mods.reveal) return false;
-    return d < Math.min(cfg.senseMax, self.sense * self.mods.detect * range);
+    return d < Math.min(cfg.senseMax, self.sense * self.mods.detect * range) * PI.perk(p, 'camo', 1); // green is noticed later
   };
   // a hunter only notices the player while the hunter itself is on screen
   A.spots = (self, range = 1) => {

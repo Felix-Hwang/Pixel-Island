@@ -86,16 +86,20 @@
       PI.audio.play('sfx_heartbeat', { volume: .35 + danger * .5, gap: .3 });
     }
   }
-  // the edges of the screen glow red with the danger, and throb with the heartbeat
+  // a bite flashes the edges of the screen red for a moment
+  let hurtAt = -9;
+  L.hurt = () => { hurtAt = S.time; beatAt = S.time; };
+  // the edges of the screen glow red with the danger and throb with the heartbeat; a bite makes them flare
   function drawDanger() {
-    if (danger < .05 || G.still()) return;
-    const W = G.W, H = G.H, throb = Math.max(0, 1 - (S.time - beatAt) * 3.5), edge = Math.round(6 + danger * 16);
+    const level = Math.max(danger, 1.4 * (1 - (S.time - hurtAt) / .6));
+    if (level < .05 || G.still()) return;
+    const W = G.W, H = G.H, throb = Math.max(0, 1 - (S.time - beatAt) * 3.5), edge = Math.round(6 + level * 16), strength = Math.min(1, level);
     for (let py = 0; py < H; py++) {
       const dy = Math.min(py, H - 1 - py);
       for (let px = 0; px < W; px++) {
         const d = Math.min(px, W - 1 - px, dy);
         if (d >= edge) { if (dy >= edge) px = W - edge - 1; continue; }
-        const a = (1 - d / edge) * danger * (.45 + throb * .35);
+        const a = (1 - d / edge) * strength * (.45 + throb * .35);
         if (a > G.dither(px + G.offX, py + G.offY) * .9) G.blend(py * W + px, RED, Math.min(.6, a + .15));
       }
     }
@@ -128,7 +132,7 @@
       if (c.alert > 0) c.alert -= dt;
       if (c.leaving && S.time > c.leaving) c.leaving = 0; // it did not get away in time, so it stays
       if (c.ride) { B.tick(c, dt, 0, 0, 0); continue; } // it is being carried, and the interaction sets its position
-      const top = c.speed * m.speed * (1 + c.rush);
+      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1); // yellow runs faster; hunters stay capped against c.speed
       v.x = 0; v.y = 0;
       if (!(c.stun > 0) && !(c.bounce > 0)) {
         if (c.isPlayer) { if (playing && !c.hatch) { v.x = input.x; v.y = input.y; } }

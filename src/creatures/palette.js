@@ -1,6 +1,6 @@
 'use strict';
 // The seven body colours. Only the base RGB is defined; the renderer derives the five-tone ramp.
-// Colour only changes how a creature looks. It never changes speed, level or behaviour.
+// For creatures on the map colour only changes looks. The player's colour also gives it one power (config.perks).
 // Every creature is painted with five materials made from its body colour:
 //   body   the colour itself            dark   legs, wing bones, frills
 //   light  belly, wing membranes        bone   horns, claws, tusks, beaks, shells (the same ivory for every colour)
