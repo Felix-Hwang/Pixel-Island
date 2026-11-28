@@ -12,7 +12,7 @@
   let ctx = null, image = null, map = null, view = null, camX = 0, camY = 0, onMap = false;
 
   const use = (b, ox, oy, offX, offY) => {
-    G.W = b.w; G.H = b.h; G.col = b.col; G.dep = b.dep; G.kind = b.kind; G.mask = b.mask;
+    G.W = b.w; G.H = b.h; G.col = b.col; G.dep = b.dep; G.kind = b.kind; G.mask = b.mask; G.own = b.own || null;
     G.ox = ox; G.oy = oy; G.offX = offX; G.offY = offY;
   };
   G.init = canvas => { G.canvas = canvas; ctx = canvas.getContext('2d'); };
@@ -28,7 +28,7 @@
     vw = Math.min(vw, G.MW); vh = Math.min(vh, G.MH);
     G.canvas.width = vw; G.canvas.height = vh;
     image = ctx.createImageData(vw, vh);
-    view = { w: vw, h: vh, col: new Uint32Array(image.data.buffer), dep: new Float32Array(vw * vh), kind: new Uint8Array(vw * vh), mask: new Uint8Array(vw * vh) };
+    view = { w: vw, h: vh, col: new Uint32Array(image.data.buffer), dep: new Float32Array(vw * vh), kind: new Uint8Array(vw * vh), mask: new Uint8Array(vw * vh), own: new Uint16Array(vw * vh) };
     G.VW = vw; G.VH = vh;
     G.lookAt(G.lookX || 0, G.lookY || 0);
   };

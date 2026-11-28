@@ -17,7 +17,7 @@ License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 - You have 3 hearts at levels 1 and 2, and one more at levels 3, 6 and 9. A higher-level creature that touches you takes a heart, and the hunters around you are thrown back. Losing the last one ends the round. Growing up refills your hearts. Creatures of your own level only push you. Charging hunters crouch over a flashing red ring before they lunge.
 - Now and then a golden fruit appears; eating it lets you eat creatures one level up for 6 seconds.
 - Thirty seconds after you reach level 10, you win. Food eaten in those thirty seconds is your feast score. Records: highest level, fastest win, biggest feast, and the colours each dinosaur has won in.
-- Any creature can be any dinosaur at any level, so read its level from the three stars above it: green for levels 1 to 3, blue for 4 to 6, yellow for 7 to 9, red for 10.
+- Any creature can be any dinosaur at any level, so read its level from the three stars above it (small dots when it is far away): green for levels 1 to 3, blue for 4 to 6, yellow for 7 to 9, red for 10.
 
 The Enemy pursuit setting has three choices. On is the default. Off stops hunters from chasing you, but touching one still costs a heart. In Peaceful a touch only pushes you.
 
@@ -58,7 +58,7 @@ Page parameters set up a test. An empty value picks at random.
 | `species` | a species id from `data/species.js` | `?species=triceratops` |
 | `color` | red, orange, yellow, green, blue, indigo or violet | `?color=blue` |
 
-To change a sound, edit `tools/audio/sfx.js` or `tools/audio/bgm.js` and run `node tools/audio/build.js` (needs Node.js and ffmpeg). `tools/sprites/pack.py` packs the sprites into `assets/sprites/atlas.png` (needs Python and Pillow).
+To change a sound, edit `tools/audio/sfx.js` or `tools/audio/bgm.js` and run `node tools/audio/build.js` (needs Node.js and ffmpeg). `tools/sprites/pack.py` packs the sprites into `assets/sprites/atlas.png` (needs Python and Pillow). `tools/font/build.py` builds the pixel font for the logo and the level number, `assets/fonts/pixel.woff2`, from the bitmaps in `tools/font/glyphs.py` (needs Python with fontTools and brotli).
 
 `.github/workflows/pages.yml` deploys every push to `main` once the repository's Pages source is set to "GitHub Actions".
 
@@ -76,10 +76,11 @@ src/world/       map baking, 5 maps, 25 terrain effects
 src/ui/          screens, notices, status card
 src/i18n/        language and string lookup
 data/            species, sprite index, text in four languages
-tools/           two data check pages, the audio build, the sprite packer
+tools/           two data check pages, the audio build, the sprite packer, the font build
 assets/audio/    9 music tracks and 52 sound effects (MP3)
 assets/sprites/  the map-object sprite atlas
 assets/dinos/    the RD Flow 64 picture of each dinosaur
+assets/fonts/    the pixel font (Latin letters and digits)
 ```
 
 Balance numbers (creature size, population, hunter share, chase timing and speeds) are in `src/core/config.js`. A new map or terrain effect also has to be listed in `src/world/manifest.js`.

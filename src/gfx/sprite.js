@@ -79,9 +79,22 @@
         return a < 0 ? null : [a, b];
       };
       const toX = mid => (left + (flip ? dw - 1 - mid : mid) + .5 - G.ox) / U;
-      if (o.shadow !== 'contact') for (let sy = 0; sy < h; sy += 2) {
-        const s = span(sy);
-        if (s) G.shadowBlob(toX((s[0] + s[1]) / 2), y, z0 + (h - 1 - sy) / (U * COS), (s[1] - s[0] + 1) / U * .45, 1);
+      // A crown (the swaying part) casts its own outline laid flat, so fronds and gaps show instead of one round
+      // patch. Below it, one blob per run of solid pixels in a row.
+      if (o.shadow !== 'contact') for (let sy = 0; sy < h; sy += sy < split ? 1 : 2) {
+        const base = (ay + sy) * AW + ax, z = z0 + (h - 1 - sy) / (U * COS);
+        if (sy < split) {
+          const zc = z0 + (h - split / 2) / (U * COS), gy = y + (sy - split / 2) * .55 / (U * SIN);
+          for (let sx = 0; sx < dw; sx++) if (atlas[base + col(sx)] >>> 24 >= 128) G.shadowBlob(toX(sx), gy, zc, .1, 1);
+          continue;
+        }
+        for (let sx = 0, a = -1, gap = 0; sx <= dw; sx++) {
+          if (sx < dw && atlas[base + col(sx)] >>> 24 >= 128) { if (a < 0) a = sx; gap = 0; continue; }
+          if (a < 0 || (++gap < 3 && sx < dw)) continue;
+          const b = sx - gap;
+          G.shadowBlob(toX((a + b) / 2), y, z, (b - a + 1) / U * .45, 1);
+          a = -1; gap = 0;
+        }
       }
       let a = dw, b = -1;
       for (let sy = Math.floor(h * .75); sy < h; sy++) { const s = span(sy); if (s) { a = Math.min(a, s[0]); b = Math.max(b, s[1]); } }
@@ -94,15 +107,4 @@
     return { w: dw / U, h: h / (U * COS) };
   };
   G.hasSprite = name => !!(atlas && PI.spriteIndex[name]);
-  // the solid pixels of one variant as [x, y, colour], for drawing straight onto the screen (the level stars)
-  G.spritePixels = (name, v = 0) => {
-    const rects = PI.spriteIndex[name];
-    if (!rects || !atlas) return null;
-    const [ax, ay, w, h] = rects[v % rects.length], out = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const c = atlas[(ay + y) * AW + ax + x];
-      if (c >>> 24 >= 128) out.push([x, y, c]);
-    }
-    return { w, h, px: out };
-  };
 })();

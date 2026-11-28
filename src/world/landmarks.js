@@ -22,7 +22,7 @@
       post(alongX ? x + d : x + side * hx, alongX ? y + side * hy : y + d, .75);
     }
   };
-  M.lamp = (x, y) => { G.sprite(I.map && I.map.id === 'swamp' ? 'swamp-lamp' : 'lamp', x, y, { seed: x * 3 + y, glow: true }); };
+  M.lamp = (x, y) => { G.sprite(I.map && I.map.id === 'swamp' ? 'swamp-lamp' : 'lamp', x, y, { seed: x * 3 + y, glow: true }); I.lights.push({ x, y }); };
   M.casuarina = (x, y, h, seed = 0) => {
     G.sprite('casuarina', x, y, { seed, sway: .7 });
     I.addSolid({ x, y, r: .28 });

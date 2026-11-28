@@ -9,7 +9,7 @@
   const FLAP = [1, .15, -.9, .15];    // wing poses per beat
   const INK = G.pack(26, 24, 38), WHITE = G.pack(255, 255, 255);
   const frac = v => v - Math.floor(v);
-  let k = 1, px = 0, py = 0, faceCos = 1, faceSin = 0, lean = 0, bob = 0, sway = 0, twist = 0, tall = 1, wide = 1, baseZ = 0, mats = null, ramps = null, shadow = true, dim = false;
+  let k = 1, px = 0, py = 0, faceCos = 1, faceSin = 0, lean = 0, bob = 0, sway = 0, twist = 0, tall = 1, wide = 1, baseZ = 0, mats = null, ramps = null, shadow = true, dim = false, glow = 0;
   // k: size. px, py: position. faceCos, faceSin: facing. gait.mix: 0 for a slow walk to 1 for a full run.
   // g: growth, 0 at level 1 to 1 at level 10 (see R.adult and R.grown).
   const R = { s: null, t: 0, g: 1, gait: { phase: 0, run: 0, mix: 0, moving: false, q: 0 }, flap: 0 };
@@ -141,6 +141,7 @@
       const w = world([head[0] + r * .5, head[1] + side * r * .72, head[2] + r * .3]);
       const i = G.index(w[0], w[1], w[2]);
       if (i < 0 || G.kind[i] !== G.KIND.BODY || G.dep[i] - G.bodyDepth(w[1], w[2]) > Math.max(.06, r * k * .6)) continue;
+      if (glow) { G.glints.push(i, glow, G.tag); continue; } // eyes shining in the dark, painted after the night falls
       if (big && !dim) {
         const j = i - ahead;
         if (ahead && G.kind[j] === G.KIND.BODY) G.col[j] = WHITE; else if (!ahead && G.kind[i - G.W] === G.KIND.BODY) G.col[i - G.W] = WHITE;
@@ -150,15 +151,16 @@
   };
   // true when the animal faces more toward the viewer than away: lets a template add face detail only when it shows
   R.front = () => faceSin > -.3;
-  // a share that grows with age: least on a hatchling, 1 on an adult
-  R.adult = (least = .35) => least + (1 - least) * R.g;
+  // A share that grows with age to 1 on an adult. A hatchling starts a third of the way from least, so it
+  // already shows what it will become.
+  R.adult = (least = .35) => { const from = least + (1 - least) * .3; return from + (1 - from) * R.g; };
   // a point on the way from base to tip that a young animal has grown only part of the way to
   R.grown = (base, tip, least = .35) => mix(base, tip, R.adult(least));
 
   const B = PI.builder = {};
   // The body scale that makes species sp look PI.config.grownSize(lv) big (the square root of its grown height
   // times its length), and the collision radius, which depends on the level alone.
-  B.scaleOf = (sp, lv) => PI.config.grownSize(lv) / Math.sqrt(PI.bodies[sp.body].height(1) * (sp.sil.len || 1));
+  B.scaleOf = (sp, lv) => PI.config.grownSize(lv) * PI.config.lookScale(lv) / Math.sqrt(PI.bodies[sp.body].height(1) * (sp.sil.len || 1));
   B.radius = c => PI.config.grownSize(c.lv) * PI.config.grownReach;
   // advance the animation state of one creature. ratio: current speed / its own top speed.
   B.tick = (c, dt, vx, vy, ratio) => {
@@ -198,7 +200,7 @@
     // Draw at whole pixels. A body drawn at fractional positions changes shape from frame to frame as it moves.
     px = Math.round(c.x * G.U) / G.U; py = Math.round(c.y * G.U * G.SIN) / (G.U * G.SIN);
     faceCos = Math.cos(c.face); faceSin = Math.sin(c.face);
-    dim = !!opt.dim;
+    dim = !!opt.dim; glow = opt.glow || 0;
     mats = opt.flash ? pal.flash : dim ? pal.dim : opt.ghost ? pal.ghost[c.color] : pal.mats[c.color];
     ramps = mats.ramps || (mats.ramps = {});
     shadow = opt.shadow !== false && !(c.lift > 1);
@@ -217,9 +219,11 @@
     const rate = !hover && !g.moving ? 0 : g.run ? 6 : g.moving ? 4.2 : 2.6; // wing beats per second
     R.flap = rate ? FLAP[Math.floor(time * rate * FLAP.length + seed) & 3] : .15;
     R.s = s; R.t = time;
+    G.tag = G.newTag(opt.ghost ? 0 : mats.edge);
     G.slab(py);
     tmpl.build(R);
     G.noSlab();
+    G.tag = 0;
     if (shadow && !hover && !c.lift) G.shadowBlob(px, py, 0, B.radius(c) * .7, 2);
   };
   // height of the top of the creature, for placing the stars

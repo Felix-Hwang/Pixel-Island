@@ -28,6 +28,7 @@
     grass: [50, 104, 78], grassDensity: .13,
     riverX, riverWidth, riverAt,
     inRiver: (x, y) => riverAt(x, y) < 0,
+    water: (x, y) => riverAt(x, y) < -.3,
     temperaments: { passive: .33, neutral: .4, aggressive: .27 },
     styles: { passive: { notice: .45, fear: 1.2 }, neutral: { notice: .85 }, aggressive: { notice: 1.05, stamina: 1.3 } },
 

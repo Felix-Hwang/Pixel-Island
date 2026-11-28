@@ -1,5 +1,4 @@
 'use strict';
-// Star sprites come from the atlas (see tools/sprites/pack.py); a bitmap star stands in until it loads.
 (() => {
   const G = PI.gfx;
   const STAR = ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'];
@@ -16,16 +15,24 @@
     alert: ['..XXX..', '..XXX..', '..XXX..', '..XXX..', '.......', '..XXX..', '..XXX..'],
     fury: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '.XXXXX.', '.......'],
   };
+  // the action button's pictures
+  const SKILLS = {
+    dash: ['.........', '...XX....', 'XX..XX...', '.....XX..', 'XXX...XX.', '.....XX..', 'XX..XX...', '...XX....', '.........'],
+    bash: ['....X....', '.X..X..X.', '..X.X.X..', '...XXX...', 'XXXXXXXXX', '...XXX...', '..X.X.X..', '.X..X..X.', '....X....'],
+    roar: ['.......X.', '...X....X', 'X...X...X', 'XX..X.X.X', 'XXX.X.X.X', 'XX..X.X.X', 'X...X...X', '...X....X', '.......X.'],
+    sweep: ['...XXXX..', '.XX....X.', 'X.......X', 'X.......X', 'X.....XXX', '.X.....XX', '.......X.', '.........', '.........'],
+    stomp: ['..XXX....', '..XXX....', '..XXX....', '..XXXX...', '.XXXXXX..', '.........', 'X.X...X.X', '.X.X.X.X.', '.........'],
+  };
   const TIERS = [[72, 176, 88], [66, 136, 232], [246, 200, 44], [230, 64, 56]], EMPTY = [86, 84, 92];
   const INK = G.pack(26, 24, 34);
   // Ground effects apply to everyone in a zone. Drawn over every head they would bury the stars, so only the player's show.
   const FROM_GROUND = ['slow', 'feast', 'slip', 'drift'];
   const tones = rgb => [G.pack(rgb[0], rgb[1], rgb[2]), G.pack(rgb[0] + (255 - rgb[0]) * .55, rgb[1] + (255 - rgb[1]) * .55, rgb[2] + (255 - rgb[2]) * .55), G.pack(rgb[0] * .68, rgb[1] * .66, rgb[2] * .74)];
   // A bitmap as a list of [x, y, tone]: tone 3 is the outline, 1 the lit upper left, 2 the shaded lower right.
-  function sprite(rows) {
+  function sprite(rows, shade = (x, y) => y <= 2 && x <= 3 ? 1 : y >= 5 || x >= 5 ? 2 : 0) {
     const on = (x, y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && rows[y][x] === 'X', out = [];
     for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= rows[0].length; x++) {
-      if (on(x, y)) out.push([x, y, y <= 2 && x <= 3 ? 1 : y >= 5 || x >= 5 ? 2 : 0]);
+      if (on(x, y)) out.push([x, y, shade(x, y)]);
       else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) out.push([x, y, 3]);
     }
     return out;
@@ -43,44 +50,61 @@
   const St = PI.ui.stars = {};
   St.tier = lv => lv >= 10 ? 3 : Math.floor((lv - 1) / 3);
   St.filled = lv => lv >= 10 ? 3 : (lv - 1) % 3 + 1;
-  const art = {};
-  const putArt = (s, left, top) => {
-    const W = G.W, H = G.H;
-    for (const [x, y, c] of s.px) {
-      const px = left + x, py = top + y;
-      if (px >= 0 && py >= 0 && px < W && py < H) G.col[py * W + px] = c;
-    }
-  };
-  St.draw = c => {
-    const cx = Math.round(G.sx(c.x)), head = Math.round(G.sy(c.y, PI.builder.headHeight(c)));
-    const n = St.filled(c.lv), tier = St.tier(c.lv);
-    const lit = art[tier] || (art[tier] = G.spritePixels('star' + tier));
-    let top = head - 11;
-    const gap = lit ? lit.w - 1 : 8, width = n * gap + (3 - n) * 4, left = cx - (width >> 1);
-    if (lit) top = head - lit.h - 2;
+  // Near the player a creature shows its stars in full; farther away, or where full stars would cover another
+  // creature's, a row of small pips. Nearest first, so the ones that matter keep their place.
+  const SMALL = sprite(['..X..', '..X..', 'XXXXX', '.XXX.', '.X.X.'], (x, y) => y <= 1 || (y === 2 && x <= 1) ? 1 : y >= 3 && x >= 2 ? 2 : 0);
+  const PIP = sprite(['XX', 'XX'], (x, y) => x + y === 0 ? 1 : x + y === 2 ? 2 : 0);
+  const NEAR = 10, taken = [];
+  const free = (l, t, r, b) => taken.every(q => r < q[0] || l > q[2] || b < q[1] || t > q[3]);
+  function full(c, cx, head) {
+    const n = St.filled(c.lv), three = tierTones[St.tier(c.lv)];
+    const width = n * 6 + (3 - n) * 4 + 1, left = cx - (width >> 1), top = head - 9;
     for (let i = 0; i < 3; i++) {
-      if (i < n) {
-        if (lit) putArt(lit, left + i * gap, top); else paint(star, left + i * gap, top, tierTones[tier]);
-        continue;
-      }
-      const dx = left + n * gap + (i - n) * 4 + 1, dy = top + (lit ? lit.h >> 1 : 3) - 1;
-      paint(dot, dx, dy, emptyTones);
+      if (i < n) paint(SMALL, left + i * 6, top, three);
+      else paint(dot, left + n * 6 + (i - n) * 4 + 1, top + 2, emptyTones);
     }
-    const status = PI.statusOf(c).filter(key => c.isPlayer || !FROM_GROUND.includes(key)).slice(0, 2), beat = Math.floor(PI.state.time * 5) % 2;
-    status.forEach((key, i) => {
-      const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));
-      paint(icons[key], cx - status.length * 5 + i * 10 + 1, top - 10 - (c.isPlayer ? beat : 0), three);
-    });
-    if (c.isPlayer && PI.state.phase === 'play') paint(you, cx - 2, top - (status.length ? 16 : 6) - beat, youTones);
-    if (c.stun > 0) {
-      const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
-      for (let k = 0; k < 3; k++) {
-        const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(head + 1 + Math.sin(a + k * 2.1) * 3);
-        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (px + dx >= 0 && py + dy >= 0 && px + dx < G.W && py + dy < G.H) G.col[(py + dy) * G.W + px + dx] = spark;
+    return top;
+  }
+  function pips(c, cx, head) {
+    const n = St.filled(c.lv), width = n * 3 + 1, left = cx - (width >> 1), top = head - 6;
+    if (!free(left, top, left + width, top + 3)) return;
+    taken.push([left, top, left + width, top + 3]);
+    for (let i = 0; i < n; i++) paint(PIP, left + i * 3 + 1, top + 1, tierTones[St.tier(c.lv)]);
+  }
+  St.drawAll = (list, p) => {
+    taken.length = 0;
+    const far = c => p ? Math.hypot(c.x - p.x, c.y - p.y) : 0;
+    list.sort((a, b) => (b === p) - (a === p) || far(a) - far(b));
+    for (const c of list) {
+      const cx = Math.round(G.sx(c.x)), head = Math.round(G.sy(c.y, PI.builder.headHeight(c)));
+      const status = PI.statusOf(c).filter(key => c.isPlayer || !FROM_GROUND.includes(key)).slice(0, 2);
+      const width = 19 + 2, rows = status.length ? 20 : 10;
+      if (c !== p && (far(c) > NEAR || !free(cx - (width >> 1), head - rows, cx + (width >> 1), head - 1))) { pips(c, cx, head); continue; }
+      taken.push([cx - (width >> 1), head - rows, cx + (width >> 1), head - 1]);
+      const top = full(c, cx, head), beat = Math.floor(PI.state.time * 5) % 2;
+      status.forEach((key, i) => {
+        const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));
+        paint(icons[key], cx - status.length * 5 + i * 10 + 1, top - 10 - (c.isPlayer ? beat : 0), three);
+      });
+      if (c.isPlayer && PI.state.phase === 'play') paint(you, cx - 2, top - (status.length ? 16 : 6) - beat, youTones);
+      if (c.stun > 0) {
+        const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
+        for (let k = 0; k < 3; k++) {
+          const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(head + 1 + Math.sin(a + k * 2.1) * 3);
+          for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (px + dx >= 0 && py + dy >= 0 && px + dx < G.W && py + dy < G.H) G.col[(py + dy) * G.W + px + dx] = spark;
+        }
       }
     }
   };
   St.image = (kind, key) => {
+    if (kind === 'skill') {
+      const rows = SKILLS[key], canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 9;
+      const img = new ImageData(9, 9), data = new Uint32Array(img.data.buffer);
+      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') data[y * 9 + x] = INK; }));
+      canvas.getContext('2d').putImageData(img, 0, 0);
+      return canvas.toDataURL();
+    }
     const pixels = kind === 'star' ? star : icons[key], three = kind === 'star' ? (key === 'empty' ? emptyTones : tierTones[key]) : tones(PI.statusColors[key]);
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = canvas.height = 9;

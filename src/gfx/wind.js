@@ -34,7 +34,9 @@
       rows[py] = tufts.length;
       for (let px = 0; px < W; px++) {
         const i = py * W + px;
-        if (G.kind[i] !== KIND.GRASS || G.rand2(px * 3 + 11, py * 5 + 7) > density) continue;
+        // tufts gather in clumps with bare patches between, rather than an even speckle
+        const clump = .3 + 1.4 * G.noise(px * .045 + 7, py * .07);
+        if (G.kind[i] !== KIND.GRASS || G.rand2(px * 3 + 11, py * 5 + 7) > density * clump) continue;
         tufts.push({
           px, py, i, tones, dark, h: 1 + (G.rand2(px + 91, py * 2) * 3 | 0), base: Math.round(G.noise(px * .09, py * .18) * 2.2),
           phase: px * .11 + py * .19 + G.rand2(px, py) * .9,

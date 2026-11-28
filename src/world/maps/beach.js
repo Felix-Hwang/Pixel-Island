@@ -23,10 +23,11 @@
 
   const map = PI.registerMap({
     id: 'beach',
-    scene: { shadowX: .6, shadowY: -.1, shadowTint: [.82, .7, .78], deepTint: [.66, .52, .64], sprites: [1, .8, .8] },
+    scene: { shadowX: .6, shadowY: -.1, shadowTint: [.8, .76, .9], deepTint: [.64, .58, .8], sprites: [1, .8, .8] },
     start: { x: 0, y: -2 },
     grass: [150, 138, 80], grassDensity: .2,
     shoreAt, crowns: [],
+    water: (x, y) => y > shoreAt(x) + .5,
     steady: .3, // AI creatures push back against this share of the waves
     temperaments: { passive: .29, neutral: .39, aggressive: .32 },
     styles: { passive: { pace: .75, fear: 1.4 }, aggressive: { roam: 1.5 } },

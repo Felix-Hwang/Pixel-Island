@@ -6,18 +6,18 @@
   // ImageData of the species standing, facing down-right. lv: age; a younger body is drawn smaller.
   function shot(sp, color, size, lv) {
     const G = PI.gfx, W = Math.min(size.w, G.W), H = Math.min(size.h, G.H);
-    for (let y = 0; y < H; y++) {
-      const a = y * G.W;
-      G.col.fill(PAPER, a, a + W); G.dep.fill(-1e9, a, a + W); G.kind.fill(0, a, a + W); // pale, so the outline pass draws its dark rim
+    for (let y = 0; y <= Math.min(H, G.H - 1); y++) { // one row and column more, so the outline sees no leftovers
+      const a = y * G.W, b = a + Math.min(W + 1, G.W);
+      G.col.fill(PAPER, a, b); G.dep.fill(-1e9, a, b); G.kind.fill(0, a, b);
     }
     const c = PI.makeCreature(sp, lv, (W * .5 - G.ox) / G.U, (H * .78 - G.oy) / (G.U * G.SIN));
     c.face = Math.PI / 4; c.k = size.k * PI.builder.scaleOf(sp, lv) / PI.builder.scaleOf(sp, 10); c.color = color;
     PI.builder.draw(c, 0, { shadow: false });
-    G.outline(G.KIND.BODY);
+    G.outlineBodies();
     const img = new ImageData(W, H), data = new Uint32Array(img.data.buffer);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * G.W + x;
-      if (G.kind[i] === G.KIND.BODY) data[y * W + x] = G.col[i];
+      if (G.kind[i] === G.KIND.BODY || G.col[i] !== PAPER) data[y * W + x] = G.col[i];
     }
     return img;
   }

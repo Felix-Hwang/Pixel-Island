@@ -37,6 +37,8 @@ PI.config = {
   // grownReach: collision radius as a share of that size.
   grownSize: lv => 1.45 * Math.pow(2.5, (lv - 1) / 9),
   grownReach: .33,
+  // drawn size on top of grownSize, so the smallest animals still show their kind; collisions do not change
+  lookScale: lv => 1 + .18 * Math.max(0, 7 - lv) / 6,
   growTime: .9,           // seconds the body takes to swell to its new size on a level-up
   chaseFactor: .9,
   chaseCap: .9,           // hunters never exceed this share of the player's speed

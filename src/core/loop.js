@@ -7,6 +7,10 @@
   const RING = G.pack(255, 255, 255), DANGER = G.pack(226, 60, 52), GOLD = [255, 220, 90], SHELL = [250, 240, 214];
   const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255);
   const PREY = G.pack(120, 226, 96), HUNTER = G.pack(236, 64, 52), GOLDEN = G.ramp([255, 206, 48]);
+  const EYES = G.pack(246, 236, 130), HUNTER_EYES = G.pack(255, 96, 64);
+  // cracks spreading over the egg before it hatches: [from (share of the hatch time), rows, dx, dy from the egg's middle]
+  const CRACK = G.pack(84, 62, 46), CRACK_LIGHT = G.pack(255, 236, 150);
+  const CRACKS = [[.3, ['.X..', 'XoX.', '...X'], -3, -5], [.55, ['X...', '.XoX', '...X'], 0, -1], [.8, ['X.X..', '.XoX.', '....X', '...X.'], -4, 1]];
   // a map file may set its own (dust: [r, g, b])
   const DUST = { beach: [226, 200, 152], market: [190, 184, 172], islands: [244, 236, 208], swamp: [104, 92, 70], mountain: [176, 162, 132] };
 
@@ -84,6 +88,7 @@
   let hurtAt = -9;
   L.hurt = () => { hurtAt = S.time; beatAt = S.time; };
   function drawDanger() {
+    if (hurtAt > S.time || beatAt > S.time) { hurtAt = beatAt = -9; danger = 0; } // a new round restarted the clock
     const level = Math.max(danger, 1.4 * (1 - (S.time - hurtAt) / .6));
     if (level < .05 || G.still()) return;
     const W = G.W, H = G.H, throb = Math.max(0, 1 - (S.time - beatAt) * 3.5), edge = Math.round(6 + level * 16), strength = Math.min(1, level);
@@ -181,7 +186,10 @@
   }
   function drawHatching(c, t) {
     const u = c.hatch.t / cfg.hatch, rock = Math.floor(u * u * 9) % 2 ? 1 : -1, hop = u > .7 && Math.floor(t * 14) % 2;
-    G.sprite('nest-egg', c.x + rock * (u > .25 ? 1 : 0) / G.U, c.y, { z: hop ? 1 / G.U : 0 });
+    const ex = c.x + rock * (u > .25 ? 1 : 0) / G.U;
+    G.sprite('nest-egg', ex, c.y, { z: hop ? 1 / G.U : 0 });
+    const cx = Math.round(G.sx(ex)), cy = Math.round(G.sy(c.y, 0)) - 15 - (hop ? 1 : 0), glow = Math.floor(t * 10) % 2 ? CRACK_LIGHT : CRACK;
+    for (const [from, rows, dx, dy] of CRACKS) if (u > from) G.stamp(rows, cx + dx, cy + dy, { X: CRACK, o: glow }, false);
     if (u > .45) Fx.glow(c.x, c.y, .8, 6 + u * 10, (u - .45) * 1.2);
     if (u > .6 && Math.random() < .4) Fx.sparks(c.x, c.y, .9, [255, 244, 190], 1, .6);
   }
@@ -220,8 +228,12 @@
     for (const c of S.creatures) {
       if (!c.seen || c.dim || c.ride || c.lift) continue;
       if (S.time < (c.ai.windUntil || 0)) { G.groundRing(c.x, c.y, c.r + .5 + (Math.floor(t * 12) % 2) * .35, HUNTER, 0, 0); continue; }
-      if (PI.canEat(p, c)) G.groundRing(c.x, c.y, c.r + .2, PREY, 1, 0);
-      else if (c.lv > p.lv) G.groundRing(c.x, c.y, c.r + .2, HUNTER, S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) < .3 ? 0 : 2, Math.floor(t * 6));
+      const color = PI.canEat(p, c) ? PREY : c.lv > p.lv ? HUNTER : 0;
+      if (!color) continue;
+      const chased = color === HUNTER && S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) < .3;
+      const dash = color === PREY ? 1 : chased ? 0 : 2, phase = color === PREY ? 0 : Math.floor(t * 6);
+      G.groundRing(c.x, c.y, c.r + .2, color, dash, phase);
+      if (Math.hypot(c.x - p.x, c.y - p.y) < 10) G.groundRing(c.x, c.y, c.r + .1, color, dash, phase); // two pixels thick near the player
     }
   }
   function drawGolden(g, t) {
@@ -293,6 +305,7 @@
     const t = S.time, shake = Fx.offset(), p = S.player, ending = S.phase === 'finale' && p;
     G.lookAt(cam.x + shake.x / G.U, cam.y + shake.y / (G.U * G.SIN));
     G.restore();
+    PI.island.drawGlints(t);
     Wd.drawGround();
     if (ending) {
       const u = Math.min(1, (t - S.finaleAt) / cfg.finale);
@@ -312,8 +325,9 @@
       if (c.hatch) { drawHatching(c, t); continue; }
       if (c.morph) { drawMorphing(c, t); continue; }
       if (c.grow && c.isPlayer) { drawGrowing(c, t); continue; }
-      if (c.isPlayer && S.phase === 'play' && c.invuln > 0 && Math.floor(t * 6) % 2) continue;
-      B.draw(c, t, { dim: c.dim, flash: c === ending && Math.floor(t * 4) % 2 === 0 });
+      if (c.isPlayer && S.phase === 'play' && c.invuln > 0 && Math.floor(t * 6) % 2) { B.draw(c, t, { ghost: true }); continue; } // safe: blinks pale, never vanishes
+      const blink = (t * .4 + (c.seed || 0) * .37) % 1 < .06;
+      B.draw(c, t, { dim: c.dim, glow: c.dim && !blink ? (p && c.lv > p.lv ? HUNTER_EYES : EYES) : 0, flash: c === ending && Math.floor(t * 4) % 2 === 0 });
     }
     if (S.golden) drawGolden(S.golden, t);
     for (const m of S.morsels) {
@@ -326,13 +340,16 @@
     Wd.draw();
     G.drawWind(t);
     G.applyShadows();
-    G.outline(G.KIND.BODY);
+    G.outlineBodies();
     Fx.drawGlow();
     Wd.drawOver();
+    const gl = G.glints;
+    for (let k = 0; k < gl.length; k += 3) if (G.kind[gl[k]] === G.KIND.BODY && G.own[gl[k]] === gl[k + 2]) G.col[gl[k]] = gl[k + 1];
+    gl.length = 0;
     if (p && !p.hatch && !p.ride && !p.lift && S.phase === 'play') drawXray(p, t);
     const killer = S.phase === 'over' && S.killer && S.killer.body;
     if (p && !p.ride && !p.lift && !p.hatch) {
-      G.groundRing(p.x, p.y, p.r + .35, RING, 2, Math.floor(t * 8));
+      for (const r of [.35, .25]) G.groundRing(p.x, p.y, p.r + r, RING, 2, Math.floor(t * 8));
       if (S.phase === 'play' && p.invuln > 0 && !p.morph) {
         G.groundRing(p.x, p.y, p.r + .35 + Math.min(1, p.invuln / cfg.invincible) * 1.3, G.pack(GOLD[0], GOLD[1], GOLD[2]), 0, 0);
       }
@@ -344,7 +361,7 @@
     }
     if (killer) G.groundRing(killer.x, killer.y, killer.r + .45, DANGER, 2, Math.floor(t * 8));
     if (p && S.phase === 'play') relations(p, t);
-    for (const c of S.all()) if (c.seen && !c.dim && !c.morph && !c.lift && !c.hatch) PI.ui.stars.draw(c);
+    PI.ui.stars.drawAll(S.all().filter(c => c.seen && !c.dim && !c.morph && !c.lift && !c.hatch), p);
     Fx.draw();
     if (S.golden && p && S.phase === 'play') pointAt(S.golden, t);
     drawDanger();

@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const G = PI.gfx, { KIND } = G;
-  const I = PI.island = { map: null, cover: [], solids: [] };
+  const I = PI.island = { map: null, cover: [], solids: [], lights: [] };
   const WORLD = { hx: 48, hy: 64 }; // half-size of a map in world units: 960 x 752 pixels on screen
   const bounds = () => (I.map && I.map.world) || WORLD;
 
@@ -82,20 +82,28 @@
     const world = map.world || WORLD;
     I.map = map;
     I.cover.length = 0;
+    I.lights.length = 0;
     I.clearSolids();
     G.setScene(map.scene || {});
     G.setMap(world.hx * 2 * G.U, Math.round(world.hy * 2 * G.U * G.SIN));
     G.toMap();
     G.clear();
     G.clearWind();
-    const cell = { kind: KIND.GROUND }, W = G.W, H = G.H;
-    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const g = G.toGround(px + .5, py + .5);
-      cell.kind = KIND.GROUND;
-      const i = py * W + px;
-      G.col[i] = map.ground(g.x, g.y, px, py, cell); // px, py: the pixel on the map, for noise and dither
-      G.kind[i] = cell.kind; G.dep[i] = G.depthOf(g.y, 0);
+    const cell = { kind: KIND.GROUND }, W = G.W, H = G.H, spots = [];
+    glintRows = new Int32Array(H + 1);
+    for (let py = 0; py < H; py++) {
+      glintRows[py] = spots.length;
+      for (let px = 0; px < W; px++) {
+        const g = G.toGround(px + .5, py + .5);
+        cell.kind = KIND.GROUND;
+        const i = py * W + px;
+        G.col[i] = map.ground(g.x, g.y, px, py, cell); // px, py: the pixel on the map, for noise and dither
+        G.kind[i] = cell.kind; G.dep[i] = G.depthOf(g.y, 0);
+        if (map.water && G.rand2(px * 7 + 1, py * 11 + 3) < .035 && map.water(g.x, g.y)) spots.push(px);
+      }
     }
+    glintRows[H] = spots.length;
+    glints = Int16Array.from(spots);
     if (map.grass) G.growGrass(G.ramp(map.grass), map.grassDensity);
     if (map.props) map.props();
     PI.world.bake();
@@ -103,5 +111,26 @@
     G.bakeShadows();
     G.outline(KIND.PROP);
     G.toView();
+  };
+  // Sun or moon glints twinkling on open water (maps that define water(x, y)), at 10 fps.
+  let glints = new Int16Array(0), glintRows = new Int32Array(1);
+  const GLINT = [255, 252, 236];
+  I.drawGlints = time => {
+    if (!glints.length) return;
+    const t = Math.floor(time * 10) / 10, W = G.W, H = G.H, offX = G.offX, offY = G.offY;
+    for (let vy = 1; vy < H - 1; vy++) {
+      const my = vy + offY;
+      if (my < 0 || my >= glintRows.length - 1) continue;
+      for (let n = glintRows[my]; n < glintRows[my + 1]; n++) {
+        const vx = glints[n] - offX;
+        if (vx < 1 || vx >= W - 1) continue;
+        const u = (t * .45 + G.rand2(glints[n], my)) % 1;
+        if (u > .07) continue;
+        const i = vy * W + vx;
+        if (G.kind[i] !== KIND.GROUND) continue;
+        G.blend(i, GLINT, .75);
+        if (u > .025 && u < .05) for (const j of [i - 1, i + 1, i - W, i + W]) if (G.kind[j] === KIND.GROUND) G.blend(j, GLINT, .4);
+      }
+    }
   };
 })();

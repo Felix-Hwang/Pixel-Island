@@ -24,7 +24,7 @@
     if (px < 0 || py < 0 || px >= G.W || py >= G.H) return;
     const i = py * G.W + px;
     if (d <= G.dep[i]) return;
-    G.dep[i] = d; G.col[i] = c; G.kind[i] = kind;
+    G.dep[i] = d; G.col[i] = c; G.kind[i] = kind; if (G.own) G.own[i] = G.tag;
   };
 
   // squash < 1 flattens the ball vertically (domes, shells, clouds)
@@ -37,7 +37,7 @@
     const y0 = Math.max(0, Math.floor(cy - ry)), y1 = Math.min(H - 1, Math.ceil(cy + ry));
     if (x0 > x1 || y0 > y1) return;
     const col = G.col, dep = G.dep, kinds = G.kind, offX = G.offX, offY = G.offY;
-    const min = style === STYLE.FLAT || style === STYLE.GLOSS ? 1 : 0, under = G.under;
+    const min = style === STYLE.FLAT || style === STYLE.GLOSS ? 1 : 0, under = G.under, own = G.own, tag = G.tag;
     for (let py = y0; py <= y1; py++) {
       const ny = (py + .5 - cy) / ry;
       for (let px = x0; px <= x1; px++) {
@@ -61,6 +61,7 @@
         const c = tone === 9 ? GLINT : under && ny > .3 ? under[tone < 2 ? 2 : tone > 3 ? 4 : tone + 1] : ramp[tone < min ? min : tone > 4 ? 4 : tone];
         if (rec) { rec.push(px + offX, py + offY, d, c); continue; } // recordings are kept in map pixels
         dep[i] = d; col[i] = c; kinds[i] = kind;
+        if (own) own[i] = tag;
       }
     }
   };

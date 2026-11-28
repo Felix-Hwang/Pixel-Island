@@ -19,7 +19,7 @@
     x: ['.....', '.....', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X'],
   };
   let parts = [], rings = [], texts = [], glows = [], beams = [], puffs = [];
-  let shakeFor = 0, shakeLen = 1, shakeBy = 0, flashFor = 0, flashLen = 1, flashBy = 0;
+  let shakeFor = 0, shakeLen = 1, shakeBy = 0, shakeAt = 0, flashFor = 0, flashLen = 1, flashBy = 0;
   const calm = () => G.still();
   const rich = () => !calm();
   const pack = rgb => G.pack(rgb[0], rgb[1], rgb[2]);
@@ -75,7 +75,11 @@
   };
   // a ring on the ground that grows from r0 to r1 units
   Fx.ring = (x, y, r0, r1, rgb = WHITE, seconds = .4) => rings.push({ x, y, r0, r1, t: 0, life: seconds, color: pack(rgb) });
-  Fx.text = (x, y, z, text, rgb = [255, 214, 64]) => texts.push({ x, y, z, text: String(text), t: 0, color: pack(rgb) });
+  // a number spawned where another is still rising stacks above it instead of printing over it
+  Fx.text = (x, y, z, text, rgb = [255, 214, 64]) => {
+    const under = texts.filter(o => o.t < .6 && Math.abs(o.x - x) < 1.6 && Math.abs(o.y - y) < 1).length;
+    texts.push({ x, y, z: z + under * 1.3, text: String(text), t: 0, color: pack(rgb) });
+  };
   // radius in game pixels, strength 0..1
   Fx.glow = (x, y, z, radius, strength) => glows.push({ x, y, z, radius, strength });
   // half-width in game pixels
@@ -83,13 +87,14 @@
   Fx.flash = (amount, seconds = .25) => { if (rich()) { flashBy = amount; flashFor = flashLen = seconds; } };
   Fx.shake = (amount, seconds = .25) => {
     if (calm()) return;
-    if (amount >= shakeBy * (shakeFor / shakeLen || 0)) { shakeBy = amount; shakeFor = shakeLen = seconds; }
+    if (amount >= shakeBy * (shakeFor / shakeLen || 0)) { shakeBy = amount; shakeFor = shakeLen = seconds; shakeAt = Math.random() * Math.PI * 2; }
   };
-  // the camera offset of this frame, in game pixels
+  // The camera offset of this frame, in game pixels: a kick that swings back and forth along one line and dies
+  // away, with a little sideways jitter, rather than white noise.
   Fx.offset = () => {
     if (shakeFor <= 0) return { x: 0, y: 0 };
-    const k = shakeBy * shakeFor / shakeLen;
-    return { x: Math.round((Math.random() * 2 - 1) * k), y: Math.round((Math.random() * 2 - 1) * k) };
+    const u = shakeFor / shakeLen, k = shakeBy * u, swing = Math.cos((shakeLen - shakeFor) * Math.PI * 2 * 14) * k, side = (Math.random() * 2 - 1) * k * .3;
+    return { x: Math.round(Math.cos(shakeAt) * swing - Math.sin(shakeAt) * side), y: Math.round(Math.sin(shakeAt) * swing * .75 + Math.cos(shakeAt) * side) };
   };
   Fx.update = dt => {
     if (shakeFor > 0) shakeFor -= dt;
@@ -108,8 +113,11 @@
     texts = texts.filter(t => t.t < 1);
   };
   const put = (px, py, c) => { if (px >= 0 && py >= 0 && px < G.W && py < G.H) G.col[py * G.W + px] = c; };
+  // light in four flat steps, so a glow reads as bands of light rather than a stipple over the body
   const light = (px, py, amount) => {
-    if (amount > G.dither(px + G.offX, py + G.offY)) G.blend(py * G.W + px, WHITE, Math.min(.85, amount));
+    const step = Math.min(3, Math.floor(amount * 4));
+    if (step > 0) G.blend(py * G.W + px, WHITE, step * .26);
+    else if (amount > .12 && G.dither(px + G.offX, py + G.offY) < .5) G.blend(py * G.W + px, WHITE, .14);
   };
   // light is drawn before the white bodies, so they stay crisp on top of it
   Fx.drawGlow = () => {
@@ -168,6 +176,7 @@
     }
     for (const p of parts) {
       const px = Math.round(G.sx(p.x)), py = Math.round(G.sy(p.y, p.z));
+      if (p.life < .15 && G.dither(px + G.offX, py + G.offY) > p.life / .15) continue; // dissolves instead of popping out
       if (p.size === 0) {
         put(px, py, p.color);
         if (Math.floor(p.life * 14) % 2) { put(px - 1, py, p.color); put(px + 1, py, p.color); put(px, py - 1, p.color); put(px, py + 1, p.color); }

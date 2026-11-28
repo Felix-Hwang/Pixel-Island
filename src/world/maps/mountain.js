@@ -5,6 +5,7 @@
   const ROPE = [[2, -11], [7, -20], [-3, -29], [4, -38], [-2, -47], [3, -55]]; // the summit trail
   const pack = c => G.pack(c[0], c[1], c[2]);
   const FOREST = [[38, 86, 56], [56, 110, 62], [82, 136, 70], [116, 158, 82]].map(pack);
+  const ALPINE = [[62, 96, 66], [88, 118, 74], [120, 142, 88], [152, 160, 106]].map(pack); // paler, drier turf below the rock
   const SCREE = [[110, 116, 104], [130, 134, 120], [150, 152, 138]].map(pack);
   const GRANITE = [[126, 126, 138], [144, 144, 154], [162, 162, 170], [182, 182, 188]].map(pack);
   const CRACK = pack([92, 90, 108]), LICHEN = pack([170, 172, 120]), ROW = 1 / (G.U * G.SIN);
@@ -20,7 +21,7 @@
     id: 'mountain',
     scene: { shadowX: .6, shadowY: -.07 },
     start: { x: 0, y: 18 },
-    grass: [84, 138, 70], grassDensity: .17,
+    grass: [84, 138, 70], grassDensity: .1,
     treeline, high,
     temperaments: { passive: .22, neutral: .52, aggressive: .26 },
     styles: { passive: { pace: .8 }, neutral: { roam: 1.2 }, aggressive: { roam: 1.6, pace: 1.15 } },
@@ -30,7 +31,8 @@
       if (d > .7) {
         cell.kind = K.GRASS;
         if (d < .7 + ROW) return FOREST[0];
-        return G.flat(FOREST, .25 + G.noise(x * .3, y * .35) * .75);
+        const alpine = G.clamp(1 - (d - 1) / 16, 0, 1) * .9 + (G.noise(x * .2 + 4, y * .3) - .5) * .5;
+        return G.flat(alpine > G.dither(wx, wy) ? ALPINE : FOREST, .25 + G.noise(x * .3, y * .35) * .75);
       }
       if (d > -1.8) {
         if (G.rand2(wx * 7, wy * 3) > .9) return SCREE[0];
@@ -68,6 +70,7 @@
       I.scatter(10, 1290, 11, forest, (x, y, n) => F.log(x, y, 2.2 + (n % 3) * .5, n * 1.3));
       I.scatter(10, 1320, 11, forest, (x, y) => F.stump(x, y));
       I.scatter(14, 1350, 9, (x, y) => high(x, y) && offWalls(x, y), (x, y) => F.cairn(x, y));
+      I.scatter(12, 1520, 9, (x, y) => { const d = y - treeline(x); return d > 3 && d < 18 && !byGate(x, y); }, (x, y, n) => F.rock(x, y, .5, null, n + 3));
       I.scatter(22, 1380, 6, (x, y) => high(x, y) && offWalls(x, y) && y > -40, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [240, 220, 120]][n % 2], 3, n * 13));
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
       I.scatter(44, 1410, 4, forest, (x, y, n) => G.sprite('alpine-grass', x, y, { seed: n, sway: 1, shadow: 'contact' }));

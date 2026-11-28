@@ -36,6 +36,7 @@
     scene: { shadowX: .65, shadowY: -.06, shadowTint: [.72, .74, .88] },
     start: { x: 0, y: -6 },
     centre: ISLES[0], bars: BARS, sandAt, barAt, terrain,
+    water: (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.08,
     // The current would carry everything round the island, so AI creatures swim against most of it and keep
     // to a small area at a slow pace.
     steady: .85,
