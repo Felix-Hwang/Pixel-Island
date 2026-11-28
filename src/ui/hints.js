@@ -1,10 +1,15 @@
 'use strict';
 PI.ui.hints = {
   firstRound() {
-    if (PI.store.get('hinted')) return;
-    PI.store.set('hinted', 1);
-    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    PI.ui.toast.show(PI.t(touch ? 'hint.move.touch' : 'hint.move.keys'), PI.config.hintMs);
-    PI.ui.toast.show(PI.t('hint.goal'), PI.config.hintMs);
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, p = PI.state.player;
+    if (!PI.store.get('hinted')) {
+      PI.store.set('hinted', 1);
+      PI.ui.toast.show(PI.t(touch ? 'hint.move.touch' : 'hint.move.keys'), PI.config.hintMs);
+      PI.ui.toast.show(PI.t('hint.goal'), PI.config.hintMs);
+    }
+    if (!PI.store.get('hinted.skill') && p) {
+      PI.store.set('hinted.skill', 1);
+      PI.ui.toast.show(PI.t(touch ? 'hint.skill.touch' : 'hint.skill.keys', { name: PI.t('skill.' + p.sp.skill + '.n') }), PI.config.hintMs);
+    }
   },
 };

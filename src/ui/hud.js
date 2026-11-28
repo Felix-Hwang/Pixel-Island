@@ -18,14 +18,19 @@
   document.documentElement.style.setProperty('--heart-empty', heartImage('#d8d2c4', '#d8d2c4'));
   const iconUrl = {};
   let flying = 0; // bits of food on their way to the gauge; their pips fill when they land
+  let shownCool = -1;
   PI.ui.hud = {
     update() {
       const hud = byId('hud'), S = PI.state, p = S.player;
       byId('map-name').textContent = S.map && PI.lang() ? PI.t('map.' + S.map.id) : '';
       byId('exit').hidden = S.phase !== 'play';
       if (PI.lang()) byId('exit').setAttribute('aria-label', PI.t('hud.exit'));
-      if (!p || S.phase !== 'play') { hud.hidden = true; return; }
+      const skill = byId('skill');
+      if (!p || S.phase !== 'play') { hud.hidden = true; skill.hidden = true; return; }
       hud.hidden = false;
+      skill.hidden = !PI.config.skills[p.sp.skill];
+      skill.querySelector('.name').textContent = PI.t('skill.' + p.sp.skill + '.n');
+      skill.setAttribute('aria-label', PI.t('skill.' + p.sp.skill + '.n') + ': ' + PI.t('skill.' + p.sp.skill + '.d'));
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
       byId('hud-level').style.color = TIER[PI.ui.stars.tier(p.lv)];
       byId('hud-name').textContent = PI.speciesName(p.sp.id);
@@ -39,7 +44,7 @@
       perk.style.setProperty('--perk', 'rgb(' + PI.palette.rgb[p.color].join(',') + ')');
       const pips = byId('hud-pips'), count = byId('hud-count');
       pips.hidden = !!S.apexAt; count.hidden = !S.apexAt;
-      if (S.apexAt) count.textContent = PI.t('hud.ascend', { s: Math.max(0, Math.ceil(S.apexAt - S.time)) });
+      if (S.apexAt) count.textContent = PI.t('hud.ascend', { s: Math.max(0, Math.ceil(S.apexAt - S.time)) }) + ' · ' + PI.t('hud.feast', { n: S.feast });
       else {
         pips.setAttribute('aria-label', PI.t('hud.food', { have: Math.min(S.gauge, S.need), need: S.need }));
         if (pips.children.length !== S.need) pips.innerHTML = '<i></i>'.repeat(S.need);
@@ -59,6 +64,20 @@
         return chip;
       });
       byId('hud-status').replaceChildren(...chips);
+    },
+    // called every frame: the skill button empties while the skill cools down
+    tick() {
+      const p = PI.state.player, skill = byId('skill');
+      if (!p || skill.hidden) return;
+      const k = PI.config.skills[p.sp.skill], left = k && p.cool > 0 ? Math.ceil(p.cool / k.cool * 20) / 20 : 0;
+      if (left === shownCool) return;
+      shownCool = left;
+      skill.style.setProperty('--cool', left);
+      skill.classList.toggle('ready', !left);
+    },
+    skill() {
+      const skill = byId('skill');
+      if (!PI.gfx.still()) skill.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(.9)' }, { transform: 'none' }], { duration: 260, easing: 'steps(4)' });
     },
     heart(change) {
       const hearts = byId('hud-hearts'), p = PI.state.player;
@@ -105,6 +124,9 @@
     setTimeout(() => el.remove(), 1700);
   };
   byId('exit').addEventListener('click', () => PI.ui.screens.exit());
+  // pointerdown, not click, so a second finger works while the first one steers; detail 0 is a keyboard press
+  byId('skill').addEventListener('pointerdown', e => { e.preventDefault(); PI.game.skill(); });
+  byId('skill').addEventListener('click', e => { if (e.detail === 0) PI.game.skill(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') PI.ui.screens.exit(); });
   document.addEventListener('pi:lang', () => PI.ui.hud.update());
   document.addEventListener('pi:map', () => PI.ui.hud.update());

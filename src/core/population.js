@@ -68,12 +68,12 @@
   Gm.populate = () => {
     while (S.creatures.length < cfg.population) Gm.spawn(undefined, true);
   };
-  // From level 3 there are no berries. When too few edible creatures are near, the farthest is moved just outside the view.
+  // From level 3 berries grow scarce. When too few edible creatures are near, the farthest is moved just outside the view.
   let preyCheck = 0;
   function stockPrey(dt) {
     const p = S.player;
     preyCheck -= dt;
-    if (!p || S.phase !== 'play' || p.lv < 3 || p.lv >= 10 || preyCheck > 0) return;
+    if (!p || S.phase !== 'play' || p.lv < 3 || preyCheck > 0) return;
     preyCheck = 1.2;
     let near = 0, far = null, farthest = 0;
     for (const c of S.creatures) {
@@ -82,7 +82,7 @@
       const d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d > farthest) { farthest = d; far = c; }
     }
-    if (near >= cfg.preyNear) return;
+    if (near >= (p.lv >= 10 ? cfg.feastNear : cfg.preyNear)) return;
     if (!far) {
       const spare = S.creatures.find(c => c.lv >= p.lv && !G.visible(c.x, c.y, 60));
       if (spare) S.creatures.splice(S.creatures.indexOf(spare), 1);

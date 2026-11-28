@@ -6,6 +6,7 @@
   const BERRY = Gm.berryColors.map(c => G.ramp(c)), LEAF = G.ramp([84, 170, 80]);
   const RING = G.pack(255, 255, 255), DANGER = G.pack(226, 60, 52), GOLD = [255, 220, 90], SHELL = [250, 240, 214];
   const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255);
+  const PREY = G.pack(120, 226, 96), HUNTER = G.pack(236, 64, 52), GOLDEN = G.ramp([255, 206, 48]);
   // a map file may set its own (dust: [r, g, b])
   const DUST = { beach: [226, 200, 152], market: [190, 184, 172], islands: [244, 236, 208], swamp: [104, 92, 70], mountain: [176, 162, 132] };
 
@@ -69,7 +70,7 @@
   function sense(p, dt) {
     let want = 0;
     if (S.phase === 'play' && !(p.invuln > 0) && PI.settings.get('chase') !== 'peace') for (const c of S.creatures) {
-      if (c.lv <= p.lv || S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) > .3) continue;
+      if (c.lv <= p.lv || PI.canEat(p, c) || S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) > .3) continue;
       want = Math.max(want, G.clamp(1 - (Math.hypot(c.x - p.x, c.y - p.y) - c.r - p.r) / 8, 0, 1));
     }
     danger += (want - danger) * Math.min(1, dt * 4);
@@ -123,10 +124,13 @@
       if (c.alert > 0) c.alert -= dt;
       if (c.leaving && S.time > c.leaving) c.leaving = 0; // it did not get away in time, so it stays
       if (c.ride) { B.tick(c, dt, 0, 0, 0); continue; } // it is being carried, and the interaction sets its position
-      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1);
+      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1) * (c.boost > 0 ? c.burst : 1);
       v.x = 0; v.y = 0;
       if (!(c.stun > 0) && !(c.bounce > 0)) {
-        if (c.isPlayer) { if (playing && !c.hatch) { v.x = input.x; v.y = input.y; } }
+        if (c.isPlayer) {
+          if (playing && !c.hatch) { v.x = input.x; v.y = input.y; }
+          if (c.boost > 0 && Math.hypot(v.x, v.y) < .5) { v.x = Math.cos(c.face); v.y = Math.sin(c.face); }
+        }
         else {
           const backsOff = p && (c.leaving || (calm && c.lv > p.lv && Math.hypot(c.x - p.x, c.y - p.y) < cfg.calmGap));
           const away = backsOff ? PI.ai.away(c, p.x, p.y, .85) : null;
@@ -211,6 +215,39 @@
       B.draw(c, S.time, { flash: u > .3, shadow: false });
     }
   }
+  // Rings under the creatures on screen: green for food, red for danger, and a pulsing red one under a hunter about to lunge.
+  function relations(p, t) {
+    for (const c of S.creatures) {
+      if (!c.seen || c.dim || c.ride || c.lift) continue;
+      if (S.time < (c.ai.windUntil || 0)) { G.groundRing(c.x, c.y, c.r + .5 + (Math.floor(t * 12) % 2) * .35, HUNTER, 0, 0); continue; }
+      if (PI.canEat(p, c)) G.groundRing(c.x, c.y, c.r + .2, PREY, 1, 0);
+      else if (c.lv > p.lv) G.groundRing(c.x, c.y, c.r + .2, HUNTER, S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) < .3 ? 0 : 2, Math.floor(t * 6));
+    }
+  }
+  function drawGolden(g, t) {
+    if (!G.visible(g.x, g.y, 30)) return;
+    const left = g.until - S.time, blink = left < 4 && Math.floor(t * 8) % 2;
+    Fx.beam(g.x, g.y, 3, .5);
+    Fx.glow(g.x, g.y, .6, 12, .6);
+    if (Math.random() < .15) Fx.sparks(g.x, g.y, .8, [255, 236, 150], 1, .6);
+    if (blink) return;
+    const z = .55 + Math.round(Math.sin(t * 4)) * .1;
+    G.ball(g.x, g.y, z, .45, GOLDEN, G.STYLE.GLOSS, G.KIND.BODY);
+    G.ball(g.x + .22, g.y, z + .47, .2, LEAF, G.STYLE.FLAT, G.KIND.BODY);
+    G.shadowBlob(g.x, g.y, 0, .4, 2);
+  }
+  // A small gold arrow at the screen edge points to a golden fruit out of sight.
+  const UP = ['..X..', '.XXX.', 'XXXXX', '.XXX.', '.XXX.'], GOLD_PAL = { X: G.pack(255, 206, 48) };
+  const ARROWS = {
+    up: UP, down: UP.slice().reverse(),
+    left: UP.map((row, y) => UP.map(r => r[y]).join('')), right: UP.map((row, y) => UP.map(r => r[y]).reverse().join('')),
+  };
+  function pointAt(g, t) {
+    if (G.visible(g.x, g.y, -6) || Math.floor(t * 4) % 4 === 3) return;
+    const cx = G.W / 2, cy = G.H / 2, dx = G.sx(g.x) - cx, dy = G.sy(g.y, 0) - cy, k = Math.min((cx - 8) / Math.abs(dx || 1e-6), (cy - 8) / Math.abs(dy || 1e-6));
+    const way = Math.abs(dx) / cx > Math.abs(dy) / cy ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    G.stamp(ARROWS[way], cx + dx * k - 2, cy + dy * k - 2, GOLD_PAL);
+  }
   let lastDraw = 0;
   let mask = null;
   function drawXray(p, t) {
@@ -264,7 +301,7 @@
     }
     const dt = Math.min(.05, Math.max(0, t - lastDraw)); lastDraw = t;
     if (S.nest && G.visible(S.nest.x, S.nest.y, 30) && !(p && p.hatch)) G.sprite('nest', S.nest.x, S.nest.y, { shadow: 'contact' });
-    if (p && S.phase === 'play' && PI.statusOf(p).includes('fast') && !p.ride) {
+    if (p && S.phase === 'play' && (p.boost > 0 || PI.statusOf(p).includes('fast')) && !p.ride) {
       if (Math.floor(t * 30) % 2) for (let n = 2; n < trail.length; n += 2) B.draw(Object.assign({}, p, trail[n], { pop: 0, sq: 0 }), t, { ghost: true, shadow: false });
     } else trail.length = 0;
     drawGulps(dt);
@@ -278,6 +315,7 @@
       if (c.isPlayer && S.phase === 'play' && c.invuln > 0 && Math.floor(t * 6) % 2) continue;
       B.draw(c, t, { dim: c.dim, flash: c === ending && Math.floor(t * 4) % 2 === 0 });
     }
+    if (S.golden) drawGolden(S.golden, t);
     for (const m of S.morsels) {
       if (!G.visible(m.x, m.y, 10)) continue;
       const r = .3, z = r + .08 + Math.round(Math.sin(Math.floor(t * 6) / 6 * 3 + m.bob)) * .1;
@@ -305,8 +343,10 @@
       }
     }
     if (killer) G.groundRing(killer.x, killer.y, killer.r + .45, DANGER, 2, Math.floor(t * 8));
+    if (p && S.phase === 'play') relations(p, t);
     for (const c of S.all()) if (c.seen && !c.dim && !c.morph && !c.lift && !c.hatch) PI.ui.stars.draw(c);
     Fx.draw();
+    if (S.golden && p && S.phase === 'play') pointAt(S.golden, t);
     drawDanger();
     G.present();
     // shift the canvas by the camera's sub-pixel remainder, rounded to whole device pixels so it stays sharp
@@ -320,7 +360,7 @@
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
-    if (!document.hidden) { L.update(dt); L.draw(); PI.audio.tick(); }
+    if (!document.hidden) { L.update(dt); L.draw(); PI.audio.tick(); PI.ui.hud.tick(); }
     requestAnimationFrame(frame);
   }
   L.start = () => {

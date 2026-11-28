@@ -3,22 +3,24 @@
 PI.config = {
   zoom: { near: 170, normal: 200, far: 240 }, // game pixels along the shorter side of the screen, per Zoom setting
   population: 84,
-  morsels: [0, 70, 30],    // berries on the map at player level 1 and 2
-  morselsNear: [0, 6, 3],  // of those, how many stay on or just beside the screen
+  morsels: [0, 60, 30, 12], // berries on the map at player levels 1 to 3
+  morselsNear: [0, 6, 3, 2],  // of those, how many stay on or just beside the screen
   morselReach: 9,          // units; at the start of a round the near ones lie this close
   invincible: 1.5,         // seconds after evolving
   // A hunter's bite takes one heart; the player is then safe for hurt.safe seconds. A level-up refills them.
   hearts: lv => 3 + Math.floor(lv / 3),
-  hurt: { safe: 1.6, knock: 11, back: 8, stun: 1.4, rest: 2.5 },
+  // scatter: other hunters this close are thrown back too, so a pack cannot bite again the moment safety ends.
+  hurt: { safe: 1.6, knock: 11, back: 8, stun: 1.4, rest: 2.5, scatter: 4, scatterKnock: 8, scatterStun: .6 },
   // Colour powers, for the player only. green scales detection range against it, blue is seconds per
   // regained heart, indigo multiplies safe time, violet is the chance a bite counts double.
   perks: {
-    red: { hearts: 1 }, orange: { mouth: 1.35 }, yellow: { speed: 1.08 }, green: { camo: .72 },
+    red: { hearts: 1 }, orange: { mouth: 1.6 }, yellow: { speed: 1.08 }, green: { camo: .85 },
     blue: { regen: 15 }, indigo: { armour: 2 }, violet: { luck: .25 },
   },
   minFood: 2,
   foodBase: lv => lv + 2,
-  // Detection ranges in units. Hunters also have to be on screen to notice the player.
+  // Detection ranges in units, capped at senseMax: about half the narrowest camera view, so a hunter that notices you is
+  // nearly always on screen whatever the zoom or screen shape.
   senses: { short: 4, medium: 5.5, wide: 7 },
   senseMax: 7.5,
   // Temperaments. A map draws them by its `temperaments` shares and may override values in `styles`.
@@ -46,8 +48,9 @@ PI.config = {
   fleeCap: .92,            // prey never exceeds this share of the player's speed
   fleeRange: .7,           // prey reacts at this share of its detection range
   fleeStamina: 3.5, winded: 2.5, windedPace: .5, // prey that has run this long is out of breath for a while, so a chase ends
-  earlyNotice: [0, .8, .9], // hunters notice a level-1 or level-2 player from a shorter distance
+  earlyNotice: [0, .8, .9, .95], // hunters notice a player of level 1 to 3 from a shorter distance
   preyNear: 3,             // from level 3 on, at least this many edible creatures are on or beside the screen
+  feastNear: 6,            // and this many at level 10
   giftShare: .5,           // food from terrain (stalls, clams, flags) fills at most this share of a level's gauge
   guard: { range: 2.4, knock: 9, stun: .7 }, // when the safe moment after evolving ends, hunters this close are thrown back
   accel: 11,
@@ -80,6 +83,18 @@ PI.config = {
   prowl: { passive: .1, neutral: .3, aggressive: .55 }, // chance that a wandering hunter sets out toward the player
   packLimit: lv => Math.min(5, 1 + Math.floor(lv / 2)), // at most this many hunters chase the player at once
   closeLimit: lv => 2 + Math.floor(lv / 2), // and no more set out toward the player while this many are already close
-  lunge: { range: 3, pace: 1.05, time: .6, rest: 3 }, // a charging hunter's last sprint: briefly faster than the player
+  // A charging hunter crouches for windup seconds, then sprints in a straight line it picks at that moment,
+  // faster than the player, so a sidestep dodges it.
+  lunge: { range: 3.2, windup: .4, pace: 1.35, time: .45, rest: 3 },
+  // The player's action (data/species.js skill). cool: seconds between uses. Ranges in units, times in seconds.
+  skills: {
+    dash: { cool: 3, time: .35, speed: 2.1 },
+    bash: { cool: 5, time: .4, speed: 1.8, knock: 14, stun: 1.3 },
+    roar: { cool: 9, range: 6, stun: 1.6, rest: 3 },
+    sweep: { cool: 5, range: 2.8, knock: 16, stun: .9, safe: .6 },
+    stomp: { cool: 7, range: 4.5, knock: 10, stun: .6, still: 1.2 },
+  },
+  // A golden fruit lets the player eat creatures one level higher for fury seconds; they are worth bonus food.
+  golden: { every: [35, 55], life: 22, fury: 6, bonus: 1, near: [9, 18] },
   leaveTime: 6,            // seconds the old neighbours get to walk off screen after the player evolves
 };

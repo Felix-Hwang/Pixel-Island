@@ -14,6 +14,7 @@
     drift: ['...X...', '....X..', 'XXXXXX.', 'XXXXXXX', 'XXXXXX.', '....X..', '...X...'],
     blind: ['.......', '..XX...', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', '.......', '.......'],
     alert: ['..XXX..', '..XXX..', '..XXX..', '..XXX..', '.......', '..XXX..', '..XXX..'],
+    fury: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '.XXXXX.', '.......'],
   };
   const TIERS = [[72, 176, 88], [66, 136, 232], [246, 200, 44], [230, 64, 56]], EMPTY = [86, 84, 92];
   const INK = G.pack(26, 24, 34);
@@ -29,9 +30,9 @@
     }
     return out;
   }
-  const star = sprite(STAR), dot = sprite(['X']), icons = {};
+  const star = sprite(STAR), dot = sprite(['X']), you = sprite(['XXXXX', '.XXX.', '..X..']), icons = {};
   for (const key of Object.keys(ICONS)) icons[key] = sprite(ICONS[key]);
-  const tierTones = TIERS.map(tones), emptyTones = tones(EMPTY), iconTones = {};
+  const tierTones = TIERS.map(tones), emptyTones = tones(EMPTY), youTones = tones([255, 255, 255]), iconTones = {};
   function paint(pixels, left, top, three) {
     const W = G.W, H = G.H;
     for (const [x, y, tone] of pixels) {
@@ -70,6 +71,7 @@
       const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));
       paint(icons[key], cx - status.length * 5 + i * 10 + 1, top - 10 - (c.isPlayer ? beat : 0), three);
     });
+    if (c.isPlayer && PI.state.phase === 'play') paint(you, cx - 2, top - (status.length ? 16 : 6) - beat, youTones);
     if (c.stun > 0) {
       const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
       for (let k = 0; k < 3; k++) {

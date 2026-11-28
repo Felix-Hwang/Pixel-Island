@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
-  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'colors', 'move', 'maps'];
+  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'skill', 'colors', 'golden', 'move', 'maps'];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (text, cls, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const heading = text => { const h = el('h1', null, text); h.id = 'screen-title'; return h; };
@@ -88,10 +88,17 @@
     const card = el('article', 'entry'), art = dinoArt(sp), body = el('div', 'body'), name = el('h3', null, PI.speciesName(sp.id));
     art.className = 'art dino';
     tint(art, color);
-    const stat = (label, value) => { const row = el('div', 'stat'); row.append(el('span', 'label', label), el('span', null, value)); return row; };
-    const stats = el('div', 'stats');
-    stats.append(stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)));
-    body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)));
+    const stat = (label, value) => { const row = el('div', 'stat'), v = typeof value === 'string' ? el('span', null, value) : value; row.append(el('span', 'label', label), v); return row; };
+    const stats = el('div', 'stats'), cleared = PI.records.stamps(sp.id), stamps = el('span', 'stamps');
+    stamps.setAttribute('role', 'img');
+    stamps.setAttribute('aria-label', cleared.map(key => PI.t('color.' + key)).join(', ') || '-');
+    for (const key of PI.palette.order) {
+      const dot = el('i');
+      if (cleared.includes(key)) { dot.className = 'on'; dot.style.background = 'rgb(' + PI.palette.rgb[key].join(',') + ')'; }
+      stamps.append(dot);
+    }
+    stats.append(stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)), stat(PI.t('codex.skill'), PI.t('skill.' + sp.skill + '.n')), stat(PI.t('codex.stamps'), stamps));
+    body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)), el('p', 'habit', PI.t('skill.' + sp.skill + '.d')));
     card.append(art, body, growth(sp, color));
     return card;
   }
@@ -181,10 +188,11 @@
       const panel = el('div', 'panel pick'), reel = el('div', 'reel'), win = el('div', 'window'), art = el('img', 'dino');
       const flash = el('i', 'flash'), name = el('p', 'reel-name', '?'), ticker = el('div', 'ticker'), swatches = el('div', 'swatches spin');
       const power = el('div', 'power'), powerName = el('b', null, '?'), powerText = el('span', null, ' ');
+      const skill = el('div', 'power skill'), skillName = el('b', null, '?'), skillText = el('span', null, ' ');
       const sp = PI.speciesById(PI.param('species')) || PI.randomSpecies();
       const color = PI.palette.rgb[PI.param('color')] ? PI.param('color') : PI.palette.random();
       const moving = !PI.gfx.still(), rgb = key => 'rgb(' + PI.palette.rgb[key].join(',') + ')';
-      let timer = 0, phase = 'species', turn = null;
+      let timer = 0, phase = 'species', turn = null, rush = false;
       art.width = 64; art.height = 64; art.alt = ''; art.src = 'assets/dinos/' + PI.species[0].id + '.png';
       win.append(art, flash);
       reel.append(win, name);
@@ -193,6 +201,7 @@
       for (const key of PI.palette.order) { const s = el('span'); s.style.background = rgb(key); swatches.append(s); }
       ticker.setAttribute('aria-hidden', 'true'); swatches.setAttribute('aria-hidden', 'true');
       power.append(powerName, powerText);
+      skill.append(skillName, skillText);
       source(sp).then(data => { if (data) for (const key of PI.palette.order) if (key !== 'green') painted[sp.id + '/' + key] = painted[sp.id + '/' + key] || repaint(data, key); });
 
       const pop = (node, from = 1.35) => moving && node.animate([{ transform: `scale(${from})` }, { transform: 'scale(.92)' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 320, easing: 'steps(6)' });
@@ -243,11 +252,19 @@
         sparks(['#ffe27a', '#ffffff', '#ffb43c'], 18);
         PI.audio.play('sfx_food_bonus');
         if (moving) panel.animate([{ translate: '0 -6px' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: 200, easing: 'steps(3)' });
+        skillName.textContent = PI.t('skill.' + sp.skill + '.n');
+        skillText.textContent = PI.t('skill.' + sp.skill + '.d');
+        skill.classList.add('shown');
+        pop(skill, 1.2);
         phase = 'pause';
-        timer = setTimeout(() => {
-          phase = 'color';
-          spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor);
-        }, 550);
+        if (rush) colors();
+        else timer = setTimeout(colors, 550);
+      }
+      function colors() {
+        clearTimeout(timer);
+        phase = 'color';
+        spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor);
+        if (rush) turn();
       }
       function showColor(n, u) {
         const key = PI.palette.order[n];
@@ -278,16 +295,17 @@
       }
       const actions = el('div', 'buttons'), go = button(PI.t('pick.stop'), 'primary', () => {
         if (phase === 'done') { Sc.hide(); PI.game.start(); return; }
+        rush = true;
         if (turn) turn();
-        else if (phase === 'pause') { clearTimeout(timer); phase = 'color'; spin(PI.palette.order.length, PI.palette.order.indexOf(color), 45, 1.19, 330, showColor, landColor); turn(); }
+        else if (phase === 'pause') colors();
       });
       go.autofocus = true; go.dataset.sound = 'select';
       win.addEventListener('click', () => { if (phase !== 'done') go.click(); });
       const back = button(PI.t('menu.back'), 'quiet', () => { clearTimeout(timer); turn = null; phase = 'gone'; Sc.show('title'); });
       back.dataset.sound = 'back'; back.dataset.back = '';
       actions.append(go, back);
-      panel.append(heading(PI.t('pick.title')), el('p', 'muted small', PI.t('pick.intro')), reel, ticker, swatches, power, actions);
-      timer = setTimeout(() => spin(PI.species.length, PI.species.indexOf(sp), 40, 1.15, 360, showSpecies, landSpecies), 250);
+      panel.append(heading(PI.t('pick.title')), el('p', 'muted small', PI.t('pick.intro')), reel, ticker, skill, swatches, power, actions);
+      timer = setTimeout(() => { spin(PI.species.length, PI.species.indexOf(sp), 40, 1.15, 360, showSpecies, landSpecies); if (rush) turn(); }, 250);
       return { panel };
     },
     guide() {
@@ -356,18 +374,24 @@
       if (killer) panel.append(el('p', null, PI.t('screen.eatenBy', killer.words)));
       if (killer && result) {
         const scores = el('p', 'muted scores');
-        scores.append(score(PI.t('screen.reached', { lv: killer.reached }), result.beat && result.beat.lv), score(PI.t('screen.survived', { time: clock(result.time) }), result.beat && result.beat.time));
+        scores.append(score(PI.t('screen.reached', { lv: killer.reached }), result.beat && result.beat.lv), score(PI.t('screen.survived', { time: clock(result.time) }), false));
         panel.append(scores);
       }
-      if (best.lv) panel.append(el('p', 'muted small', PI.t('screen.best', { lv: best.lv, time: clock(best.time) })));
+      if (best.lv) panel.append(el('p', 'muted small', PI.t('screen.best', { lv: best.lv }) + (best.clear ? ' · ' + PI.t('screen.bestClear', { time: clock(best.clear) }) : '')));
       panel.append(endButtons());
       return { panel, look: 'low' };
     },
     report() {
       const S = PI.state, panel = el('div', 'panel report'), facts = el('div', 'facts'), rows = el('ol', 'path');
       const total = S.history.length ? S.history[S.history.length - 1].to - S.history[0].from : 0;
-      const fact = (label, value) => { const box = el('div', 'fact'); box.append(el('span', 'label', label), el('b', null, value)); return box; };
-      facts.append(fact(PI.t('report.map'), PI.t('map.' + S.map.id)), fact(PI.t('report.time'), clock(total)));
+      const beat = (S.result && S.result.beat) || {};
+      const fact = (label, value, isRecord) => {
+        const box = el('div', 'fact'), v = el('b', null, value);
+        if (isRecord) v.append(' ', el('b', 'record', PI.t('screen.record')));
+        box.append(el('span', 'label', label), v);
+        return box;
+      };
+      facts.append(fact(PI.t('report.map'), PI.t('map.' + S.map.id)), fact(PI.t('report.time'), clock(total), beat.clear), fact(PI.t('report.feast'), String(S.feast), beat.feast));
       for (const h of S.history) {
         const row = el('li'), art = el('img', 'art');
         art.src = PI.ui.portrait(PI.speciesById(h.id), h.color, h.lv, true); art.alt = '';

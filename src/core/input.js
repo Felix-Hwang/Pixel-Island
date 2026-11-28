@@ -10,6 +10,7 @@
     ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
     KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
   };
+  const SKILL = new Set(['Space', 'ShiftLeft', 'ShiftRight', 'KeyJ']);
   function fromKeys() {
     let x = 0, y = 0;
     for (const k of keys) { x += KEYMAP[k][0]; y += KEYMAP[k][1]; }
@@ -51,6 +52,11 @@
     // During a round, an edge-swipe back gesture lands on a spare history entry and the round goes on.
     addEventListener('popstate', () => { if (PI.state.phase === 'play') history.pushState({ round: true }, ''); });
     addEventListener('keydown', e => {
+      if (SKILL.has(e.code) && PI.state.phase === 'play' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (!e.repeat) PI.game.skill();
+        return;
+      }
       if (!KEYMAP[e.code] || e.metaKey || e.ctrlKey || e.altKey) return;
       if (PI.state.phase === 'play') e.preventDefault();
       keys.add(e.code);
@@ -58,7 +64,9 @@
     addEventListener('keyup', e => keys.delete(e.code));
     addEventListener('blur', () => { keys.clear(); pointer = null; showStick(false); });
     document.addEventListener('pointerdown', e => {
-      if (PI.state.phase !== 'play' || e.button !== 0 || pointer || (e.target.closest && e.target.closest('button, a'))) return;
+      if (PI.state.phase !== 'play' || (e.target.closest && e.target.closest('button, a'))) return;
+      if (pointer && e.pointerId !== pointer.id && e.pointerType === 'touch') { PI.game.skill(); return; } // a second finger
+      if (e.button !== 0 || pointer) return;
       pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       showStick(true); moveStick();
     });

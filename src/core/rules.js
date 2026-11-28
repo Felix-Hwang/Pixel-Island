@@ -40,10 +40,11 @@
   const endForm = () => { const last = S.history[S.history.length - 1]; if (last && last.to === null) last.to = S.time; };
   // A round counts toward the records unless it could not be lost or did not start from a random level-1 form.
   const counts = () => PI.settings.get('chase') !== 'peace' && PI.param('lv') === null;
-  function closeRound(lv) {
+  function closeRound(lv, cleared = false) {
     endForm();
-    const time = S.time - S.history[0].from;
-    S.result = { time, beat: counts() ? PI.records.submit(lv, time) : null };
+    const time = S.time - S.history[0].from, first = S.history[0];
+    S.result = { time, cleared, beat: counts() ? PI.records.submit({ lv, time, cleared, feast: S.feast }) : null };
+    if (cleared && counts()) PI.records.stamp(first.id, first.color);
   }
   Gm.start = () => {
     const map = S.map, at = I.openSpot(map.start || { x: 0, y: 0 }), form = startingForm();
@@ -51,7 +52,7 @@
     if (form.color) p.color = form.color;
     p.face = Math.PI / 4;
     p.hpMax = PI.heartsOf(p); p.hp = p.hpMax;
-    S.player = p; S.gauge = 0; S.gifts = 0; S.need = Gm.need(p.lv); S.killer = null; S.overAt = 0; S.history = []; S.result = null;
+    S.player = p; S.gauge = 0; S.gifts = 0; S.feast = 0; S.golden = null; S.goldenIn = nextGolden(); S.need = Gm.need(p.lv); S.killer = null; S.overAt = 0; S.history = []; S.result = null;
     combo = 0; lastBite = -9;
     S.apexAt = p.lv >= 10 ? S.time + cfg.apexDelay : 0;
     beginForm(p);
@@ -76,6 +77,7 @@
     PI.ui.hints.firstRound();
     PI.ui.hud.update();
   };
+  const nextGolden = () => cfg.golden.every[0] + Math.random() * (cfg.golden.every[1] - cfg.golden.every[0]);
   // gift: food from terrain, capped at config.giftShare of a gauge so a food stall cannot replace hunting.
   Gm.giftLeft = () => S.phase === 'play' && S.player.lv < 10 ? Math.max(0, Math.floor(S.need * cfg.giftShare) - S.gifts) : 0;
   Gm.addFood = (n, gift = false) => {
@@ -109,8 +111,8 @@
     PI.audio.play(lv >= 10 ? 'sfx_apex_start' : 'sfx_evolve');
     for (const c of S.creatures) c.leaving = S.time + cfg.leaveTime;
     PI.ui.banner(PI.t('banner.grow', { lv }), PI.ui.stars.tier(lv));
-    PI.ui.toast.show(PI.t('card.evolve', PI.describe(p)));
-    if (lv >= 10) { S.apexAt = S.time + cfg.apexDelay; PI.ui.toast.show(PI.t('card.apex', { s: cfg.apexDelay })); }
+    PI.ui.toast.show(PI.t('card.evolve', PI.describe(p)), cfg.toastMs, 'grow');
+    if (lv >= 10) { S.apexAt = S.time + cfg.apexDelay; S.golden = null; p.fury = 0; PI.ui.toast.show(PI.t('card.apex', { s: cfg.apexDelay }), cfg.toastMs, 'grow'); }
   }
   // called from drawHatching in loop.js
   Gm.hatched = p => {
@@ -137,10 +139,10 @@
   }
   function ascend() {
     const p = S.player;
-    closeRound(p.lv);
+    closeRound(p.lv, true);
     S.phase = 'finale'; S.finaleAt = S.time; S.apexAt = 0;
     S.morsels = []; S.respawns = [];
-    p.invuln = 1e9; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0; p.morph = null;
+    p.invuln = 1e9; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0; p.morph = null; p.boost = 0; p.bash = 0; p.fury = 0; S.golden = null;
     for (const c of S.creatures) c.doom = S.time + .25 + Math.min(1.7, Math.hypot(c.x - p.x, c.y - p.y) * .07);
     Fx.shake(cfg.shake.finale, .7);
     Fx.flash(.7, .4);
@@ -182,7 +184,7 @@
     Fx.burst(x, y, z, rgb, big ? 22 : 10, big ? 7 : 4.5);
     Fx.sparks(x, y, z, [255, 250, 220], big ? 7 : 3, .8);
     Fx.ring(x, y, .2, big ? 2.6 : 1.5, [255, 255, 255], .3);
-    if (p.lv < 10) Fx.text(p.x, p.y, PI.builder.headHeight(p), '+' + gain);
+    Fx.text(p.x, p.y, PI.builder.headHeight(p), '+' + gain, p.lv >= 10 ? GOLD : undefined);
     p.sqv += big ? 10 : 6;
     p.pop = Math.max(p.pop, big ? .38 : .22);
     if (big) { Fx.shake(cfg.shake.eat, .18); S.freeze = cfg.hitStop.eat; }
@@ -200,7 +202,8 @@
     return 1;
   }
   function eat(c) {
-    const luck = lucky(c.x, c.y, c.r), gain = 1 + S.player.mods.food + luck;
+    const p = S.player, luck = lucky(c.x, c.y, c.r), gain = 1 + p.mods.food + luck + (c.lv >= p.lv ? cfg.golden.bonus : 0);
+    if (p.lv >= 10) { S.feast += gain; PI.ui.hud.update(); }
     PI.loop.swallow(c);
     S.creatures.splice(S.creatures.indexOf(c), 1);
     S.respawns.push(cfg.respawnDelay);
@@ -215,6 +218,7 @@
     p.kx = dx / d * h.knock; p.ky = dy / d * h.knock;
     q.kx = -dx / d * h.back; q.ky = -dy / d * h.back;
     q.stun = Math.max(q.stun, h.stun); q.ai.restUntil = S.time + h.rest;
+    shove(p, h.scatter, { knock: h.scatterKnock, stun: h.scatterStun, rest: h.rest }, c => c !== q && c.lv > p.lv);
     p.invuln = h.safe * PI.perk(p, 'armour', 1);
     p.sqv -= 12; p.pop = .4; q.sqv += 8;
     Fx.burst(p.x, p.y, p.r, PI.palette.rgb[p.color], 16, 6);
@@ -226,7 +230,7 @@
     PI.loop.hurt();
     PI.audio.play('sfx_death', { volume: .55, rate: 1.4 });
     PI.audio.play('sfx_status_stun', { volume: .6, delay: .1 });
-    PI.ui.toast.show(PI.t('card.hurt', Object.assign(PI.describe(q), { hp: p.hp })));
+    PI.ui.toast.show(PI.t('card.hurt', Object.assign(PI.describe(q), { hp: p.hp })), cfg.toastMs, 'hurt');
     PI.ui.hud.update();
     PI.ui.hud.heart(-1);
   }
@@ -252,14 +256,15 @@
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
       const p = list[a], q = list[b];
       if (p.ride || q.ride) continue;
-      const bites = playing && p.isPlayer && q.lv < p.lv, min = (p.r + q.r) * cfg.touchReach, reach = bites ? (p.r + q.r) * mouth : min;
+      const bites = playing && p.isPlayer && PI.canEat(p, q), min = (p.r + q.r) * cfg.touchReach, reach = bites ? (p.r + q.r) * mouth : min;
       const dx = q.x - p.x, dy = q.y - p.y;
       if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
       const d = Math.hypot(dx, dy);
       if (d >= reach) continue;
       if (bites) { eat(q); return Gm.collide(); }
       if (d >= min) continue;
-      if (deadly && playing && p.isPlayer && q.lv > p.lv && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) { hurt(p, q); if (S.phase !== 'play') return; continue; }
+      if (playing && p.isPlayer && p.bash > 0 && q.lv >= p.lv && !(q.stun > 0)) { bashed(p, q, dx, dy, d); continue; }
+      if (deadly && playing && p.isPlayer && q.lv > p.lv && !PI.canEat(p, q) && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) { hurt(p, q); if (S.phase !== 'play') return; continue; }
       const nx = d ? dx / d : 1, ny = d ? dy / d : 0, push = (min - d) / 2;
       if (playing && p.isPlayer && push > .04) PI.audio.play('sfx_push', { gap: .5, volume: .6 });
       const pw = p.isPlayer ? .3 : 1, qw = q.isPlayer ? .3 : 1;
@@ -267,6 +272,7 @@
       if (I.walkable(q.x + nx * push * qw, q.y + ny * push * qw)) { q.x += nx * push * qw; q.y += ny * push * qw; }
     }
     const p = S.player;
+    if (p && playing && !p.ride && S.golden && Math.hypot(S.golden.x - p.x, S.golden.y - p.y) < (p.r + .6) * PI.perk(p, 'mouth', 1)) feastGolden(p);
     if (p && playing && !p.ride) for (let n = S.morsels.length - 1; n >= 0; n--) {
       const m = S.morsels[n];
       if (Math.hypot(m.x - p.x, m.y - p.y) >= (p.r + .5) * PI.perk(p, 'mouth', 1)) continue;
@@ -278,21 +284,110 @@
       if (S.phase !== 'play') return;
     }
   };
-  // Hunters standing on the player when a safe moment ends would bite at once, so they are thrown back.
-  Gm.guard = p => {
-    let hit = false;
+  // Throws back the creatures around p that pass hits(), stuns them and makes them rest. Returns how many.
+  function shove(p, range, o, hits = c => c.lv > p.lv) {
+    let n = 0;
     for (const c of S.creatures) {
       const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy);
-      if (c.lv <= p.lv || d > cfg.guard.range + c.r) continue;
-      c.kx = (d ? dx / d : 1) * cfg.guard.knock; c.ky = (d ? dy / d : 0) * cfg.guard.knock;
-      c.stun = Math.max(c.stun, cfg.guard.stun); c.ai.restUntil = S.time + 1.5;
-      hit = true;
+      if (c.ride || !hits(c) || d > range + c.r) continue;
+      if (o.knock) { c.kx = (d ? dx / d : 1) * o.knock; c.ky = (d ? dy / d : 0) * o.knock; }
+      c.stun = Math.max(c.stun, o.stun || 0);
+      if (o.rest) c.ai.restUntil = Math.max(c.ai.restUntil || 0, S.time + o.rest);
+      n++;
     }
-    if (!hit) return;
+    return n;
+  }
+  // Hunters standing on the player when a safe moment ends would bite at once, so they are thrown back.
+  Gm.guard = p => {
+    if (!shove(p, cfg.guard.range, { knock: cfg.guard.knock, stun: cfg.guard.stun, rest: 1.5 })) return;
     Fx.ring(p.x, p.y, p.r, cfg.guard.range + 1, [255, 255, 255], .35);
     Fx.shake(cfg.shake.bump, .15);
     PI.audio.play('sfx_guard_burst');
   };
+  function bashed(p, q, dx, dy, d) {
+    const k = cfg.skills.bash, nx = d ? dx / d : 1, ny = d ? dy / d : 0;
+    q.kx = nx * k.knock; q.ky = ny * k.knock; q.stun = Math.max(q.stun, k.stun); q.ai.restUntil = S.time + k.stun + 1;
+    q.sqv += 10; q.pop = .4;
+    Fx.burst(q.x, q.y, q.r, [255, 255, 255], 12, 6);
+    Fx.ring(q.x, q.y, .3, q.r + 2, [255, 240, 170], .3);
+    Fx.shake(cfg.shake.eat, .15);
+    S.freeze = Math.max(S.freeze, cfg.hitStop.eat);
+    PI.audio.play('sfx_handcart_hit', { gap: .1 });
+  }
+  // The player's action, by species (config.skills). Returns false when it is not ready.
+  Gm.skill = () => {
+    const p = S.player;
+    if (S.phase !== 'play' || !p || p.hatch || p.ride || p.cool > 0 || p.stun > 0) return false;
+    const kind = p.sp.skill, k = cfg.skills[kind], top = PI.builder.headHeight(p);
+    if (!k) return false;
+    p.cool = k.cool;
+    const input = PI.input.read(), len = Math.hypot(input.x, input.y);
+    const dx = len > .1 ? input.x / len : Math.cos(p.face), dy = len > .1 ? input.y / len : Math.sin(p.face);
+    if (kind === 'dash' || kind === 'bash') {
+      p.boost = k.time; p.burst = k.speed;
+      if (kind === 'bash') p.bash = k.time;
+      const v = p.speed * k.speed;
+      p.vx = dx * v; p.vy = dy * v; p.face = Math.atan2(dy, dx); p.sqv -= 8;
+      Fx.puff(p.x, p.y, [230, 230, 230], 4, 1);
+      PI.audio.play('sfx_awning_bounce', { gap: .1, rate: kind === 'bash' ? .8 : 1.3 });
+    } else if (kind === 'roar') {
+      shove(p, k.range, { stun: k.stun, rest: k.rest });
+      Fx.ring(p.x, p.y, p.r, k.range, GOLD, .45);
+      Fx.ring(p.x, p.y, p.r, k.range * .6, [255, 255, 255], .35);
+      Fx.shake(4, .4);
+      p.sqv += 10; p.pop = .4;
+      PI.audio.play('sfx_apex_start', { volume: .6, rate: 1.3 });
+    } else if (kind === 'sweep') {
+      shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
+      p.invuln = Math.max(p.invuln, k.safe);
+      Fx.ring(p.x, p.y, p.r * .5, k.range + p.r, [255, 255, 255], .3);
+      Fx.burst(p.x, p.y, top * .4, [255, 255, 255], 12, 5);
+      Fx.shake(3, .2);
+      PI.audio.play('sfx_guard_burst');
+    } else if (kind === 'stomp') {
+      shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
+      shove(p, k.range, { stun: k.still }, c => c.lv < p.lv);
+      Fx.ring(p.x, p.y, p.r, k.range + p.r, [214, 190, 150], .45);
+      Fx.puff(p.x, p.y, S.map.dust || [200, 190, 170], 10, 1.8);
+      Fx.shake(6, .35);
+      p.sqv -= 12;
+      PI.audio.play('sfx_stomp', { volume: 1 });
+    }
+    PI.ui.hud.skill();
+    return true;
+  };
+  function feastGolden(p) {
+    const g = S.golden;
+    S.golden = null; S.goldenIn = nextGolden();
+    p.fury = cfg.golden.fury;
+    Fx.burst(g.x, g.y, .5, GOLD, 24, 7);
+    Fx.ring(p.x, p.y, .3, p.r + 5, GOLD, .5);
+    Fx.flash(.4, .2);
+    Fx.shake(cfg.shake.eat, .2);
+    PI.audio.play('sfx_light_grow');
+    PI.ui.toast.show(PI.t('card.fury', { s: cfg.golden.fury }), cfg.toastMs, 'golden');
+    PI.ui.hud.update();
+  }
+  function golden(p, dt) {
+    if (p.lv >= 10) return;
+    if (S.golden) {
+      if (S.time > S.golden.until) { S.golden = null; S.goldenIn = nextGolden(); }
+      return;
+    }
+    if ((S.goldenIn -= dt) > 0) return;
+    const [lo, hi] = cfg.golden.near, far = (x, y) => Math.hypot(x - p.x, y - p.y);
+    const at = I.randomPoint((x, y) => I.edge(x, y) < .8 && !PI.world.blocked(p, x, y) && far(x, y) > lo && far(x, y) < hi, 200);
+    if (far(at.x, at.y) < lo || far(at.x, at.y) > hi) { S.goldenIn = 2; return; }
+    S.golden = { x: at.x, y: at.y, until: S.time + cfg.golden.life };
+    PI.audio.play('sfx_flag', { volume: .7 });
+    PI.ui.toast.show(PI.t('card.golden'), cfg.toastMs, 'golden');
+  }
+  function timers(p, dt) {
+    const was = p.cool > 0;
+    p.cool = Math.max(0, p.cool - dt); p.boost = Math.max(0, p.boost - dt); p.bash = Math.max(0, p.bash - dt);
+    if (p.fury > 0 && (p.fury -= dt) <= 0) { p.fury = 0; PI.audio.play('sfx_status_end'); PI.ui.hud.update(); }
+    if (was && !p.cool) PI.audio.play('sfx_ui_select', { volume: .35, rate: 1.4 });
+  }
   let shownSecond = -1;
   Gm.tick = dt => {
     if (S.phase === 'finale') return finale(dt);
@@ -301,7 +396,7 @@
       if (S.respawns[n] <= 0) { S.respawns.splice(n, 1); if (S.creatures.length < cfg.population) Gm.spawn(); }
     }
     Gm.restock(dt);
-    if (S.phase === 'play' && S.player) regen(S.player, dt);
+    if (S.phase === 'play' && S.player) { regen(S.player, dt); timers(S.player, dt); golden(S.player, dt); }
     if (S.phase === 'play' && S.apexAt) {
       const left = Math.ceil(S.apexAt - S.time);
       if (left <= 0) ascend();

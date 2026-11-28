@@ -12,17 +12,19 @@ License: [MIT](LICENSE). Made by [Felix](https://github.com/Felix-Hwang).
 ## Rules
 
 - Before each round a dinosaur and a colour are drawn at random. Each colour gives one power: red one more heart, orange a longer eating reach, yellow 8% more speed, green later notice by other creatures, blue a lost heart back every 15 seconds, indigo twice the safe time after a bite or a level-up, violet a one-in-four chance that a bite counts double.
-- Touch a creature of a lower level to eat it. At levels 1 and 2 you can also eat berries. A full food gauge grows you one level; level n needs n + 2 food. Food from terrain, such as food stalls and clams, fills at most half a gauge.
-- You have 3 hearts at levels 1 and 2, and one more at levels 3, 6 and 9. A higher-level creature that touches you takes a heart. Losing the last one ends the round. Growing up refills your hearts. Creatures of your own level only push you.
-- Thirty seconds after you reach level 10, you win.
+- Each dinosaur has one action with a cooldown: raptors and parasaurs dash, pachys and triceratops head-butt, the tyrannosaur and spinosaur roar, ankylosaurs and stegosaurs swing their tails, the long-necked giants stomp.
+- Touch a creature of a lower level to eat it. At levels 1 to 3 you can also eat berries. A full food gauge grows you one level; level n needs n + 2 food. Food from terrain, such as food stalls and clams, fills at most half a gauge. A green ring marks what you can eat, a red one what can eat you.
+- You have 3 hearts at levels 1 and 2, and one more at levels 3, 6 and 9. A higher-level creature that touches you takes a heart, and the hunters around you are thrown back. Losing the last one ends the round. Growing up refills your hearts. Creatures of your own level only push you. Charging hunters crouch over a flashing red ring before they lunge.
+- Now and then a golden fruit appears; eating it lets you eat creatures one level up for 6 seconds.
+- Thirty seconds after you reach level 10, you win. Food eaten in those thirty seconds is your feast score. Records: highest level, fastest win, biggest feast, and the colours each dinosaur has won in.
 - Any creature can be any dinosaur at any level, so read its level from the three stars above it: green for levels 1 to 3, blue for 4 to 6, yellow for 7 to 9, red for 10.
 
 The Enemy pursuit setting has three choices. On is the default. Off stops hunters from chasing you, but touching one still costs a heart. In Peaceful a touch only pushes you.
 
 ## Controls
 
-- Keyboard: arrow keys or WASD. Hold two keys to move diagonally.
-- Touch or mouse: press anywhere and drag. The point you press becomes the centre of the stick.
+- Keyboard: arrow keys or WASD. Hold two keys to move diagonally. Space, Shift or J uses your action.
+- Touch or mouse: press anywhere and drag. The point you press becomes the centre of the stick. The button at the bottom right, or a second finger, uses your action.
 - Esc, or the exit sign at the top right, leaves a round.
 
 ## Maps

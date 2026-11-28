@@ -10,6 +10,8 @@
     morsels: [],
     respawns: [],       // seconds until the next creature arrives
     gauge: 0, need: 0,
+    feast: 0,           // creatures eaten at level 10
+    golden: null, goldenIn: 0, // the golden fruit on the map { x, y, until }, and seconds until the next one
     gifts: 0,           // food taken from terrain at this level, see config.giftShare
     killer: null,       // after a game over: { words, reached, body }; the camera follows body
     overAt: 0,
@@ -19,11 +21,11 @@
     history: [],        // one entry per level the player has been this round: { lv, id, color, from, to }
     nest: null,
     freeze: 0,
-    result: null,       // after a round: { time, beat }; beat is null when the round does not count, see records.js
+    result: null,       // after a round: { time, cleared, beat }; beat is null when the round does not count, see records.js
   };
   S.all = () => S.player ? [S.player, ...S.creatures] : S.creatures;
   S.reset = () => {
-    S.time = 0; S.player = null; S.creatures = []; S.morsels = []; S.respawns = []; S.gauge = 0; S.need = 0; S.gifts = 0;
+    S.time = 0; S.player = null; S.creatures = []; S.morsels = []; S.respawns = []; S.gauge = 0; S.need = 0; S.gifts = 0; S.feast = 0; S.golden = null; S.goldenIn = 0;
     S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null; S.nest = null;
   };
 
@@ -44,6 +46,8 @@
     const own = c && c.isPlayer && cfg.perks[c.color];
     return own && own[key] != null ? own[key] : none;
   };
+  // the golden fruit lets the player eat one level up
+  PI.canEat = (p, c) => c.lv < p.lv || (p.fury > 0 && c.lv === p.lv + 1);
   PI.heartsOf = c => cfg.hearts(c.lv) + PI.perk(c, 'hearts');
   PI.styleOf = c => (S.map && S.map.styles && S.map.styles[c.style]) || cfg.styles[c.style] || cfg.styles.neutral;
 
@@ -68,6 +72,9 @@
       stun: 0, invuln: 0, bounce: 0, ride: null, doom: 0,
       hp: 0, hpMax: 0, heal: 0, // the player only: hearts left, hearts at this level, seconds toward the next blue heal
       rush: 0, hunted: 0,     // the player only: extra share of speed while chased, and seconds chased so far (rush() in senses.js)
+      cool: 0, boost: 0, burst: 1, bash: 0, // the player only: skill cooldown, seconds and speed factor of a dash, seconds of a bash
+      fury: 0,                // the player only: seconds left of the golden fruit
+
       leaving: 0,             // until this time it walks off screen to make room for new neighbours
       passSide: 0,            // the side (1 or -1) on which it last stepped round an obstacle
       alert: 0,               // seconds left of the mark that shows it has just noticed the player
@@ -95,11 +102,12 @@
   };
   PI.statusColors = {
     stun: [255, 206, 40], safe: [90, 200, 120], hidden: [150, 150, 170], fast: [255, 196, 40], slow: [80, 150, 240],
-    feast: [255, 140, 60], slip: [200, 236, 250], drift: [60, 200, 190], blind: [170, 170, 180], alert: [236, 60, 52],
+    fury: [255, 214, 40], feast: [255, 140, 60], slip: [200, 236, 250], drift: [60, 200, 190], blind: [170, 170, 180], alert: [236, 60, 52],
   };
   // most important first
   PI.statusOf = c => {
     const m = c.mods, out = [];
+    if (c.fury > 0) out.push('fury');
     if (c.alert > 0) out.push('alert');
     if (c.stun > 0) out.push('stun');
     if (m.safe) out.push('safe');

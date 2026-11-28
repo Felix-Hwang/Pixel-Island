@@ -1,14 +1,14 @@
 'use strict';
 // A steering vector has length 0..1, a fraction of the creature's top speed.
 (() => {
-  const cfg = PI.config, S = PI.state, G = PI.gfx;
+  const cfg = PI.config, S = PI.state;
   const A = PI.ai = {};
   A.player = () => S.phase === 'play' && S.player && !S.player.ride ? S.player : null;
   A.dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // 'prey': the player can eat me. 'hunter': I can eat the player. 'peer': same level. 'none': no player.
   A.relation = self => {
     const p = A.player();
-    return !p ? 'none' : p.lv > self.lv ? 'prey' : p.lv < self.lv ? 'hunter' : 'peer';
+    return !p ? 'none' : PI.canEat(p, self) ? 'prey' : p.lv < self.lv ? 'hunter' : 'peer';
   };
   A.hunts = () => PI.settings.on('chase') && S.time >= S.calmUntil;
   // Counted once a frame and capped (config.packLimit, config.closeLimit), so danger comes from a few sides.
@@ -20,7 +20,7 @@
     pack.chasing = 0; pack.close = 0; pack.pace = 0;
     if (!p) return;
     for (const c of S.creatures) {
-      if (c.lv <= p.lv) continue;
+      if (c.lv <= p.lv || PI.canEat(p, c)) continue;
       if (S.time - (c.ai.chaseSeen == null ? -9 : c.ai.chaseSeen) < .3) { pack.chasing++; pack.pace = Math.max(pack.pace, c.speed); }
       if (Math.hypot(c.x - p.x, c.y - p.y) < 16) pack.close++;
     }
@@ -42,7 +42,7 @@
   };
   A.spots = (self, range = 1) => {
     const p = A.player(), early = p ? cfg.earlyNotice[p.lv] || 1 : 1;
-    return A.hunts() && G.visible(self.x, self.y, -4) && A.sees(self, range * PI.styleOf(self).notice * early);
+    return A.hunts() && A.sees(self, range * PI.styleOf(self).notice * early);
   };
   A.toward = (self, x, y, speed = 1) => {
     const dx = x - self.x, dy = y - self.y, l = Math.hypot(dx, dy) || 1;

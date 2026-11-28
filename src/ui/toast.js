@@ -1,8 +1,9 @@
 'use strict';
 // show(): queued cards for round starts and level-ups. flash(): one short card for eating; the next replaces it.
+// A card with a key replaces the shown or queued card of the same key, so a quick run of level-ups does not lag behind.
 (() => {
   const queue = [];
-  let card = null, timer = 0, quick = null, quickTimer = 0;
+  let card = null, cardKey = null, timer = 0, quick = null, quickTimer = 0;
   const box = () => document.getElementById('toasts');
   const make = (text, cls) => {
     const el = document.createElement('div');
@@ -13,25 +14,36 @@
   function close() {
     clearTimeout(timer);
     if (card) card.remove();
-    card = null;
+    card = null; cardKey = null;
   }
   function closeQuick() {
     clearTimeout(quickTimer);
     if (quick) quick.remove();
     quick = null;
   }
-  function pump() {
-    if (card || !queue.length) return;
-    const next = queue.shift();
-    card = make(next.text, 'toast');
-    box().prepend(card);
+  function hold(ms) {
+    clearTimeout(timer);
     timer = setTimeout(() => {
       card.classList.add('out');
       timer = setTimeout(() => { close(); pump(); }, 220);
-    }, next.ms);
+    }, ms);
+  }
+  function pump() {
+    if (card || !queue.length) return;
+    const next = queue.shift();
+    card = make(next.text, 'toast'); cardKey = next.key;
+    box().prepend(card);
+    hold(next.ms);
   }
   PI.ui.toast = {
-    show(text, ms = PI.config.toastMs) { queue.push({ text, ms }); if (queue.length > 2) queue.shift(); closeQuick(); pump(); },
+    show(text, ms = PI.config.toastMs, key = null) {
+      closeQuick();
+      if (key && card && cardKey === key) { card.textContent = text; card.classList.remove('out'); hold(ms); return; }
+      if (key) for (let n = queue.length - 1; n >= 0; n--) if (queue[n].key === key) queue.splice(n, 1);
+      queue.push({ text, ms, key });
+      if (queue.length > 2) queue.shift();
+      pump();
+    },
     flash(text) {
       if (card) return;
       closeQuick();
