@@ -26,7 +26,7 @@
 
   const map = PI.registerMap({
     id: 'beach',
-    scene: { shadowX: 1.1, shadowY: -.18, shadowTint: [.76, .62, .74], deepTint: [.6, .46, .6], sprites: [1, .8, .8] }, // a low sun; sprites take the sunset glow
+    scene: { shadowX: .6, shadowY: -.1, shadowTint: [.82, .7, .78], deepTint: [.66, .52, .64], sprites: [1, .8, .8] }, // a low sun; sprites take the sunset glow
     start: { x: 0, y: -2 },
     grass: [150, 138, 80], grassDensity: .2,
     shoreAt, crowns: [],

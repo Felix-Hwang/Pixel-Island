@@ -1,5 +1,5 @@
 'use strict';
-// Level marks: three star slots above every creature. The stars are one 9 x 9 star in the colours and shading of
+// Level marks: three slots above every creature, a star for each filled one and a small dot for each empty one. The stars are one 9 x 9 star in the colours and shading of
 // an RD Flow 64 star, recoloured per tier (star0-star3, star-empty in the atlas; see tools/sprites/pack.py). Levels 1-3 fill green stars, 4-6 blue, 7-9 yellow, and level 10 shows
 // three red stars. Until the atlas has loaded, a small bitmap star stands in.
 // Above the stars, small icons show the effects a creature is under (see PI.statusOf).
@@ -33,7 +33,7 @@
     }
     return out;
   }
-  const star = sprite(STAR), icons = {};
+  const star = sprite(STAR), dot = sprite(['X']), icons = {};
   for (const key of Object.keys(ICONS)) icons[key] = sprite(ICONS[key]);
   const tierTones = TIERS.map(tones), emptyTones = tones(EMPTY), iconTones = {};
   function paint(pixels, left, top, three) {
@@ -57,12 +57,19 @@
   St.draw = c => {
     const cx = Math.round(G.sx(c.x)), head = Math.round(G.sy(c.y, PI.builder.headHeight(c)));
     const n = St.filled(c.lv), tier = St.tier(c.lv);
-    const lit = art[tier] || (art[tier] = G.spritePixels('star' + tier)), empty = art.e || (art.e = G.spritePixels('star-empty'));
+    const lit = art[tier] || (art[tier] = G.spritePixels('star' + tier));
     let top = head - 11;
-    if (lit && empty) { // right to left, so lit stars overlap empty ones
-      top = head - lit.h - 2;
-      for (let i = 2; i >= 0; i--) putArt(i < n ? lit : empty, cx - (lit.w >> 1) + (i - 1) * 8, top);
-    } else for (let i = 2; i >= 0; i--) paint(star, cx - 11 + i * 8, top, i < n ? tierTones[tier] : emptyTones);
+    const gap = lit ? lit.w - 1 : 8, width = n * gap + (3 - n) * 4, left = cx - (width >> 1);
+    if (lit) top = head - lit.h - 2;
+    for (let i = 0; i < 3; i++) {
+      if (i < n) {
+        if (lit) putArt(lit, left + i * gap, top); else paint(star, left + i * gap, top, tierTones[tier]);
+        continue;
+      }
+      // an empty slot: a 3 x 3 dot level with the middle of the stars
+      const dx = left + n * gap + (i - n) * 4 + 1, dy = top + (lit ? lit.h >> 1 : 3) - 1;
+      paint(dot, dx, dy, emptyTones);
+    }
     const status = PI.statusOf(c).filter(key => c.isPlayer || !FROM_GROUND.includes(key)).slice(0, 2), beat = Math.floor(PI.state.time * 5) % 2;
     status.forEach((key, i) => {
       const three = iconTones[key] || (iconTones[key] = tones(PI.statusColors[key]));

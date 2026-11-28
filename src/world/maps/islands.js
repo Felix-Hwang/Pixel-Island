@@ -36,7 +36,7 @@
 
   const map = PI.registerMap({
     id: 'islands',
-    scene: { shadowX: 1.2, shadowY: -.1, shadowTint: [.6, .62, .8] },
+    scene: { shadowX: .65, shadowY: -.06, shadowTint: [.72, .74, .88] },
     start: { x: 0, y: -6 },
     centre: ISLES[0], bars: BARS, sandAt, barAt, terrain,
     // The current would carry everything round the island, so AI creatures swim against most of it and keep

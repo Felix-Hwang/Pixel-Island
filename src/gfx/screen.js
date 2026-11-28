@@ -7,7 +7,7 @@
   const U = 10, TILT = Math.PI / 5, SIN = Math.sin(TILT), COS = Math.cos(TILT);
   // SPRITE: pixels of map-object sprites, which bring their own outline and shading (sprite.js)
   const KIND = { EMPTY: 0, GROUND: 1, GRASS: 2, PROP: 3, BODY: 4, SPRITE: 5 };
-  const DEFAULT_SCENE = { shadowX: 1.25, shadowY: -.1, shadowTint: [.56, .53, .74], deepTint: [.38, .35, .58] };
+  const DEFAULT_SCENE = { shadowX: .65, shadowY: -.06, shadowTint: [.68, .65, .82], deepTint: [.5, .47, .68] };
   // W, H, col, dep, kind, mask, ox, oy always describe the buffers being drawn into right now.
   // offX, offY: where that buffer's top-left pixel sits on the map (0, 0 while baking).
   const G = PI.gfx = { U, SIN, COS, KIND, scene: { ...DEFAULT_SCENE }, W: 0, H: 0, ox: 0, oy: 0, offX: 0, offY: 0, MW: 0, MH: 0, VW: 0, VH: 0, subX: 0, subY: 0 };

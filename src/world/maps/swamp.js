@@ -26,7 +26,7 @@
 
   PI.registerMap({
     id: 'swamp',
-    scene: { shadowX: .85, shadowY: -.05, shadowTint: [.6, .64, .86], deepTint: [.44, .48, .72], sprites: [.5, .58, .82] }, // short moon shadows; sprites in moonlight
+    scene: { shadowX: .5, shadowY: -.04, shadowTint: [.6, .64, .86], deepTint: [.44, .48, .72], sprites: [.5, .58, .82] }, // short moon shadows; sprites in moonlight
     start: { x: -12, y: 0 },
     grass: [50, 104, 78], grassDensity: .13,
     riverX, riverWidth, riverAt,

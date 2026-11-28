@@ -21,7 +21,7 @@
 
   PI.registerMap({
     id: 'mountain',
-    scene: { shadowX: 1.1, shadowY: -.12 },
+    scene: { shadowX: .6, shadowY: -.07 },
     start: { x: 0, y: 18 },
     grass: [84, 138, 70], grassDensity: .17,
     treeline, high,

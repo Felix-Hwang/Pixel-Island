@@ -34,7 +34,7 @@
 
   const map = PI.registerMap({
     id: 'market',
-    scene: { shadowX: 1.15, shadowY: -.1 },
+    scene: { shadowX: .62, shadowY: -.06 },
     start: { x: 2, y: 1 },
     grass: [120, 152, 80], grassDensity: .14,
     onStreet,

@@ -28,7 +28,7 @@
     }
   };
   // blades grow on every map pixel marked KIND.GRASS; tones: five packed colours, dark to light
-  G.growGrass = (tones, density = .16) => {
+  G.growGrass = (tones, density = .11) => {
     const dark = Array.from(tones, c => { const [r, g, b] = G.unpack(c); return G.pack(r * .56, g * .53, b * .74); });
     const W = G.W, H = G.H;
     for (let py = 4; py < H; py++) {
@@ -39,7 +39,7 @@
         tufts.push({
           px, py, i, tones, dark, h: 1 + (G.rand2(px + 91, py * 2) * 3 | 0), base: Math.round(G.noise(px * .09, py * .18) * 2.2),
           phase: px * .11 + py * .19 + G.rand2(px, py) * .9,
-          bloom: G.rand2(px * 7 + 3, py + 5) < .02 ? (G.rand2(px, py + 77) > .5 ? G.pack(250, 246, 226) : G.pack(242, 202, 88)) : 0,
+          bloom: G.rand2(px * 7 + 3, py + 5) < .006 ? (G.rand2(px, py + 77) > .5 ? G.pack(250, 246, 226) : G.pack(242, 202, 88)) : 0,
         });
       }
     }
