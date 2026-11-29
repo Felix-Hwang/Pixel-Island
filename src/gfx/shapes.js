@@ -16,6 +16,7 @@
   let slabOn = false, slabY = 0, slabK = 1;
   G.slab = (y, k = .15) => { slabOn = true; slabY = y; slabK = k; };
   G.noSlab = () => { slabOn = false; };
+  G.slabK = () => slabOn ? slabK : 1;
   G.bodyDepth = (y, z) => (slabOn ? slabY + (y - slabY) * slabK : y) * COS + z * SIN;
   G.record = () => { rec = []; };
   G.stopRecord = () => { const out = rec; rec = null; return out; };

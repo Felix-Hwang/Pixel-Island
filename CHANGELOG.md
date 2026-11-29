@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- All nine dinosaurs are rebuilt as pixel 3D (voxel) models, each shaped and painted after its own artwork, with crisp pixels at every size.
 - Every dinosaur now has its own action, stronger than before and with more effects: Pounce, Horn call, Head-butt, Horn charge, Club tail, Spike spin, Tyrant roar, Jaw snap and Tree shake.
 - Argentinosaurus is gone; it looked too much like Brachiosaurus. Nine dinosaurs remain.
 - The empty nest disappears a few seconds after hatching.
