@@ -10,5 +10,4 @@ PI.i18n.species.zh = {
   tyrannosaurus: '霸王龙',
   spinosaurus: '棘龙',
   brachiosaurus: '腕龙',
-  argentinosaurus: '阿根廷龙',
 };

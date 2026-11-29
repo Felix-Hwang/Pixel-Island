@@ -185,4 +185,5 @@ module.exports = {
     sparkle(m, 1.7, ['G7', 'E7', 'C8', 'G7', 'C7', 'E7', 'G7', 'C8'], .12, .25);
   }],
   ...require('./sfx-world'),
+  ...require('./sfx-skills'),
 };

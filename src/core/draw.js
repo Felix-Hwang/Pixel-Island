@@ -5,7 +5,7 @@
   const cam = L.cam, trail = L.trail, pulse = L.pulse;
   const BERRY = Gm.berryColors.map(c => G.ramp(c)), LEAF = G.ramp([84, 170, 80]);
   const RING = G.pack(255, 255, 255), DANGER = G.pack(226, 60, 52), GOLD = [255, 220, 90];
-  const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255);
+  const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255), SHELL = G.pack(190, 205, 225), FALL = .45;
   const PREY = G.pack(120, 226, 96), HUNTER = G.pack(236, 64, 52), GOLDEN = G.ramp([255, 206, 48]);
   const EYES = G.pack(246, 236, 130), HUNTER_EYES = G.pack(255, 96, 64);
   // cracks spreading over the egg before it hatches: [from (share of the hatch time), rows, dx, dy from the egg's middle]
@@ -156,7 +156,7 @@
       Fx.glow(p.x, p.y, p.lift + p.r, 16 + u * 22, .6 + u * .4);
     }
     const dt = Math.min(.05, Math.max(0, t - lastDraw)); lastDraw = t;
-    if (S.nest && G.visible(S.nest.x, S.nest.y, 30) && !(p && p.hatch)) G.sprite('nest', S.nest.x, S.nest.y, { shadow: 'contact' });
+    if (S.nest && G.visible(S.nest.x, S.nest.y, 30) && !(p && p.hatch) && !(S.nest.until - t < 1 && Math.floor(t * 10) % 2)) G.sprite('nest', S.nest.x, S.nest.y, { shadow: 'contact' });
     if (p && S.phase === 'play' && (p.boost > 0 || PI.statusOf(p).includes('fast')) && !p.ride) {
       if (Math.floor(t * 30) % 2) for (let n = 2; n < trail.length; n += 2) B.draw(Object.assign({}, p, trail[n], { pop: 0, sq: 0 }), t, { ghost: true, shadow: false });
     } else trail.length = 0;
@@ -175,7 +175,9 @@
     if (S.golden) drawGolden(S.golden, t);
     for (const m of S.morsels) {
       if (!G.visible(m.x, m.y, 10)) continue;
-      const r = .3, z = r + .08 + Math.round(Math.sin(Math.floor(t * 6) / 6 * 3 + m.bob)) * .1;
+      if (m.until && (t < m.drop || (m.until - t < 2 && Math.floor(t * 8) % 2))) continue;
+      const fall = m.until ? Math.max(0, 1 - (t - m.drop) / FALL) ** 2 * 5 : 0;
+      const r = .3, z = r + .08 + fall + Math.round(Math.sin(Math.floor(t * 6) / 6 * 3 + m.bob)) * .1;
       G.ball(m.x, m.y, z, r, BERRY[m.hue], G.STYLE.GLOSS, G.KIND.BODY);
       G.ball(m.x + r * .5, m.y, z + r * 1.05, r * .42, LEAF, G.STYLE.FLAT, G.KIND.BODY);
       G.shadowBlob(m.x, m.y, 0, r * .9, 2);
@@ -196,6 +198,7 @@
       if (S.phase === 'play' && p.invuln > 0 && !p.morph) {
         G.groundRing(p.x, p.y, p.r + .35 + Math.min(1, p.invuln / cfg.invincible) * 1.3, G.pack(GOLD[0], GOLD[1], GOLD[2]), 0, 0);
       }
+      if (S.phase === 'play' && p.shell > 0 && !(p.shell < 1.5 && Math.floor(t * 8) % 2)) for (const r of [.55, .7]) G.groundRing(p.x, p.y, p.r + r, SHELL, 0, 0);
       const effect = S.phase === 'play' && PI.statusOf(p)[0];
       if (effect) {
         const rgb = PI.statusColors[effect];

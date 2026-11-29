@@ -10,5 +10,4 @@ PI.i18n.facts.ms = {
   tyrannosaurus: 'Tyrannosaurus mempunyai antara gigitan terkuat haiwan darat dan boleh menghancurkan tulang. Kaki depannya pendek tetapi sangat berotot.',
   spinosaurus: 'Spinosaurus mempunyai layar setinggi lebih 1.5 m di belakangnya. Ia berenang dengan ekor seperti dayung dan memburu ikan besar.',
   brachiosaurus: 'Kaki depan Brachiosaurus lebih panjang daripada kaki belakangnya, jadi lehernya menjulang tinggi. Seperti zirafah, ia makan daun di puncak pokok.',
-  argentinosaurus: 'Argentinosaurus seberat lebih 70 tan, antara haiwan darat paling berat pernah wujud. Tulang belakangnya berongga seperti sarang lebah supaya lebih ringan.',
 };

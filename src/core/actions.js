@@ -1,5 +1,5 @@
 'use strict';
-// The player's action, the throw-back that guards a safe moment, the golden fruit and the player's timers.
+// The throw-back that guards a safe moment, the golden fruit and the player's timers.
 (() => {
   const cfg = PI.config, S = PI.state, I = PI.island, Fx = PI.fx, Gm = PI.game;
   const GOLD = [255, 220, 90];
@@ -24,8 +24,9 @@
     Fx.shake(cfg.shake.bump, .15);
     PI.audio.play('sfx_guard_burst');
   };
+  // a charging or spinning player hits q
   function bashed(p, q, dx, dy, d) {
-    const k = cfg.skills.bash, nx = d ? dx / d : 1, ny = d ? dy / d : 0;
+    const k = cfg.skills[p.sp.skill], nx = d ? dx / d : 1, ny = d ? dy / d : 0;
     q.kx = nx * k.knock; q.ky = ny * k.knock; q.stun = Math.max(q.stun, k.stun); q.ai.restUntil = S.time + k.stun + 1;
     q.sqv += 10; q.pop = .4;
     Fx.burst(q.x, q.y, q.r, [255, 255, 255], 12, 6);
@@ -34,51 +35,11 @@
     Fx.shake(cfg.shake.eat, .15);
     S.freeze = Math.max(S.freeze, cfg.hitStop.eat);
     PI.audio.play('sfx_bash_hit', { gap: .1 });
-  }
-  // The player's action, by species (config.skills). Returns false when it is not ready.
-  Gm.skill = () => {
-    const p = S.player;
-    if (S.phase !== 'play' || !p || p.hatch || p.ride || p.cool > 0 || p.stun > 0) return false;
-    const kind = p.sp.skill, k = cfg.skills[kind], top = PI.builder.headHeight(p);
-    if (!k) return false;
-    p.cool = k.cool;
-    const input = PI.input.read(), len = Math.hypot(input.x, input.y);
-    const dx = len > .1 ? input.x / len : Math.cos(p.face), dy = len > .1 ? input.y / len : Math.sin(p.face);
-    if (kind === 'dash' || kind === 'bash') {
-      p.boost = k.time; p.burst = k.speed;
-      if (kind === 'bash') p.bash = k.time;
-      const v = p.speed * k.speed;
-      p.vx = dx * v; p.vy = dy * v; p.face = Math.atan2(dy, dx); p.sqv -= 8;
-      Fx.puff(p.x, p.y, [230, 230, 230], 6, 1.3);
-      Fx.ring(p.x, p.y, p.r * .5, p.r + 2, [255, 255, 255], .25);
-      PI.audio.play(kind === 'bash' ? 'sfx_bash' : 'sfx_dash', { gap: .1 });
-    } else if (kind === 'roar') {
-      shove(p, k.range, { stun: k.stun, rest: k.rest });
-      Fx.ring(p.x, p.y, p.r, k.range, GOLD, .45);
-      Fx.ring(p.x, p.y, p.r, k.range * .6, [255, 255, 255], .35);
-      Fx.shake(4, .4);
-      p.sqv += 10; p.pop = .4;
-      Fx.stars(p.x, p.y, top, GOLD, 6, 5);
-      PI.audio.play('sfx_roar');
-    } else if (kind === 'sweep') {
-      shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
-      p.invuln = Math.max(p.invuln, k.safe);
-      Fx.ring(p.x, p.y, p.r * .5, k.range + p.r, [255, 255, 255], .3);
-      Fx.burst(p.x, p.y, top * .4, [255, 255, 255], 12, 5);
-      Fx.shake(3, .2);
-      PI.audio.play('sfx_sweep');
-    } else if (kind === 'stomp') {
-      shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
-      shove(p, k.range, { stun: k.still }, c => c.lv < p.lv);
-      Fx.ring(p.x, p.y, p.r, k.range + p.r, [214, 190, 150], .45);
-      Fx.puff(p.x, p.y, S.map.dust || [200, 190, 170], 10, 1.8);
-      Fx.shake(6, .35);
-      p.sqv -= 12;
-      PI.audio.play('sfx_ground_pound');
+    if (k.wave) {
+      shove(q, k.wave + q.r, { knock: 8, stun: k.waveStun, rest: 2 }, c => c !== q && c.lv >= p.lv);
+      Fx.ring(q.x, q.y, q.r, k.wave + q.r, [255, 236, 120], .35);
     }
-    PI.ui.hud.skill();
-    return true;
-  };
+  }
   function feastGolden(p) {
     const g = S.golden;
     S.golden = null; S.goldenIn = nextGolden();
@@ -109,6 +70,7 @@
   function timers(p, dt) {
     const was = p.cool > 0;
     p.cool = Math.max(0, p.cool - dt); p.boost = Math.max(0, p.boost - dt); p.bash = Math.max(0, p.bash - dt);
+    Gm.skillTimers(p, dt);
     if (p.fury > 0 && (p.fury -= dt) <= 0) { p.fury = 0; PI.audio.play('sfx_status_end'); PI.ui.hud.update(); }
     if (was && !p.cool) {
       Fx.ring(p.x, p.y, p.r + 1.5, p.r * .5, [255, 255, 255], .25);

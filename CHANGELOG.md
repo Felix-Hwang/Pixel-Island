@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Every dinosaur now has its own action, stronger than before and with more effects: Pounce, Horn call, Head-butt, Horn charge, Club tail, Spike spin, Tyrant roar, Jaw snap and Tree shake.
+- Argentinosaurus is gone; it looked too much like Brachiosaurus. Nine dinosaurs remain.
+- The empty nest disappears a few seconds after hatching.
+- The action button no longer shows a name under it.
+
 ## 2.0 (2026-11-29)
 
 Pixel Island 2.0 is built around one dinosaur: you hatch it from an egg and raise it from level 1 to level 10.

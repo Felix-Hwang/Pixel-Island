@@ -75,6 +75,7 @@
       rush: 0, hunted: 0,     // the player only: extra share of speed while chased, and seconds chased so far (rush() in senses.js)
       cool: 0, boost: 0, burst: 1, bash: 0, // the player only: skill cooldown, seconds and speed factor of a dash, seconds of a bash
       fury: 0,                // the player only: seconds left of the golden fruit
+      pounce: 0, shell: 0, haste: 0, hasteBy: 1, spin: 0, spinA: 0, pulse: 0, // the player only: skill timers (skills.js)
 
       leaving: 0,             // until this time it walks off screen to make room for new neighbours
       passSide: 0,            // the side (1 or -1) on which it last stepped round an obstacle
@@ -108,7 +109,7 @@
     if (c.stun > 0) out.push('stun');
     if (m.safe) out.push('safe');
     if (m.hidden) out.push('hidden');
-    if (m.speed > 1.05 || c.rush > .02) out.push('fast');
+    if (m.speed > 1.05 || c.rush > .02 || c.haste > 0) out.push('fast');
     if (m.speed < .92) out.push('slow');
     if (m.food > 0) out.push('feast');
     if (m.accel < .5) out.push('slip');

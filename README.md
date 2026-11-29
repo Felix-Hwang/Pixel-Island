@@ -21,7 +21,7 @@ Each round draws a random dinosaur and a colour, and the colour gives you one po
 
 ## Controls
 
-Move with the arrow keys or WASD, or press anywhere and drag. Space, Shift, J or the button at the bottom right uses your dinosaur's action, such as a dash or a roar. Esc or P pauses the game.
+Move with the arrow keys or WASD, or press anywhere and drag. Space, Shift, J or the button at the bottom right uses your dinosaur's action, such as a pounce or a roar. Esc or P pauses the game.
 
 ## Maps
 

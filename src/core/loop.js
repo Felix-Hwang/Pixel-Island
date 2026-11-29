@@ -99,6 +99,7 @@
     const p = S.player, calm = S.time < S.calmUntil;
     if (p && playing) PI.ai.rush(p, dt);
     if (p && p.hatch) hatching(p, dt);
+    if (S.nest && S.nest.until && S.time > S.nest.until) { Fx.puff(S.nest.x, S.nest.y, L.dust(), 6, 1.2); S.nest = null; }
     for (const c of S.all()) {
       const m = Wd.mods(c);
       if (c.stun > 0) c.stun -= dt;
@@ -107,7 +108,7 @@
       if (c.alert > 0) c.alert -= dt;
       if (c.leaving && S.time > c.leaving) c.leaving = 0; // it did not get away in time, so it stays
       if (c.ride) { B.tick(c, dt, 0, 0, 0); continue; } // it is being carried, and the interaction sets its position
-      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1) * (c.boost > 0 ? c.burst : 1);
+      const top = c.speed * m.speed * (1 + c.rush) * PI.perk(c, 'speed', 1) * (c.boost > 0 ? c.burst : 1) * (c.haste > 0 ? c.hasteBy : 1);
       v.x = 0; v.y = 0;
       if (!(c.stun > 0) && !(c.bounce > 0)) {
         if (c.isPlayer) {
@@ -149,6 +150,7 @@
     if (ticks(h.t / cfg.hatch) !== ticks(before / cfg.hatch)) PI.audio.play('sfx_egg_tick', { gap: .05, rate: .9 + h.t / cfg.hatch * .4, volume: .7 });
     if (h.t < cfg.hatch) return;
     p.hatch = null;
+    if (S.nest) S.nest.until = S.time + cfg.nestStays;
     p.sqv += 14; p.pop = .5;
     const top = B.headHeight(p) * .5;
     Fx.burst(p.x, p.y, top, SHELL, 26, 6.5);

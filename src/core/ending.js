@@ -35,7 +35,7 @@
     closeRound(p.lv, true);
     S.phase = 'finale'; S.finaleAt = S.time; S.apexAt = 0;
     S.morsels = []; S.respawns = [];
-    p.invuln = 1e9; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0; p.morph = null; p.boost = 0; p.bash = 0; p.fury = 0; S.golden = null;
+    p.invuln = 1e9; p.vx = 0; p.vy = 0; p.kx = 0; p.ky = 0; p.morph = null; p.boost = 0; p.bash = 0; p.fury = 0; p.spin = 0; p.haste = 0; p.shell = 0; S.golden = null;
     for (const c of S.creatures) c.doom = S.time + .25 + Math.min(1.7, Math.hypot(c.x - p.x, c.y - p.y) * .07);
     Fx.shake(cfg.shake.finale, .7);
     Fx.flash(.7, .4);

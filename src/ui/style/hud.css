@@ -64,7 +64,6 @@
 #skill.ready .ring { @media (prefers-reduced-motion: no-preference) { animation: ready 1.6s ease-in-out infinite; } }
 @keyframes ready { 50% { box-shadow: inset 0 -6px 0 rgba(20, 32, 80, .25), inset 0 4px 0 rgba(255, 255, 255, .6), 0 5px 0 var(--navy), 0 0 0 8px rgba(255, 210, 58, .35); } }
 #skill:active .ring { transform: translateY(3px) scale(.96); }
-#skill .name { font-size: 13px; font-weight: 900; text-shadow: var(--ol); }
 #skill kbd { position: absolute; top: -6px; left: -10px; z-index: 2; padding: 1px 6px; font: 900 10px/1.4 ui-monospace, Consolas, monospace; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 6px; }
 @media (pointer: coarse) { #skill kbd { display: none; } }
 
@@ -81,7 +80,6 @@
   #map-name { font-size: 12px; }
   #skill .ring { width: 66px; height: 66px; }
   #skill .icon { width: 27px; height: 27px; }
-  #skill .name { font-size: 11px; }
   .toast { font-size: 12px; }
 }
 #stick-base, #stick-knob { position: fixed; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 2; }

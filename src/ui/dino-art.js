@@ -25,7 +25,7 @@
     img.src = file(sp.id);
   }));
   // the middle of each face in the 64 px pictures, which all look right; the HUD portrait crops around it
-  const HEAD = { ankylosaurus: [51, 36], argentinosaurus: [52, 28], brachiosaurus: [44, 13], pachycephalosaurus: [31, 24], parasaurolophus: [50, 30],
+  const HEAD = { ankylosaurus: [51, 36], brachiosaurus: [44, 13], pachycephalosaurus: [31, 24], parasaurolophus: [50, 30],
     spinosaurus: [52, 37], stegosaurus: [53, 44], triceratops: [46, 33], tyrannosaurus: [50, 19], velociraptor: [52, 21] };
   const FACE = 32, faces = {};
   function recolor(data, color) {

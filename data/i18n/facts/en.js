@@ -10,5 +10,4 @@ PI.i18n.facts.en = {
   tyrannosaurus: 'Tyrannosaurus had one of the strongest bites of any land animal and could crush bone. Its arms were short but very muscular.',
   spinosaurus: 'Spinosaurus carried a sail more than 1.5 m tall on its back. It swam with a paddle-like tail and hunted large fish.',
   brachiosaurus: 'Brachiosaurus had front legs longer than its hind legs, so its neck rose high. Like a giraffe, it ate leaves from the tops of trees.',
-  argentinosaurus: 'Argentinosaurus weighed more than 70 tonnes, one of the heaviest land animals ever. Its backbones were hollow like a honeycomb, which kept them light.',
 };

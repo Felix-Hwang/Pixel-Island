@@ -10,5 +10,4 @@ PI.i18n.species.en = {
   tyrannosaurus: 'T-Rex',
   spinosaurus: 'Spino',
   brachiosaurus: 'Brachio',
-  argentinosaurus: 'Argentino',
 };

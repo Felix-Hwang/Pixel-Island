@@ -72,6 +72,7 @@ PI.config = {
   overDelay: 1.6,          // seconds the camera follows the killer before the game-over panel opens
   morph: 1.2,              // seconds of the flash when a round starts above level 1
   hatch: 1.3,              // seconds from the start of a round until the egg bursts
+  nestStays: 3,            // seconds the empty nest stays after hatching; it blinks for the last one
   apexDelay: 30,           // seconds at level 10 before the ending
   finale: 5,               // seconds of the ending
   shake: { eat: 2.5, evolve: 5, over: 8, bump: 2, finale: 6, hurt: 6 }, // game pixels
@@ -89,12 +90,17 @@ PI.config = {
   // faster than the player, so a sidestep dodges it.
   lunge: { range: 3.2, windup: .4, pace: 1.35, time: .45, rest: 3 },
   // The player's action (data/species.js skill). cool: seconds between uses. Ranges in units, times in seconds.
+  // Ranges are added to the player's radius, so they grow with it.
   skills: {
-    dash: { cool: 3, time: .35, speed: 2.1 },
-    bash: { cool: 5, time: .4, speed: 1.8, knock: 14, stun: 1.3 },
-    roar: { cool: 9, range: 6, stun: 1.6, rest: 3 },
-    sweep: { cool: 5, range: 2.8, knock: 16, stun: .9, safe: .6 },
-    stomp: { cool: 7, range: 4.5, knock: 10, stun: .6, still: 1.2 },
+    pounce: { cool: 3, time: .4, speed: 2.4, reach: 1.8 },            // reach: bite reach factor while pouncing
+    call: { cool: 9, range: 7, knock: 8, stun: .5, rest: 4, haste: 3, pace: 1.3 },
+    bash: { cool: 5, time: .4, speed: 2.1, knock: 18, stun: 1.8, wave: 2.6, waveStun: 1 }, // wave: stuns those near the one hit
+    charge: { cool: 7, time: .9, speed: 1.75, knock: 20, stun: 1.5 },
+    club: { cool: 6, range: 3, knock: 22, stun: 1.5, safe: .6, shell: 5 }, // shell: seconds a block of the next bite lasts
+    spin: { cool: 7, time: 1.4, range: 2, knock: 14, stun: 1, every: .2, turn: 22 },
+    roar: { cool: 10, range: 7, knock: 5, stun: 2, rest: 5, scare: 2.5 }, // scare: seconds lower creatures freeze
+    snap: { cool: 6, range: 4, cone: .75, knock: 16, stun: 1.4 },     // cone: half-angle in radians
+    shake: { cool: 10, range: 4, knock: 12, stun: 1, berries: 3, life: 9 },
   },
   // A golden fruit lets the player eat creatures one level higher for fury seconds; they are worth bonus food.
   golden: { every: [35, 55], life: 22, fury: 6, bonus: 1, near: [9, 18] },

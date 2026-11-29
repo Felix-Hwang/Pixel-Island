@@ -33,7 +33,6 @@
       if (!p || S.phase !== 'play') { hud.hidden = true; skill.hidden = true; return; }
       hud.hidden = false;
       skill.hidden = !PI.config.skills[p.sp.skill];
-      skill.querySelector('.name').textContent = PI.t('skill.' + p.sp.skill + '.n');
       const icon = skill.querySelector('.icon');
       if (icon.dataset.key !== p.sp.skill && PI.config.skills[p.sp.skill]) { icon.dataset.key = p.sp.skill; icon.src = PI.ui.stars.image('skill', p.sp.skill); }
       skill.setAttribute('aria-label', PI.t('skill.' + p.sp.skill + '.n') + ': ' + PI.t('skill.' + p.sp.skill + '.d'));

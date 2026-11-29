@@ -50,12 +50,14 @@
   // A level-1 player has nothing lower to eat, so some berries always stay near the screen.
   function stockMorsels(first) {
     const p = S.player, lv = p ? p.lv : 1, want = cfg.morsels[lv] || 0;
-    while (S.morsels.length > want) S.morsels.pop();
-    while (S.morsels.length < want) addMorsel();
+    const wild = () => S.morsels.filter(m => !m.until).length; // berries shaken down by a skill are not counted
+    while (wild() > want) S.morsels.splice(S.morsels.findLastIndex(m => !m.until), 1);
+    while (wild() < want) addMorsel();
     if (!want || !p) return;
     for (let pass = 0; pass < (first ? cfg.morselsNear[lv] : 1); pass++) {
       let near = 0, far = 0, farthest = 0;
       S.morsels.forEach((m, n) => {
+        if (m.until) return;
         const d = Math.hypot(m.x - p.x, m.y - p.y);
         if (first ? d < cfg.morselReach : G.visible(m.x, m.y, 90)) near++;
         if (d > farthest) { farthest = d; far = n; }

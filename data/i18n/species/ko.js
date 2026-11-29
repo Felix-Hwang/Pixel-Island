@@ -10,5 +10,4 @@ PI.i18n.species.ko = {
   tyrannosaurus: '티라노',
   spinosaurus: '스피노',
   brachiosaurus: '브라키오',
-  argentinosaurus: '아르젠티노',
 };

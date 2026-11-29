@@ -143,6 +143,7 @@
   function eat(c) {
     const p = S.player, luck = lucky(c.x, c.y, c.r), gain = 1 + p.mods.food + luck + (c.lv >= p.lv ? cfg.golden.bonus : 0);
     if (p.lv >= 10) { S.feast += gain; PI.ui.hud.update(); }
+    if (p.pounce > 0) Gm.pounced(p);
     PI.loop.swallow(c);
     S.creatures.splice(S.creatures.indexOf(c), 1);
     S.respawns.push(cfg.respawnDelay);
@@ -150,6 +151,7 @@
     if (!luck) PI.ui.toast.flash(PI.t('card.eat', PI.describe(c)));
     Gm.addFood(gain);
   }
+  Gm.eat = eat;
   function hurt(p, q) {
     p.hp--; p.heal = 0;
     if (p.hp <= 0) return Gm.over(q);
@@ -191,7 +193,7 @@
   // The player eats from config.eatReach (further in orange); every other contact uses config.touchReach.
   Gm.collide = () => {
     const list = S.all(), playing = S.phase === 'play', deadly = PI.settings.get('chase') !== 'peace';
-    const mouth = cfg.eatReach * PI.perk(S.player, 'mouth', 1);
+    const mouth = cfg.eatReach * PI.perk(S.player, 'mouth', 1) * (S.player && S.player.pounce > 0 ? cfg.skills.pounce.reach : 1);
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
       const p = list[a], q = list[b];
       if (p.ride || q.ride) continue;
@@ -203,7 +205,7 @@
       if (bites) { eat(q); return Gm.collide(); }
       if (d >= min) continue;
       if (playing && p.isPlayer && p.bash > 0 && q.lv >= p.lv && !(q.stun > 0)) { Gm.bashed(p, q, dx, dy, d); continue; }
-      if (deadly && playing && p.isPlayer && q.lv > p.lv && !PI.canEat(p, q) && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) { hurt(p, q); if (S.phase !== 'play') return; continue; }
+      if (deadly && playing && p.isPlayer && q.lv > p.lv && !PI.canEat(p, q) && !(p.invuln > 0) && !p.mods.safe && !(q.stun > 0)) { if (p.shell > 0) { Gm.blocked(p, q); continue; } hurt(p, q); if (S.phase !== 'play') return; continue; }
       const nx = d ? dx / d : 1, ny = d ? dy / d : 0, push = (min - d) / 2;
       if (playing && p.isPlayer && push > .04) PI.audio.play('sfx_push', { gap: .5, volume: .6 });
       const pw = p.isPlayer ? .3 : 1, qw = q.isPlayer ? .3 : 1;
@@ -214,6 +216,7 @@
     if (p && playing && !p.ride && S.golden && Math.hypot(S.golden.x - p.x, S.golden.y - p.y) < (p.r + .6) * PI.perk(p, 'mouth', 1)) Gm.feastGolden(p);
     if (p && playing && !p.ride) for (let n = S.morsels.length - 1; n >= 0; n--) {
       const m = S.morsels[n];
+      if (m.until && S.time < m.drop + .45) continue; // still falling
       if (Math.hypot(m.x - p.x, m.y - p.y) >= (p.r + .5) * PI.perk(p, 'mouth', 1)) continue;
       S.morsels.splice(n, 1);
       const gain = 1 + lucky(m.x, m.y, .3);

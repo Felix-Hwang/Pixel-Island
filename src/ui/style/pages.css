@@ -12,7 +12,7 @@
 .reel .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .reel-name { min-height: 1.3em; font-size: 19px; font-weight: 900; text-align: center; color: var(--navy); }
 .reel .spark { position: absolute; left: 50%; top: 38%; border: 2px solid var(--navy); border-radius: 2px; pointer-events: none; }
-.ticker { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; width: 100%; }
+.ticker { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: 100%; }
 .ticker img { width: 100%; height: auto; aspect-ratio: 1; opacity: .4; background: var(--well); border-radius: 8px; image-rendering: pixelated; }
 .ticker img[aria-current="true"] { opacity: 1; background: var(--yellow); box-shadow: 0 0 0 2px var(--navy); }
 .swatches.spin { display: flex; gap: 4px; width: 100%; }
