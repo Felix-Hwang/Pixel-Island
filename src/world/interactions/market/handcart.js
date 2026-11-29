@@ -21,21 +21,11 @@ PI.registerInteraction('market', 'handcart', {
     }
   },
   draw(cfg, st) {
-    const G = PI.gfx, K = G.KIND.BODY, wheel = G.ramp([60, 56, 64]), goods = [[226, 84, 76], [244, 190, 66], [90, 170, 110]];
-    const vendor = { shirt: [240, 236, 224], legs: [70, 76, 110], skin: [214, 164, 124], hair: [40, 32, 30], hat: [222, 196, 130] };
+    const G = PI.gfx;
     for (const cart of st.carts) {
-      const x = cart.x, y = cart.y;
-      if (!G.visible(x, y, 50)) continue;
-      const bed = { x, y, z0: .5, z1: 1.1, hx: 1.6, hy: .9, yaw: 0 }, wood = G.ramp([156, 112, 70]);
-      G.box(bed, wood, { kind: K, grain: .7, seed: 3 });
-      G.boxShadow(bed);
-      for (const dx of [-1, 1]) { G.ball(x + dx, y + .92, .42, .42, wheel, G.STYLE.FLAT, K); G.ball(x + dx, y + .96, .42, .14, G.ramp([150, 146, 150]), G.STYLE.FLAT, K); }
-      for (let k = 0; k < 4; k++) G.ball(x - 1.05 + k * .7, y + (k % 2 ? .25 : -.2), 1.42, .42, G.ramp(goods[k % 3]), G.STYLE.FLAT, K);
-      const back = x - cart.dir * 1.6, grip = x - cart.dir * 2.55;
-      for (const side of [.42, -.42]) G.capsule(back, y + side, 1, grip, y + side, 1.45, .08, .08, wood, G.STYLE.FLAT, K);
-      G.capsule(grip, y - .5, 1.45, grip, y + .5, 1.45, .09, .09, wood, G.STYLE.FLAT, K);
-      const step = cart.pause > 0 ? 0 : Math.floor(PI.state.time * 6) % 2 ? 1 : -1;
-      PI.props.person(x - cart.dir * 3.35, y, cart.dir > 0 ? 0 : Math.PI, vendor, { step, push: true, scale: 1.3 }, K);
+      if (!G.visible(cart.x, cart.y, 50)) continue;
+      const stride = cart.pause > 0 ? 0 : Math.floor(PI.state.time * 6) % 2;
+      G.voxel('handcart', cart.x, cart.y, { v: stride, yaw: cart.dir > 0 ? 0 : Math.PI });
     }
   },
 });

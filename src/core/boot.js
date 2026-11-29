@@ -24,7 +24,7 @@
   const splash = document.getElementById('boot'), lang = PI.lang();
   const files = [...(lang ? ['data/i18n/' + lang + '.js', 'data/i18n/species/' + lang + '.js'] : []),
     'src/world/maps/' + first + '.js', ...PI.mapParts[first].map(part => 'src/world/interactions/' + first + '/' + part + '.js')];
-  const jobs = [...files.map(src => () => PI.load(src)), () => G.loadSprites(), () => PI.stack.load()];
+  const jobs = [...files.map(src => () => PI.load(src)), () => G.loadVoxels(), () => PI.stack.load()];
   let done = 0;
   const progress = () => {
     const share = Math.round(done / (jobs.length + 1) * 100);

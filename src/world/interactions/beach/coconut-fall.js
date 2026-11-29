@@ -23,10 +23,10 @@ PI.registerInteraction('beach', 'coconut-fall', {
     }
   },
   draw(cfg, st) {
-    const G = PI.gfx, ramp = G.ramp([112, 78, 50]);
+    const G = PI.gfx;
     for (const nut of st.nuts) {
       if (nut.t < 0) { G.shadowBlob(nut.x, nut.y, 0, .4 + (1 + nut.t / cfg.warn) * .7, 2); continue; }
-      G.ball(nut.x, nut.y, nut.z + .2, .46, ramp, G.STYLE.GLOSS, G.KIND.BODY);
+      G.voxel('coconut', nut.x, nut.y, { z: Math.max(0, nut.z - .25), seed: nut.x, shadow: false });
       G.shadowBlob(nut.x, nut.y, 0, .5, 2);
     }
   },

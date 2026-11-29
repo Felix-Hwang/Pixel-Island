@@ -9,7 +9,7 @@
     document.head.append(s);
   }));
   PI.loadAll = list => Promise.all(list.map(PI.load));
-  PI.needMap = id => Promise.all([PI.loadAll(['src/world/maps/' + id + '.js', ...PI.mapParts[id].map(part => 'src/world/interactions/' + id + '/' + part + '.js')]), PI.gfx.loadSprites()]);
+  PI.needMap = id => Promise.all([PI.loadAll(['src/world/maps/' + id + '.js', ...PI.mapParts[id].map(part => 'src/world/interactions/' + id + '/' + part + '.js')]), PI.gfx.loadVoxels()]);
   PI.needLang = lang => PI.loadAll(['data/i18n/' + lang + '.js', 'data/i18n/species/' + lang + '.js']);
   PI.needFacts = lang => PI.load('data/i18n/facts/' + lang + '.js');
 })();

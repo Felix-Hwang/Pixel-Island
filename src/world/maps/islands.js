@@ -6,7 +6,7 @@
   const SAND = [[230, 222, 198], [240, 233, 210], [247, 242, 224], [253, 250, 238]].map(pack);
   const DAMP = [[206, 204, 178], [218, 214, 188], [228, 224, 198]].map(pack);
   const SEA = [[30, 132, 156], [40, 154, 166], [52, 174, 174], [74, 194, 184], [106, 214, 198], [150, 228, 210]].map(pack);
-  const SPARK = pack([214, 246, 232]);
+  const SPARK = pack([214, 246, 232]), JETTY_SIDE = [[118, 96, 76], [138, 112, 88]].map(pack);
   const ISLES = [{ x: 0, y: -6, rx: 22, ry: 26 }, { x: 34, y: 37, rx: 7, ry: 6 }, { x: -34, y: 33, rx: 6, ry: 5.5 }, { x: -33, y: -43, rx: 6, ry: 5 }, { x: 33, y: -39, rx: 5.5, ry: 5 }];
   const BARS = [{ ax: 14, ay: 15, bx: 29, by: 32.5, w: 1.3 }, { ax: -14, ay: 14.5, bx: -29.5, by: 29, w: 1.3 }];
 
@@ -44,6 +44,13 @@
     start: { x: 0, y: -6 },
     centre: ISLES[0], bars: BARS, sandAt, barAt, terrain,
     water: (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.08,
+    height(x, y) {
+      if (Math.abs(x - JETTY.x) <= JETTY.hx && Math.abs(y - JETTY.y) <= JETTY.hy) return 0;
+      const t = terrain(x, y);
+      return t === 'sand' ? 0 : t === 'bar' ? -.2 : -.5;
+    },
+    wall: 'shore',
+    side: (x, y, z) => Math.abs(x - JETTY.x) <= JETTY.hx && y > JETTY.y - JETTY.hy ? JETTY_SIDE[Math.round(z * 10) & 1] : 0,
     // The current would carry everything round the island, so AI creatures swim against most of it and keep
     // to a small area at a slow pace.
     steady: .85,
@@ -88,7 +95,7 @@
         G.sprite('coral', x, y, { seed: n * 3, shadow: 'contact' });
         I.addCover(x, y, 1);
       });
-      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, kind: G.KIND.GROUND });
       I.clump(REEFS, 4, 5.5, 1.8, 980, shallow(1.1, 2.4), (x, y, n) => lay('seaweed', x, y, n));
       I.scatter(5, 800, 8, (x, y) => sandAt(x, y) < .7, (x, y, n) => {
         lay('towel', x, y, n);

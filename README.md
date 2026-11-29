@@ -25,4 +25,4 @@ Move with the arrow keys or WASD, or press anywhere and drag. Space, Shift, J or
 
 ## Maps
 
-Each round is played on one of five maps chosen at random: Wave Beach, Market Street, Current Isles, Firefly Swamp and Cloud Mountain. Each map has its own terrain, like falling coconuts on the beach or clouds you can ride on the mountain.
+Each round is played on one of five maps chosen at random: Wave Beach, Market Street, Current Isles, Firefly Swamp and Cloud Mountain. Each map has its own terrain, like falling coconuts on the beach or clouds you can ride on the mountain. The ground and everything on it are built from voxels, like the dinosaurs.

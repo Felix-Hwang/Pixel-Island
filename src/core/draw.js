@@ -1,12 +1,11 @@
 'use strict';
 // Draws a frame of the world: creatures, berries, the golden fruit and every marker around the player.
 (() => {
-  const G = PI.gfx, S = PI.state, cfg = PI.config, Wd = PI.world, B = PI.builder, Fx = PI.fx, Gm = PI.game, L = PI.loop;
+  const G = PI.gfx, S = PI.state, cfg = PI.config, Wd = PI.world, B = PI.builder, Fx = PI.fx, L = PI.loop;
   const cam = L.cam, trail = L.trail, pulse = L.pulse;
-  const BERRY = Gm.berryColors.map(c => G.ramp(c)), LEAF = G.ramp([84, 170, 80]);
   const RING = G.pack(255, 255, 255), DANGER = G.pack(226, 60, 52), GOLD = [255, 220, 90];
   const RED = [214, 30, 40], XRAY_EDGE = G.pack(255, 255, 255), SHELL = G.pack(190, 205, 225), FALL = .45;
-  const PREY = G.pack(120, 226, 96), HUNTER = G.pack(236, 64, 52), GOLDEN = G.ramp([255, 206, 48]);
+  const PREY = G.pack(120, 226, 96), HUNTER = G.pack(236, 64, 52);
   const EYES = G.pack(246, 236, 130), HUNTER_EYES = G.pack(255, 96, 64);
   // cracks spreading over the egg before it hatches: [from (share of the hatch time), rows, dx, dy from the egg's middle]
   const CRACK = G.pack(84, 62, 46), CRACK_LIGHT = G.pack(255, 236, 150);
@@ -87,8 +86,7 @@
     if (Math.random() < .15) Fx.sparks(g.x, g.y, .8, [255, 236, 150], 1, .6);
     if (blink) return;
     const z = .55 + Math.round(Math.sin(t * 4)) * .1;
-    G.ball(g.x, g.y, z, .45, GOLDEN, G.STYLE.GLOSS, G.KIND.BODY);
-    G.ball(g.x + .22, g.y, z + .47, .2, LEAF, G.STYLE.FLAT, G.KIND.BODY);
+    G.voxel('golden-fruit', g.x, g.y, { z: z - .45, shadow: false });
     G.shadowBlob(g.x, g.y, 0, .4, 2);
   }
   // A small gold arrow at the screen edge points to a golden fruit out of sight.
@@ -178,8 +176,7 @@
       if (m.until && (t < m.drop || (m.until - t < 2 && Math.floor(t * 8) % 2))) continue;
       const fall = m.until ? Math.max(0, 1 - (t - m.drop) / FALL) ** 2 * 5 : 0;
       const r = .3, z = r + .08 + fall + Math.round(Math.sin(Math.floor(t * 6) / 6 * 3 + m.bob)) * .1;
-      G.ball(m.x, m.y, z, r, BERRY[m.hue], G.STYLE.GLOSS, G.KIND.BODY);
-      G.ball(m.x + r * .5, m.y, z + r * 1.05, r * .42, LEAF, G.STYLE.FLAT, G.KIND.BODY);
+      G.voxel('berry', m.x, m.y, { v: m.hue, z: z - r, shadow: false });
       G.shadowBlob(m.x, m.y, 0, r * .9, 2);
     }
     Wd.draw();

@@ -5,7 +5,7 @@ PI.registerInteraction('market', 'awning-bounce', {
   bake(cfg) {
     cfg.pads.forEach((p, n) => {
       PI.gfx.shadowBlob(p.x, p.y + .2, 0, p.hx * .9, 1);
-      PI.gfx.sprite('trampoline', p.x, p.y + 1.4, { v: n, flat: true, z: .12 });
+      PI.gfx.voxel('trampoline', p.x, p.y, { v: n });
     });
   },
   update(cfg, st, dt) {

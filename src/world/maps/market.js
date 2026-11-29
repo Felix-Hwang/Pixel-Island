@@ -41,6 +41,7 @@
     start: { x: 2, y: 1 },
     grass: [120, 152, 80], grassDensity: .14,
     onStreet,
+    height: (x, y) => onStreet(x, y) ? -.1 : 0,
     temperaments: { passive: .22, neutral: .48, aggressive: .3 },
     styles: { passive: { roam: .6 }, neutral: { pace: 1.05 }, aggressive: { pace: 1.25, notice: 1.25 } },
 
@@ -136,7 +137,7 @@
       I.clump([{ x: 33, y: 53 }, ...PLAZAS.map(p => ({ x: p.x, y: p.y - 3.4 }))], 8, 4.2, 1.3, 1100, (x, y) => inPark(x, y) && !onStreet(x, y) && plazaAt(x, y) > 1.05, (x, y, k) => F.flowers(x, y, FLOWERS[k % 4], 6, k * 3));
       I.scatter(18, 1110, 5, (x, y) => inPark(x, y) && !onStreet(x, y) && free(x, y), (x, y, k) => F.flowers(x, y, FLOWERS[k % 4], 6, k * 3));
       I.scatter(26, 900, 4.5, (x, y) => !onStreet(x, y) && free(x, y), (x, y, k) => F.bush(x, y, .7 + (k % 2) * .15, k * 5 + 1));
-      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, kind: G.KIND.GROUND });
       I.scatter(14, 1130, 9, (x, y) => streets.some(s => Math.abs(y - s.y - s.w + .6) < .3), (x, y, n) => lay('grate', x, y, n));
       I.scatter(10, 1160, 12, onStreet, (x, y, n) => lay('puddle', x, y, n));
       I.scatter(20, 1190, 5, (x, y) => paved(x, y) && free(x, y), (x, y, n) => G.sprite('weeds', x, y, { seed: n, shadow: 'contact' }));

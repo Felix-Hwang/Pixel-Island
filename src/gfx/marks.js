@@ -24,7 +24,7 @@
   // Only bare ground pixels are painted, so it never draws over a body.
   G.groundRing = (x, y, r, color, dashed = 0, phase = 0) => {
     if (!G.visible(x, y, r * U + 4)) return;
-    const cx = G.sx(x), cy = G.sy(y, 0), rx = r * U, ry = r * U * SIN, n = Math.max(12, Math.ceil(rx * 7));
+    const cx = G.sx(x), cy = G.sy(y, G.groundZ(x, y)), rx = r * U, ry = r * U * SIN, n = Math.max(12, Math.ceil(rx * 7));
     for (let k = 0; k < n; k++) {
       if (dashed && ((k + phase) % (dashed * 2) | 0) >= dashed) continue;
       const a = k / n * Math.PI * 2, px = Math.round(cx + Math.cos(a) * rx), py = Math.round(cy + Math.sin(a) * ry);
@@ -36,7 +36,7 @@
   // paint() gets the buffer index and the MAP position, so patterns stay fixed to the ground as the camera moves.
   // ellipse: paint(i, wx, wy, t), t from 0 at the centre to 1 at the rim
   G.groundDisc = (x, y, rx, ry, paint) => {
-    const W = G.W, H = G.H, cx = G.sx(x), cy = G.sy(y, 0), sx = rx * U, sy = ry * U * SIN;
+    const W = G.W, H = G.H, cx = G.sx(x), cy = G.sy(y, G.groundZ(x, y)), sx = rx * U, sy = ry * U * SIN;
     const x0 = Math.max(0, Math.floor(cx - sx)), x1 = Math.min(W - 1, Math.ceil(cx + sx));
     const y0 = Math.max(0, Math.floor(cy - sy)), y1 = Math.min(H - 1, Math.ceil(cy + sy));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
@@ -48,11 +48,11 @@
   };
   // an axis-aligned rectangle: paint(i, wx, wy, u, v) with u, v running -1..1 across it
   G.groundRect = (x, y, hx, hy, paint) => {
-    const W = G.W, H = G.H;
+    const W = G.W, H = G.H, z = G.groundZ(x, y), lift = z * G.COS * U;
     const x0 = Math.max(0, Math.floor(G.sx(x - hx))), x1 = Math.min(W - 1, Math.ceil(G.sx(x + hx)));
-    const y0 = Math.max(0, Math.floor(G.sy(y - hy, 0))), y1 = Math.min(H - 1, Math.ceil(G.sy(y + hy, 0)));
+    const y0 = Math.max(0, Math.floor(G.sy(y - hy, z))), y1 = Math.min(H - 1, Math.ceil(G.sy(y + hy, z)));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
-      const g = G.toGround(px + .5, py + .5), u = (g.x - x) / hx, v = (g.y - y) / hy;
+      const g = G.toGround(px + .5, py + .5 + lift), u = (g.x - x) / hx, v = (g.y - y) / hy;
       if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
       const i = py * W + px;
       if (bare(i)) paint(i, px + G.offX, py + G.offY, u, v);

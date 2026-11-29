@@ -160,7 +160,8 @@
       if (X1 < X) X = X1 = Math.floor(fx);
       if (Y1 < Y) Y = Y1 = Math.floor(fy);
       if (shade) {
-        const lift = (zz + .5) * vs * o.tall + o.baseZ, gx = Math.floor(cx + u * ax + lift * sx), gy = Math.floor(G.oy + o.py * SIN * U + v * ay + lift * sy);
+        const lift = (zz + .5) * vs * o.tall + o.baseZ - (o.ground || 0), gx = Math.floor(cx + u * ax + lift * sx);
+        const gy = Math.floor(G.oy + (o.py * SIN - (o.ground || 0) * COS) * U + v * ay + lift * sy);
         for (let e = 0; e < 2; e++) if (gx + e >= 0 && gx + e < W && gy >= 0 && gy < H) { const i = gy * W + gx + e; if (!mask[i]) mask[i] = 1; }
       }
       if (X1 < 0 || Y1 < 0 || X >= W || Y >= H) continue;

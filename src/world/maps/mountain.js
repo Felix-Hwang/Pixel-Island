@@ -40,6 +40,13 @@
     start: { x: 0, y: 18 },
     grass: [84, 138, 70], grassDensity: .1,
     treeline, high,
+    // the bare rock above the treeline rises in three ledges
+    height(x, y) {
+      if (!high(x, y)) return 0;
+      const w = G.noise(x * .15, 9) * 3;
+      return y < -51 + w ? 2.4 : y < -39 + w ? 1.6 : .8;
+    },
+    wall: 'cliff',
     temperaments: { passive: .22, neutral: .52, aggressive: .26 },
     styles: { passive: { pace: .8 }, neutral: { roam: 1.2 }, aggressive: { roam: 1.6, pace: 1.15 } },
 
@@ -100,7 +107,7 @@
       I.scatter(8, 1520, 10, (x, y) => { const d = y - treeline(x); return d > 3 && d < 18 && forest(x, y); }, (x, y, n) => F.rock(x, y, .5, null, n + 3));
       I.scatter(46, 1230, 4, forest, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [250, 214, 90], [190, 140, 230], [244, 140, 150]][n % 4], 5, n * 7));
       I.scatter(22, 1380, 6, (x, y) => rocky(x, y) && y > -40, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [240, 220, 120]][n % 2], 3, n * 13));
-      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, kind: G.KIND.GROUND });
       I.scatter(44, 1410, 4, forest, (x, y, n) => G.sprite('alpine-grass', x, y, { seed: n, sway: 1, shadow: 'contact' }));
       I.clump(GROVES.concat(STANDS), 4, 6, 1.5, 1440, forest, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
       I.scatter(30, 1470, 5, rocky, (x, y, n) => lay('pebbles', x, y, n));

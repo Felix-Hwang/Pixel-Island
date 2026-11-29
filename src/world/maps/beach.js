@@ -7,7 +7,7 @@
   const WET = [[168, 116, 110], [184, 130, 116], [198, 144, 122]].map(pack);
   const SEA = [[80, 68, 132], [96, 80, 146], [116, 94, 156], [140, 108, 162], [170, 124, 160]].map(pack);
   const GLINT = [[244, 150, 96], [252, 196, 120]].map(pack);
-  const FOAM = pack([255, 236, 220]), ROW = 1 / (G.U * G.SIN);
+  const FOAM = pack([255, 236, 220]), ROW = 1 / (G.U * G.SIN), JETTY_SIDE = [[92, 64, 52], [110, 78, 60]].map(pack);
   const DUNE = [[112, 104, 72], [140, 128, 78], [170, 150, 84], [198, 172, 96]].map(pack);
   const DUSK_BUSH = [[70, 84, 70], [104, 112, 74], [150, 140, 84]];
   const CLOTH = [[232, 92, 84], [70, 160, 196], [246, 186, 70], [90, 170, 130], [160, 96, 190]], CREAM = [250, 232, 200];
@@ -33,6 +33,15 @@
     grass: [150, 138, 80], grassDensity: .2,
     shoreAt, crowns: [],
     water: (x, y) => y > shoreAt(x) + .5,
+    // the sea lies three voxels below the sand, the grassed dunes rise in two steps of six; the jetty stands over the water
+    height(x, y) {
+      if (Math.abs(x - JETTY.x) <= JETTY.hx && Math.abs(y - JETTY.y) <= JETTY.hy) return .1;
+      if (y > shoreAt(x) + (G.noise(x * .5, 3) - .5) * .9) return -.3;
+      const d = duneAt(x);
+      return y < d - 9 + G.noise(x * .2, 5) * 4 ? 1.2 : y < d ? .6 : 0;
+    },
+    wall: 'dune',
+    side: (x, y, z) => Math.abs(x - JETTY.x) <= JETTY.hx && y > JETTY.y - JETTY.hy ? JETTY_SIDE[Math.round(z * 10) & 1] : 0,
     steady: .3, // AI creatures push back against this share of the waves
     temperaments: { passive: .29, neutral: .39, aggressive: .32 },
     styles: { passive: { pace: .75, fear: 1.4 }, aggressive: { roam: 1.5 } },
@@ -76,12 +85,12 @@
       M.planks(JETTY.x, JETTY.y, JETTY.hx, JETTY.hy, [150, 108, 88], false, 2.5);
       for (const side of [-1, 1]) M.lamp(JETTY.x + side * 1.25, JETTY.y + JETTY.hy - .4);
       // boats pulled up the sand beside the jetty
-      [[-20.5, 0], [-25.5, .7], [-7.5, .3]].forEach(([x, dy], n) => I.addSolid(P.boat(x, shoreAt(x) - 3 + dy, 0, CLOTH[n])));
+      [[-20.5, 0], [-25.5, .7], [-7.5, .3]].forEach(([x, dy], n) => I.addSolid(P.boat(x, shoreAt(x) - 3 + dy, [-.35, .25, -.15][n])));
       G.sprite('lifeguard-tower', TOWER.x, TOWER.y + .5, { v: 0 });
       I.addSolid({ x: TOWER.x, y: TOWER.y, z0: 0, z1: 3, hx: 1.1, hy: .6, yaw: 0 });
       for (let k = 0; k < 3; k++) P.surfboard(TOWER.x + 2.6 + k * .9, TOWER.y + .2);
       I.scatter(18, 140, 7, (x, y) => y < duneAt(x) + 5, (x, y, n) => M.casuarina(x, y, 5.4 + (n % 3) * .7, n));
-      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, kind: G.KIND.GROUND });
       // every parasol has a towel, every other one a deck chair, some a ball
       parasols.forEach((p, n) => {
         lay('towel', p.x + 1.8, p.y + 1, n);

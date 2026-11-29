@@ -3,6 +3,9 @@
 ## Unreleased
 
 - All nine dinosaurs are rebuilt as pixel 3D (voxel) models, each shaped and painted after its own artwork, with crisp pixels at every size.
+- Every map object is now a voxel model too: trees, houses, stalls, boats, rocks and everything small on the ground. Each one casts the shadow of its own shape, and trees, rocks, boats and the like face a different way wherever they stand. Boats and the ferry turn to where they are heading.
+- The ground is built from voxels as well. The sea and rivers lie lower than the land, the beach dunes and the mountain rock rise in steps, and their walls show sand, mud and stone. Dinosaurs in the water wade in it.
+- Falling coconuts, fruit, jellyfish, the handcart, the summit flag, lanterns and posts are voxel models as well.
 - Every dinosaur now has its own action, stronger than before and with more effects: Pounce, Horn call, Head-butt, Horn charge, Club tail, Spike spin, Tyrant roar, Jaw snap and Tree shake.
 - Argentinosaurus is gone; it looked too much like Brachiosaurus. Nine dinosaurs remain.
 - The empty nest disappears a few seconds after hatching.

@@ -1,12 +1,8 @@
 'use strict';
 (() => {
-  const G = PI.gfx, S = G.STYLE, K = G.KIND, I = PI.island, P = PI.props;
+  const G = PI.gfx, K = G.KIND, I = PI.island;
   const M = PI.landmarks = {};
-  const POST = [98, 80, 64];
-  const post = (x, y, h, r = .09, rgb = POST) => {
-    G.capsule(x, y, 0, x, y, h, r, r * .9, G.ramp(rgb), S.ROUGH, K.PROP);
-    G.shadowCapsule(x, y, 0, x, y, h, r, r * .9);
-  };
+  const post = (x, y, wooden) => G.voxel('post', x, y, { v: wooden ? 1 : 0 });
 
   // Painted onto the ground, so it can be walked over and takes shadows. alongX: runs left to right.
   // rail: posts along both sides every `rail` units.
@@ -19,10 +15,10 @@
       G.col[i] = tones[(board * 7 + (G.rand2(wx >> 2, board) > .75 ? 1 : 0)) % 3];
     });
     if (rail) for (let d = -(alongX ? hx : hy); d <= (alongX ? hx : hy) + .01; d += rail) for (const side of [1, -1]) {
-      post(alongX ? x + d : x + side * hx, alongX ? y + side * hy : y + d, .75);
+      post(alongX ? x + d : x + side * hx, alongX ? y + side * hy : y + d, true);
     }
   };
-  M.lamp = (x, y) => { G.sprite(I.map && I.map.id === 'swamp' ? 'swamp-lamp' : 'lamp', x, y, { seed: x * 3 + y, glow: true }); I.lights.push({ x, y }); };
+  M.lamp = (x, y) => { G.sprite(I.map && I.map.id === 'swamp' ? 'swamp-lamp' : 'lamp', x, y, { seed: x * 3 + y }); I.lights.push({ x, y }); };
   M.casuarina = (x, y, h, seed = 0) => {
     G.sprite('casuarina', x, y, { seed, sway: .7 });
     I.addSolid({ x, y, r: .28 });
@@ -32,25 +28,20 @@
     I.addCover(x, y, 1.2 * scale);
   };
   M.rafflesia = (x, y, r = .7) => {
-    G.sprite('rafflesia', x, y + .5, { seed: x + y, flat: true });
+    G.sprite('rafflesia', x, y + .5, { seed: x + y });
     I.addSolid({ x, y, r: r * .5 });
   };
 
-  // A gate over a lane that runs front to back: sprite `name` drawn wide enough that its pillars stand `span` units
-  // either side of x. Only the pillars are solid; the shadows are those of the pillars and the roof.
+  // A gate over a lane that runs front to back: model `name` drawn wide enough that its pillars stand `span` units
+  // either side of x. Only the pillars are solid.
   M.gate = (x, y, span, name = 'gate') => {
-    const s = G.sprite(name, x, y + .3, { v: 0, flip: false, width: (span * 2 + 1.1) * G.U, shadow: false });
+    const s = G.sprite(name, x, y + .3, { v: 0, flip: false, width: (span * 2 + 1.1) * G.U });
     if (!s) return;
-    const h = s.h * .8;
-    for (const side of [-1, 1]) {
-      const b = I.addSolid({ x: x + side * span, y, z0: 0, z1: h, hx: .45, hy: .35, yaw: 0 });
-      G.boxShadow(b);
-    }
-    G.boxShadow({ x, y, z0: h, z1: s.h, hx: span + .6, hy: .5, yaw: 0 });
+    for (const side of [-1, 1]) I.addSolid({ x: x + side * span, y, z0: 0, z1: s.h * .8, hx: .45, hy: .35, yaw: 0 });
   };
   // The cord dips between lanterns, so the row reads as hanging and not as red dots on the ground.
-  M.lanterns = (x0, x1, y, z = 2.9, rgb = [226, 52, 48]) => {
-    const ramp = G.ramp(rgb), tassel = G.ramp([250, 200, 80]), n = Math.round(Math.abs(x1 - x0) / 2.1);
+  M.lanterns = (x0, x1, y, z = 2.9) => {
+    const n = Math.round(Math.abs(x1 - x0) / 2.1);
     const cord = G.pack(70, 52, 44), step = (x1 - x0) / n;
     for (let x = x0; x <= x1; x += .05) {
       const t = (x - x0) / step, dip = Math.sin((t - Math.floor(t)) * Math.PI) * .32;
@@ -58,8 +49,7 @@
     }
     for (let k = 0; k <= n; k++) {
       const x = x0 + (x1 - x0) * k / n, sag = Math.sin(k / n * Math.PI * (n / 4)) * .12;
-      G.ball(x, y, z + sag, .2, ramp, S.GLOSS, K.PROP);
-      G.ball(x, y, z + sag - .26, .06, tassel, S.FLAT, K.PROP);
+      G.voxel('lantern', x, y, { v: 0, z: z + sag - .55 - G.groundZ(x, y), shadow: false });
       G.shadowBlob(x, y, z, .16, 1);
     }
   };
@@ -94,10 +84,10 @@
       const a = points[s - 1], b = points[s], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let d = 0; d < len; d += .08) {
         if (Math.floor(d / .45) % 4 === 3) continue; // gaps make it read as a rope and not a road line
-        const i = G.index(a[0] + (b[0] - a[0]) * d / len, a[1] + (b[1] - a[1]) * d / len, 0);
+        const x = a[0] + (b[0] - a[0]) * d / len, y = a[1] + (b[1] - a[1]) * d / len, i = G.index(x, y, G.groundZ(x, y));
         if (i >= 0 && (G.kind[i] === K.GROUND || G.kind[i] === K.GRASS)) G.col[i] = color;
       }
-      post(b[0], b[1], .55, .06, [150, 150, 160]);
+      post(b[0], b[1], false);
     }
   };
   M.twinPeak = (x, y) => {

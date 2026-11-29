@@ -5,7 +5,7 @@
   G.shadowBlob = (x, y, z, r, strength = 1) => {
     const W = G.W, H = G.H;
     const gx = x + z * G.scene.shadowX, gy = y + z * G.scene.shadowY;
-    const cx = G.ox + gx * U, cy = G.oy + gy * SIN * U;
+    const cx = G.ox + gx * U, cy = G.oy + (gy * SIN - G.groundZ(gx, gy) * G.COS) * U;
     const rx = Math.max(r * U * 1.05, 1.25), ry = rx * SIN + .7;
     const x0 = Math.max(0, Math.floor(cx - rx)), x1 = Math.min(W - 1, Math.ceil(cx + rx));
     const y0 = Math.max(0, Math.floor(cy - ry)), y1 = Math.min(H - 1, Math.ceil(cy + ry));

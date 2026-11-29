@@ -81,9 +81,10 @@
     const tall = (1 + squash * .8) * (1 - young * .06), wide = (1 - squash * .42) * (1 + young * .1);
     const tailSway = (tmpl.tail || {}).sway || .08, wag = t => wave(t * 3.6) * tailSway * t * (g.run ? 1.5 : 1);
     G.tag = G.newTag(opt.ghost ? 0 : mats.edge);
+    const ground = PI.island.standAt ? PI.island.standAt(px, py) : 0;
     G.slab(py);
     PI.stack.draw(tmpl.stack, {
-      face: c.face, k, px, py, lean, sway, bob, tall, wide, baseZ: c.lift || 0, mats, shadow, glow: opt.glow || 0, g: grown, step,
+      face: c.face, k, px, py, lean, sway, bob, tall, wide, baseZ: (c.lift || 0) + ground, ground, mats, shadow, glow: opt.glow || 0, g: grown, step,
       accent: !opt.flash && !dim && !opt.ghost, tail: [wag(.5), wag(1)], nod: g.moving ? Math.sin(g.phase * TAU * 2) * .012 * (1 + g.mix) : 0,
     });
     G.noSlab();
@@ -91,5 +92,5 @@
     if (shadow && !c.lift) G.shadowBlob(px, py, 0, B.radius(c) * .7, 2);
   };
   // height of the top of the creature, for placing the stars
-  B.headHeight = c => c.k * PI.bodies[c.sp.body].height;
+  B.headHeight = c => c.k * PI.bodies[c.sp.body].height + (PI.island.standAt ? PI.island.standAt(c.x, c.y) : 0);
 })();

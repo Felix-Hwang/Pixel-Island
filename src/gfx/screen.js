@@ -3,7 +3,7 @@
 // starts as a copy of the map under the camera. Axes: x right, y toward the viewer, z up. 1 unit = 10 px.
 (() => {
   const U = 10, TILT = Math.PI / 5, SIN = Math.sin(TILT), COS = Math.cos(TILT);
-  // SPRITE: pixels of map-object sprites, which bring their own outline and shading (sprite.js)
+  // SPRITE: pixels of map objects, which bring their own outline and shading (voxel.js)
   const KIND = { EMPTY: 0, GROUND: 1, GRASS: 2, PROP: 3, BODY: 4, SPRITE: 5 };
   const DEFAULT_SCENE = { shadowX: .65, shadowY: -.06, shadowTint: [.68, .65, .82], deepTint: [.5, .47, .68] };
   // W, H, col, dep, kind, mask, ox, oy always describe the buffers being drawn into right now.
@@ -46,6 +46,8 @@
   G.sx = x => G.ox + x * U;
   G.sy = (y, z) => G.oy + (y * SIN - z * COS) * U;
   G.depthOf = (y, z) => y * COS + z * SIN;
+  // the height of the ground at a point (src/world/terrain.js), 0 where nothing sets it
+  G.groundZ = (x, y) => PI.island && PI.island.heightAt ? PI.island.heightAt(x, y) : 0;
   G.toGround = (sx, sy) => ({ x: (sx - G.ox) / U, y: (sy - G.oy) / (U * SIN) });
   G.index = (x, y, z) => {
     const px = Math.floor(G.sx(x)), py = Math.floor(G.sy(y, z));

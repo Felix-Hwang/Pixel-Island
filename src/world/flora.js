@@ -1,5 +1,5 @@
 'use strict';
-// Size and colour arguments are ignored; the sprites bring their own. seed picks the variant.
+// Size and colour arguments are ignored; the voxel models bring their own. seed picks the variant and facing.
 (() => {
   const G = PI.gfx;
   const F = PI.flora = {};
@@ -43,6 +43,6 @@
     sp('cairn', x, y, { seed });
     PI.island.addSolid({ x, y: y - .2, r: .3 });
   };
-  F.shells = (x, y, seed = 0) => { sp('shells', x, y, { seed, flat: true }); };
-  F.lily = (x, y, r, seed = 0) => { sp('lily', x, y, { seed, flat: true }); };
+  F.shells = (x, y, seed = 0) => { sp('shells', x, y, { seed }); };
+  F.lily = (x, y, r, seed = 0) => { sp('lily', x, y, { seed }); };
 })();

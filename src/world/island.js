@@ -121,8 +121,10 @@
     G.clearWind();
     const cell = { kind: KIND.GROUND }, W = G.W, H = G.H, spots = [];
     glintRows = new Int32Array(H + 1);
+    const rows = map.height && I.bakeTerrain(map);
     for (let py = 0; py < H; py++) {
       glintRows[py] = spots.length;
+      if (rows) { spots.push(...rows[py]); continue; }
       for (let px = 0; px < W; px++) {
         const g = G.toGround(px + .5, py + .5);
         cell.kind = KIND.GROUND;

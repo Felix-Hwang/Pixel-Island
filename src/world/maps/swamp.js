@@ -32,6 +32,8 @@
     riverX, riverWidth, riverAt,
     inRiver: (x, y) => riverAt(x, y) < 0,
     water: (x, y) => riverAt(x, y) < -.3,
+    height: (x, y) => riverAt(x, y) < 0 && offBridge(y) ? -.5 : 0,
+    wall: 'mudbank',
     temperaments: { passive: .33, neutral: .4, aggressive: .27 },
     styles: { passive: { notice: .45, fear: 1.2 }, neutral: { notice: .85 }, aggressive: { notice: 1.05, stamina: 1.3 } },
 
@@ -64,8 +66,8 @@
         I.lights.push({ x: hut.x, y: hut.y + .6 });
       }
       for (const y of [-8.5, 42.5]) {
-        const hull = I.addSolid(P.boat(riverX(y) + .3, y, 1.5, [176, 70, 64]));
-        G.ball(hull.x, hull.y - .6, 1, .2, G.ramp([255, 208, 120]), G.STYLE.GLOSS, G.KIND.PROP);
+        const hull = I.addSolid(P.boat(riverX(y) + .3, y, 1.5));
+        G.voxel('lantern', hull.x, hull.y - .6, { v: 1, z: .45, shadow: false });
       }
       I.scatter(24, 990, 6, (x, y) => riverAt(x, y) > .5 && riverAt(x, y) < 3.2 && offWalk(x, y) && offBridge(y), (x, y, n) => M.nipah(x, y, .9 + (n % 3) * .12, n * 2.1, NIGHT_LEAF));
       // mangroves stand in thickets, with mushrooms, stumps and fallen logs among them; the ground between stays open
@@ -79,7 +81,7 @@
       I.scatter(44, 760, 5, (x, y) => riverAt(x, y) > .3 && riverAt(x, y) < 7 && offWalk(x, y), (x, y, n) => F.reeds(x, y, 1.1, [48, 100, 84], 5, n * 7));
       I.scatter(26, 1060, 3.2, (x, y) => riverAt(x, y) < -.5 && offBridge(y), (x, y, n) => F.lily(x, y, .42 + (n % 3) * .08, n));
       I.scatter(30, 1150, 5, open, (x, y, n) => F.flowers(x, y, [[170, 200, 240], [220, 220, 250]][n % 2], 4, n * 11));
-      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
+      const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, kind: G.KIND.GROUND });
       I.scatter(40, 1180, 4, open, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
       I.scatter(22, 1210, 5, (x, y) => riverAt(x, y) > .8 && riverAt(x, y) < 4 && offWalk(x, y), (x, y, n) => G.sprite('moss-stones', x, y, { seed: n, shadow: 'contact' }));
     },

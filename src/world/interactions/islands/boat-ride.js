@@ -7,8 +7,8 @@ PI.registerInteraction('islands', 'boat-ride', {
   bake(cfg) {
     for (const d of cfg.docks) {
       const yaw = Math.atan2(d.out[1], d.out[0]);
-      PI.props.box({ x: d.x + d.out[0] * .9, y: d.y + d.out[1] * .9, z0: 0, z1: .22, hx: 1.8, hy: .7, yaw }, [150, 112, 74], { grain: .9, seed: 8 });
-      PI.props.post(d.x + d.out[0] * 2, d.y + d.out[1] * 2 + .4, 1, [226, 84, 76]);
+      PI.gfx.voxel('dock', d.x + d.out[0] * .9, d.y + d.out[1] * .9, { yaw });
+      PI.gfx.voxel('post', d.x + d.out[0] * 2, d.y + d.out[1] * 2 + .4, { v: 2 });
     }
   },
   place(cfg, st) {
@@ -57,6 +57,6 @@ PI.registerInteraction('islands', 'boat-ride', {
   },
   draw(cfg, st) {
     const at = this.place(cfg, st);
-    PI.gfx.sprite('ferry', at.x, at.y + .9, { v: 0, flip: Math.cos(at.yaw) < 0, shadow: 'contact' });
+    PI.gfx.voxel('ferry', at.x, at.y, { yaw: at.yaw, flip: false, shadow: 'contact' });
   },
 });
