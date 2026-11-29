@@ -171,7 +171,7 @@
     S.freeze = Math.max(S.freeze, cfg.hitStop.hurt);
     PI.loop.hurt();
     PI.audio.play('sfx_hurt');
-    PI.ui.toast.show(PI.t('card.hurt', Object.assign(PI.describe(q), { hp: p.hp })), cfg.toastMs, 'hurt');
+    PI.ui.toast.show(PI.t('card.hurt', PI.describe(q)), cfg.toastMs, 'hurt');
     PI.ui.hud.update();
     PI.ui.hud.heart(-1);
   }

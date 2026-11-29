@@ -31,24 +31,29 @@
   const INK = G.pack(26, 24, 34), NAVY = G.pack(20, 32, 80);
   // Ground effects apply to everyone in a zone. Drawn over every head they would bury the stars, so only the player's show.
   const FROM_GROUND = ['slow', 'feast', 'slip', 'drift'];
-  const tones = rgb => [G.pack(rgb[0], rgb[1], rgb[2]), G.pack(rgb[0] + (255 - rgb[0]) * .55, rgb[1] + (255 - rgb[1]) * .55, rgb[2] + (255 - rgb[2]) * .55), G.pack(rgb[0] * .68, rgb[1] * .66, rgb[2] * .74)];
+  const tones = rgb => [G.pack(rgb[0], rgb[1], rgb[2]), G.pack(rgb[0] + (255 - rgb[0]) * .55, rgb[1] + (255 - rgb[1]) * .55, rgb[2] + (255 - rgb[2]) * .55),
+    G.pack(rgb[0] * .68, rgb[1] * .66, rgb[2] * .74), G.pack(rgb[0] * .46, rgb[1] * .44, rgb[2] * .58)];
   // A bitmap as a list of [x, y, tone]: tone 3 is the outline, 1 the lit upper left, 2 the shaded lower right.
-  function sprite(rows, shade = (x, y) => y <= 2 && x <= 3 ? 1 : y >= 5 || x >= 5 ? 2 : 0) {
-    const on = (x, y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && rows[y][x] === 'X', out = [];
-    for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= rows[0].length; x++) {
-      if (on(x, y)) out.push([x, y, shade(x, y)]);
+  // thick: a block one voxel deep, its front face (tone 4) showing under every edge that faces the camera
+  function sprite(rows, shade = (x, y) => y <= 2 && x <= 3 ? 1 : y >= 5 || x >= 5 ? 2 : 0, thick = true) {
+    const face = (x, y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && rows[y][x] === 'X';
+    const side = (x, y) => thick && !face(x, y) && face(x, y - 1), on = (x, y) => face(x, y) || side(x, y), out = [];
+    for (let y = -1; y <= rows.length + 1; y++) for (let x = -1; x <= rows[0].length; x++) {
+      if (face(x, y)) out.push([x, y, shade(x, y)]);
+      else if (side(x, y)) out.push([x, y, 4]);
       else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) out.push([x, y, 3]);
     }
     return out;
   }
-  const star = sprite(STAR), dot = sprite(['X']), you = sprite(['XXXXX', '.XXX.', '..X..']), icons = {};
-  for (const key of Object.keys(ICONS)) icons[key] = sprite(ICONS[key]);
+  const star = sprite(STAR), dot = sprite(['X']), you = sprite(['XXXXX', '.XXX.', '..X..']), icons = {}, flatIcons = {};
+  for (const key of Object.keys(ICONS)) { icons[key] = sprite(ICONS[key]); flatIcons[key] = sprite(ICONS[key], undefined, false); }
+  const flatStar = sprite(STAR, undefined, false);
   const tierTones = TIERS.map(tones), emptyTones = tones(EMPTY), youTones = tones([255, 255, 255]), iconTones = {};
   function paint(pixels, left, top, three) {
     const W = G.W, H = G.H;
     for (const [x, y, tone] of pixels) {
       const px = left + x, py = top + y;
-      if (px >= 0 && py >= 0 && px < W && py < H) G.col[py * W + px] = tone === 3 ? INK : three[tone];
+      if (px >= 0 && py >= 0 && px < W && py < H) G.col[py * W + px] = tone === 3 ? INK : three[tone === 4 ? 3 : tone];
     }
   }
   const St = PI.ui.stars = {};
@@ -95,7 +100,7 @@
         const a = Math.floor(PI.state.time * 12) * .6, spark = tones(PI.statusColors.stun)[1];
         for (let k = 0; k < 3; k++) {
           const px = Math.round(cx + Math.cos(a + k * 2.1) * 9), py = Math.round(head + 1 + Math.sin(a + k * 2.1) * 3);
-          for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (px + dx >= 0 && py + dy >= 0 && px + dx < G.W && py + dy < G.H) G.col[(py + dy) * G.W + px + dx] = spark;
+          G.stamp(['.X.', 'XXX', '.X.'], px - 1, py - 1, { X: spark }, false);
         }
       }
     }
@@ -109,7 +114,7 @@
       canvas.getContext('2d').putImageData(img, 0, 0);
       return canvas.toDataURL();
     }
-    const pixels = kind === 'star' ? star : icons[key], three = kind === 'star' ? (key === 'empty' ? emptyTones : tierTones[key]) : tones(PI.statusColors[key]);
+    const pixels = kind === 'star' ? flatStar : flatIcons[key], three = kind === 'star' ? (key === 'empty' ? emptyTones : tierTones[key]) : tones(PI.statusColors[key]);
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = canvas.height = 9;
     const img = ctx.createImageData(9, 9), data = new Uint32Array(img.data.buffer);

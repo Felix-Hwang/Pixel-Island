@@ -16,6 +16,8 @@
   // boardwalks from a stilt hut to a bridge over the river, running left to right
   const walkTo = (y, side) => { const bank = riverX(y) + side * (riverWidth + .8), far = side * 40; return { x: (bank + far) / 2, y, hx: Math.abs(bank - far) / 2, side }; };
   const WALKS = [walkTo(-17, -1), walkTo(34, 1)];
+  const onWalk = (x, y) => WALKS.some(w => Math.abs(x - w.x) <= w.hx && Math.abs(y - w.y) <= .9);
+  const WALK_SIDE = [[58, 52, 56], [74, 66, 68]].map(c => G.pack(c[0], c[1], c[2]));
   const offWalk = (x, y) => WALKS.every(w => Math.abs(y - w.y) > 3.6 || Math.abs(x - w.x) > w.hx + 3.4);
   const offBridge = y => Math.abs(y - Math.round(y / 17) * 17) > 2.6; // the bridges cross the river every 17 units
   const dry = (x, y) => riverAt(x, y) > 3 && offWalk(x, y);
@@ -32,8 +34,17 @@
     riverX, riverWidth, riverAt,
     inRiver: (x, y) => riverAt(x, y) < 0,
     water: (x, y) => riverAt(x, y) < -.3,
-    height: (x, y) => riverAt(x, y) < 0 && offBridge(y) ? -.5 : 0,
+    height(x, y) {
+      if (onWalk(x, y)) return .1;
+      const r = riverAt(x, y);
+      if (r < 0) return offBridge(y) ? -.5 : 0;
+      if (r < .55) return 0;
+      if (pits.some((p, n) => Math.hypot(x - p.x, y - p.y) < 2.4 + (n % 3) * .2)) return -.2;
+      if (slopes.some((p, n) => ((x - p.x) / (4 + (n % 3) * .4)) ** 2 + ((y - p.y) / (2.5 + (n % 2) * .3)) ** 2 < 1)) return -.1;
+      return G.noise(x * .14 + 9, y * .15) > .55 ? .1 + I.blocks(x, y, .4, 1, 4) : I.blocks(x, y, .5, 1, 5);
+    },
     wall: 'mudbank',
+    side: (x, y, z) => onWalk(x, y) ? WALK_SIDE[Math.round(z * 10) & 1] : 0,
     temperaments: { passive: .33, neutral: .4, aggressive: .27 },
     styles: { passive: { notice: .45, fear: 1.2 }, neutral: { notice: .85 }, aggressive: { notice: 1.05, stamina: 1.3 } },
 

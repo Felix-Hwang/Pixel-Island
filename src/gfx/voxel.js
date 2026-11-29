@@ -6,7 +6,7 @@
 (() => {
   const G = PI.gfx, { U, SIN, COS, KIND } = G;
   const VOX = .1, STEPS = 16, EDGE = .4; // EDGE: depth (units) between neighbouring pixels that draws a line
-  const SWAY = 1, GLOW = 2, FLAT = 3;
+  const SWAY = 1, GLOW = 2, FLAT = 3, MIST = 4;
   const sheets = {}, vols = new Map(), packs = new Map();
   let loading = null;
 
@@ -161,16 +161,16 @@
   }
 
   // the scratch buffer one model is drawn into before it is copied into the frame
-  let LW = 0, LH = 0, lcol = new Uint32Array(0), ldep = new Float32Array(0), lhas = new Uint8Array(0), lout = new Uint32Array(0);
+  let LW = 0, LH = 0, lcol = new Uint32Array(0), ldep = new Float32Array(0), lhas = new Uint8Array(0), lout = new Uint32Array(0), lmist = new Uint8Array(0);
   const scratch = (w, h) => {
-    if (w * h > lcol.length) { const n = w * h * 2; lcol = new Uint32Array(n); ldep = new Float32Array(n); lhas = new Uint8Array(n); lout = new Uint32Array(n); }
+    if (w * h > lcol.length) { const n = w * h * 2; lcol = new Uint32Array(n); ldep = new Float32Array(n); lhas = new Uint8Array(n); lout = new Uint32Array(n); lmist = new Uint8Array(n); }
     LW = w; LH = h;
     lhas.fill(0, 0, w * h);
   };
   const edge = c => G.pack((c & 255) * .36 + 10, (c >> 8 & 255) * .34 + 6, (c >> 16 & 255) * .46 + 22);
 
   // Renders the voxels of pk that pass want(k) into the scratch at scale k, outlines them, and hands every pixel to
-  // put(x, y, depth, colour) in buffer pixels.
+  // put(x, y, depth, colour, mist) in buffer pixels; mist is set for see-through voxels.
   function render(pk, cols, x, y, z0, k, want, put, step = EDGE) {
     const S = VOX * k * U, ax = S, ay = S * SIN, az = S * COS;
     const cx = G.ox + x * U, cy = G.oy + (y * SIN - z0 * COS) * U;
@@ -188,7 +188,7 @@
       for (let yy = Math.max(1, Y); yy <= Math.min(h - 2, Y1); yy++) for (let xx = Math.max(1, X); xx <= Math.min(w - 2, X1); xx++) {
         const i = yy * w + xx;
         if (lhas[i] && d <= ldep[i]) continue;
-        lhas[i] = 1; ldep[i] = d; lcol[i] = cols[n];
+        lhas[i] = 1; ldep[i] = d; lcol[i] = cols[n]; lmist[i] = pk.flag[n] === MIST ? 1 : 0;
       }
     }
     // the outline: outside the model, and on the far side of a step in depth inside it
@@ -204,7 +204,7 @@
     for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
       const i = yy * w + xx, j = step ? lout[i] : 0;
       if (j) put(bx + xx, by + yy, ldep[j - 1] - .001, edge(lcol[j - 1]));
-      else if (lhas[i]) put(bx + xx, by + yy, ldep[i], lcol[i]);
+      else if (lhas[i]) put(bx + xx, by + yy, ldep[i], lcol[i], lmist[i]);
     }
   }
 
@@ -227,10 +227,11 @@
     const pk = pack(name, v, a, mirror ? 1 : 0, dw), cols = colours(pk), k = o.scale || 1, z0 = ground + (o.z || 0);
     const kind = o.kind == null ? KIND.SPRITE : o.kind;
     const W = G.W, H = G.H, col = G.col, dep = G.dep, kinds = G.kind;
-    const put = (px, py, d, c) => {
+    const put = (px, py, d, c, mist) => {
       if (px < 0 || py < 0 || px >= W || py >= H) return;
       const i = py * W + px;
       if (d <= dep[i]) return;
+      if (mist) { G.blend(i, [c & 255, c >> 8 & 255, c >> 16 & 255], .42); return; } // fog lets what is behind show through
       dep[i] = d; col[i] = c; kinds[i] = kind;
     };
     const sway = o.sway && pk.sway;
@@ -253,6 +254,26 @@
       }
     }
     return { w: pk.w * k, l: pk.l * k, h: pk.h * k };
+  };
+  // A cord or rope one voxel thick through world points [x, y, z] (z from the ground under each point): every voxel
+  // shows its lit top and its front.
+  G.strand = (points, rgb, kind = KIND.SPRITE) => {
+    const c = G.pack(rgb[0], rgb[1], rgb[2]), top = G.pack(rgb[0] * .7 + 76, rgb[1] * .7 + 72, rgb[2] * .7 + 64);
+    const W = G.W, H = G.H, col = G.col, dep = G.dep, kinds = G.kind;
+    const put = (px, py, d, v) => {
+      if (px < 0 || py < 0 || px >= W || py >= H) return;
+      const i = py * W + px;
+      if (d <= dep[i]) return;
+      dep[i] = d; col[i] = v; kinds[i] = kind;
+    };
+    for (let s = 1; s < points.length; s++) {
+      const [ax, ay, az] = points[s - 1], [bx, by, bz] = points[s], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, (by - ay) * SIN, bz - az) / .07));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t + G.groundZ(x, y);
+        const px = Math.floor(G.ox + x * U), py = Math.floor(G.oy + (y * SIN - z * COS) * U), d = G.depthOf(y, z);
+        put(px, py, d, c); put(px, py - 1, d + .01, top);
+      }
+    }
   };
   // A map object placed by the point where it meets the ground in front, as the map files give it: the model's
   // option `at` says how far behind that point its origin stands.

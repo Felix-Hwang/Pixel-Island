@@ -2,7 +2,7 @@
 // Only plants move, in whole pixels at 8 fps. A leaf cluster is recorded once in map pixels and replayed with an offset.
 (() => {
   const G = PI.gfx, { KIND } = G;
-  const FPS = 8;
+  const FPS = 8, RISE = G.SIN / (G.COS * G.U); // depth gained per pixel of height
   // leaves are filed in 64-pixel squares of the map and tufts by map row, so a frame only visits what it shows
   const leaves = [], tufts = [], bins = new Map(), rows = [];
   let still = null, stamp = 0;
@@ -38,7 +38,7 @@
         const clump = .3 + 1.4 * G.noise(px * .045 + 7, py * .07);
         if (G.kind[i] !== KIND.GRASS || G.rand2(px * 3 + 11, py * 5 + 7) > density * clump) continue;
         tufts.push({
-          px, py, i, tones, dark, h: 1 + (G.rand2(px + 91, py * 2) * 3 | 0), base: Math.round(G.noise(px * .09, py * .18) * 2.2),
+          px, py, i, tones, dark, d: G.dep[i], h: 1 + (G.rand2(px + 91, py * 2) * 3 | 0), base: Math.round(G.noise(px * .09, py * .18) * 2.2),
           phase: px * .11 + py * .19 + G.rand2(px, py) * .9,
           bloom: G.rand2(px * 7 + 3, py + 5) < .006 ? (G.rand2(px, py + 77) > .5 ? G.pack(250, 246, 226) : G.pack(242, 202, 88)) : 0,
         });
@@ -79,11 +79,13 @@
       if (vx >= 0 && vx < W && vy >= 0 && vy < H && kinds[vy * W + vx] !== KIND.GRASS) continue; // painted over this frame (a cloud)
       const gust = Math.sin(t * .8 + tuft.phase) + .5 * Math.sin(t * 2.1 + tuft.phase * 2.3);
       const tones = baked[tuft.i] ? tuft.dark : tuft.tones;
+      // a blade is a column of voxels standing on its ground pixel, sorted by depth like anything else
       for (let k = 1; k <= tuft.h; k++) {
         const jx = vx + Math.round(gust * .95 * k / 3), jy = vy - k;
         if (jx < 0 || jx >= W || jy < 0 || jy >= H) continue;
-        const j = jy * W + jx;
-        if (kinds[j] > KIND.GRASS) continue;
+        const j = jy * W + jx, d = tuft.d + k * RISE;
+        if (d <= dep[j]) continue;
+        dep[j] = d;
         col[j] = tuft.bloom && k === tuft.h ? tuft.bloom : tones[G.clamp(tuft.base + k + (gust > 1 ? 1 : 0), 1, 4)];
       }
     }

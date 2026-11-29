@@ -118,7 +118,7 @@
     for (let py = y0; py <= y1; py++) for (let px = x0, i = py * W + x0; px <= x1; px++, i++) {
       if (!mask[i] || (kind[i] !== G.KIND.PROP && kind[i] !== G.KIND.SPRITE)) continue;
       if (!mask[i - 1] || !mask[i + 1] || !mask[i - W] || !mask[i + W]) col[i] = XRAY_EDGE;
-      else if ((px + py + G.offX + G.offY) % 2 === 0) col[i] = fill;
+      else if (((px + G.offX) >> 1) + ((py + G.offY) >> 1) & 1) col[i] = fill; // a checker of voxel-sized cells
     }
   }
   function drawMorphing(c, t) {

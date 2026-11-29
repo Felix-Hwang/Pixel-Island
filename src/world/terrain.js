@@ -10,6 +10,9 @@
   const level = h => Math.round(h / VOX) * VOX;
 
   I.heightAt = (x, y) => { const m = I.map; return m && m.height ? level(m.height(x, y)) : 0; };
+  // A grid of blocks `size` units square, each standing 0..levels voxels proud of the ground, the same every time.
+  // Map heights add it to their surfaces so the ground reads as voxels laid side by side.
+  I.blocks = (x, y, size, levels = 1, seed = 0) => Math.floor(G.rand2(Math.floor(x / size) + seed * 977, Math.floor(y / size) - seed * 131) * (levels + 1)) * VOX;
   // the ground under a creature, eased across steps so it does not jump a whole wall in one frame
   I.standAt = (x, y) => {
     const m = I.map;
@@ -50,14 +53,16 @@
           if (r === r0) {
             // the rim of a step catches the light
             col[i] = ymin - r0 > 2 && ymin < H ? G.pack((c & 255) * .8 + 51, (c >> 8 & 255) * .8 + 47, (c >> 16 & 255) * .8 + 36) : c;
-            kinds[i] = cell.kind; dep[i] = G.depthOf(y, h);
+            kinds[i] = cell.kind; dep[i] = G.depthOf((r + .5 - G.oy) / (U * SIN) + h * COS / SIN, h); // exact for this pixel's row
             if (map.water && G.rand2(px * 7 + 1, r * 11 + 3) < .035 && map.water(x, y)) spots[r].push(px);
             continue;
           }
           const z = (base - r - .5) / (COS * U), v = r - r0 - 1 + Math.round(h * 2.5), bottom = r === ymin - 1 && ymin < H;
-          let w = map.side ? map.side(x, y, z, c, px, v) : map.wall ? I.texel(map.wall, px, v) : 0;
-          if (!w) w = wallOf(c, z, bottom);
-          else { // walls face the camera, out of the sun: a shade cooler than the tops
+          // a step of a voxel or two between ground blocks is the ground's own colour in shade; taller walls are textured
+          let w = map.side ? map.side(x, y, z, c, px, v) : map.wall && ymin - r0 > 3 ? I.texel(map.wall, px, v) : 0;
+          if (!w && ymin - r0 <= 3) w = G.pack((c & 255) * .82, (c >> 8 & 255) * .8, (c >> 16 & 255) * .88);
+          else if (!w) w = wallOf(c, z, bottom);
+          else if (ymin - r0 > 3) { // walls face the camera, out of the sun: a shade cooler than the tops
             const k = bottom ? .55 : .8;
             w = G.pack((w & 255) * k + 4, (w >> 8 & 255) * k + 3, (w >> 16 & 255) * (k + .08) + 12);
           }

@@ -26,13 +26,11 @@ PI.registerInteraction('islands', 'current', {
     m.driftY += uy * cfg.strength * c.speed;
   },
   drawGround(cfg, st) {
-    const G = PI.gfx, map = PI.world.map, light = G.pack(220, 248, 236);
+    const G = PI.gfx, map = PI.world.map, light = [220, 248, 236];
+    // flecks of foam riding the current, a voxel high
     for (const f of st.flecks) {
       if (!G.visible(f.x, f.y, 4) || map.terrain(f.x, f.y) !== 'sea') continue;
-      for (let k = 0; k < 3; k++) {
-        const i = G.index(f.x - (f.ux || 0) * k * .13, f.y - (f.uy || 0) * k * .26, 0);
-        if (i >= 0 && G.kind[i] === G.KIND.GROUND) G.col[i] = light;
-      }
+      G.strand([[f.x, f.y, .02], [f.x - (f.ux || 0) * .26, f.y - (f.uy || 0) * .52, .02]], light, G.KIND.GROUND);
     }
   },
 });

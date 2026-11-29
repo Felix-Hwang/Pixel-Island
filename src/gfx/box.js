@@ -62,6 +62,21 @@
       G.shadowBlob(x, y, b.z1, r, 1);
     }
   };
+  // Boards across a walk (alongX: the walk runs left to right), their tops flush with the ground at its middle,
+  // over two dark runners along the edges. Drawn as ground, so shadows and marks fall on them.
+  G.boards = (x, y, hx, hy, rgb, alongX = true, lift = 0) => {
+    const h = G.groundZ(x, y) + lift, len = alongX ? hx : hy, n = Math.floor(len * 2 / .55);
+    const dark = G.ramp([rgb[0] * .55, rgb[1] * .5, rgb[2] * .5]), opt = { kind: KIND.GROUND, grain: .6, topTone: 3.2 };
+    for (const side of [-1, 1]) {
+      const b = alongX ? { x, y: y + side * hy * .85, hx, hy: .08 } : { x: x + side * hx * .85, y, hx: .08, hy };
+      G.box({ ...b, z0: h - .2, z1: h - .05, yaw: 0 }, dark, opt);
+    }
+    for (let k = 0; k < n; k++) {
+      const c = -len + (k + .5) * len * 2 / n, tone = G.ramp(rgb.map(v => v * (.9 + G.rand2(k, Math.floor(x + y)) * .2)));
+      const b = alongX ? { x: x + c, y, hx: .2, hy: hy * .95 } : { x, y: y + c, hx: hx * .95, hy: .2 };
+      G.box({ ...b, z0: h - .1, z1: h + .02, yaw: 0 }, tone, { ...opt, seed: k });
+    }
+  };
   // true when the ground point (x, y) lies inside the box footprint, grown by pad
   G.inBox = (b, x, y, pad = 0) => {
     const cos = Math.cos(b.yaw || 0), sin = Math.sin(b.yaw || 0);

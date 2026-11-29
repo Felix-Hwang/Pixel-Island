@@ -29,17 +29,22 @@
   // at: a function giving the screen point the iris closes on, or null for the centre
   const curtain = { kind: 'fade', amount: 0, at: null };
   Fx.curtain = (kind, amount, at = null) => { curtain.kind = kind; curtain.amount = amount; curtain.at = at; };
+  // in blocks of CELL pixels, so a wipe steps through the picture voxel by voxel
+  const CELL = 4;
   function drawCurtain() {
     const W = G.W, H = G.H, a = curtain.amount, col = G.col;
     if (a >= 1) { col.fill(CURTAIN); return; }
     if (curtain.kind === 'iris') {
       const [cx, cy] = (curtain.at && curtain.at()) || [W / 2, H / 2], r = (1 - a) * Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), rr = r * r;
-      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > rr) col[py * W + px] = CURTAIN;
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+        const bx = (px & ~3) + 2 - cx, by = (py & ~3) + 2 - cy;
+        if (bx * bx + by * by > rr) col[py * W + px] = CURTAIN;
+      }
     } else if (curtain.kind === 'blinds') {
-      const band = 12, fill = a * band;
+      const band = 12, fill = Math.round(a * band / CELL) * CELL;
       for (let py = 0; py < H; py++) if (py % band < fill) col.fill(CURTAIN, py * W, py * W + W);
     } else {
-      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (G.dither(px, py) < a) col[py * W + px] = CURTAIN;
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (G.dither(px >> 2, py >> 2) < a) col[py * W + px] = CURTAIN;
     }
   }
   Fx.reset = () => { parts = []; rings = []; texts = []; glows = []; beams = []; puffs = []; shakeFor = 0; flashFor = 0; };
@@ -125,26 +130,36 @@
     texts = texts.filter(t => t.t < 1);
   };
   const put = (px, py, c) => { if (px >= 0 && py >= 0 && px < G.W && py < G.H) G.col[py * G.W + px] = c; };
+  const WHITE_PX = pack(WHITE);
+  const front = c => G.pack((c & 255) * .55, (c >> 8 & 255) * .52, (c >> 16 & 255) * .66);
+  const lighter = c => G.pack((c & 255) * .6 + 102, (c >> 8 & 255) * .6 + 100, (c >> 16 & 255) * .6 + 94);
+  // a cube s voxels wide seen from the camera: its lit top above, its front below; (px, py) is the front's top left
+  const cube = (px, py, s, c, top) => {
+    const t = Math.max(1, Math.round(s * .6));
+    for (let y = 0; y < t; y++) for (let x = 0; x < s; x++) put(px + x, py - t + y, top);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) put(px + x, py + y, y === s - 1 && s > 1 ? front(c) : c);
+  };
   // light in four flat steps, so a glow reads as bands of light rather than a stipple over the body
   const light = (px, py, amount) => {
     const step = Math.min(3, Math.floor(amount * 4));
     if (step > 0) G.blend(py * G.W + px, WHITE, step * .26);
-    else if (amount > .12 && G.dither(px + G.offX, py + G.offY) < .5) G.blend(py * G.W + px, WHITE, .14);
+    else if (amount > .12 && G.dither((px + G.offX) >> 1, (py + G.offY) >> 1) < .5) G.blend(py * G.W + px, WHITE, .14);
   };
+  // light is worked out once per cell of two by two pixels, so it falls in voxel-sized blocks
+  const cell = v => (v & ~1) + 1;
   // light is drawn before the white bodies, so they stay crisp on top of it
   Fx.drawGlow = () => {
     for (const b of beams) {
       const cx = Math.round(G.sx(b.x)), base = Math.min(G.H - 1, Math.round(G.sy(b.y, 0)));
       for (let px = Math.max(0, cx - b.half); px <= Math.min(G.W - 1, cx + b.half); px++) {
-        const side = 1 - Math.abs(px - cx) / (b.half + 1);
-        for (let py = 0; py <= base; py++) light(px, py, side * b.strength * (.55 + .45 * py / (base + 1)));
+        for (let py = 0; py <= base; py++) light(px, py, (1 - Math.abs(cell(px) - cx) / (b.half + 1)) * b.strength * (.55 + .45 * cell(py) / (base + 1)));
       }
     }
     for (const g of glows) {
       const cx = Math.round(G.sx(g.x)), cy = Math.round(G.sy(g.y, g.z)), r = g.radius;
       for (let py = Math.max(0, Math.floor(cy - r * .8)); py <= Math.min(G.H - 1, Math.ceil(cy + r * .8)); py++) {
         for (let px = Math.max(0, Math.floor(cx - r)); px <= Math.min(G.W - 1, Math.ceil(cx + r)); px++) {
-          const dx = (px - cx) / r, dy = (py - cy) / (r * .8), q = dx * dx + dy * dy;
+          const dx = (cell(px) - cx) / r, dy = (cell(py) - cy) / (r * .8), q = dx * dx + dy * dy;
           if (q < 1) light(px, py, (1 - q) * g.strength * 1.3);
         }
       }
@@ -165,8 +180,8 @@
           if (rows[y][x] !== 'X') continue;
           for (let a = 0; a < big; a++) for (let b = 0; b < big; b++) {
             const px = x0 + x * big + a, py = top + y * big + b;
-            if (pass === INK) { put(px - 1, py, INK); put(px + 1, py, INK); put(px, py - 1, INK); put(px, py + 1, INK); }
-            else put(px, py, pass);
+            if (pass === INK) { put(px - 1, py, INK); put(px + 1, py, INK); put(px, py - 1, INK); put(px, py + 2, INK); put(px - 1, py + 1, INK); put(px + 1, py + 1, INK); }
+            else { put(px, py + 1, front(pass)); put(px, py, pass); }
           }
         }
         x0 += 6 * big;
@@ -178,29 +193,26 @@
       const u = r.t / r.life;
       G.groundRing(r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - (1 - u) * (1 - u)), r.color, u > .6 ? 2 : 0, 0);
     }
-    for (const p of puffs) {
-      const u = p.t / p.life, r = p.r * (.6 + u * .8), cx = G.sx(p.x), cy = G.sy(p.y, p.z), keep = 1 - u * u;
-      for (let py = Math.floor(cy - r); py <= Math.ceil(cy + r); py++) for (let px = Math.floor(cx - r); px <= Math.ceil(cx + r); px++) {
-        const q = ((px + .5 - cx) ** 2 + (py + .5 - cy) ** 2) / (r * r);
-        if (q > 1 || G.dither(px + G.offX, py + G.offY) > keep * (1.1 - q * .5)) continue;
-        put(px, py, py < cy - r * .3 ? p.pale : p.color);
-      }
-    }
+    // a puff of dust is a few small cubes that shrink as it settles
+    puffs.forEach((p, n) => {
+      const u = p.t / p.life, s = Math.max(1, Math.round(p.r * (1.1 - u * .8))), cx = Math.round(G.sx(p.x)), cy = Math.round(G.sy(p.y, p.z));
+      cube(cx - (s >> 1), cy - (s >> 1), s, p.color, p.pale);
+      if (s > 1) { cube(cx - s, cy + 1, s - 1, p.color, p.pale); if (n % 2) cube(cx + 1, cy - s + 1, s - 1, p.color, p.pale); }
+    });
     for (const p of parts) {
       const px = Math.round(G.sx(p.x)), py = Math.round(G.sy(p.y, p.z));
       if (p.life < .15 && G.dither(px + G.offX, py + G.offY) > p.life / .15) continue; // dissolves instead of popping out
       if (p.size === 3) {
         const twinkle = Math.floor(p.life * 16) % 3 === 0;
-        (twinkle ? SPARK : STAR).forEach((row, dy) => { for (let dx = 0; dx < 5; dx++) if (row[dx] !== '.') put(px + dx - 2, py + dy - 2, row[dx] === 'o' ? p.pale : p.color); });
+        G.stamp(twinkle ? SPARK : STAR, px - 2, py - 2, { X: p.color, o: p.pale }, false);
         continue;
       }
       if (p.size === 0) {
-        put(px, py, p.color);
-        if (Math.floor(p.life * 14) % 2) { put(px - 1, py, p.color); put(px + 1, py, p.color); put(px, py - 1, p.color); put(px, py + 1, p.color); }
+        cube(px, py, 1, p.color, WHITE_PX);
+        if (Math.floor(p.life * 14) % 2) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) cube(px + dx, py + dy, 1, p.color, p.color);
         continue;
       }
-      put(px, py, p.color);
-      if (p.size === 2 && p.life > .2) { put(px + 1, py, p.color); put(px, py + 1, p.color); put(px + 1, py + 1, p.color); }
+      cube(px, py, p.size === 2 && p.life > .2 ? 2 : 1, p.color, p.pale || lighter(p.color));
     }
     for (const t of texts) drawText(t);
     if (flashFor > 0) {

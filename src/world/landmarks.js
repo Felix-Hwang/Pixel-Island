@@ -1,19 +1,13 @@
 'use strict';
 (() => {
-  const G = PI.gfx, K = G.KIND, I = PI.island;
+  const G = PI.gfx, I = PI.island;
   const M = PI.landmarks = {};
   const post = (x, y, wooden) => G.voxel('post', x, y, { v: wooden ? 1 : 0 });
 
-  // Painted onto the ground, so it can be walked over and takes shadows. alongX: runs left to right.
-  // rail: posts along both sides every `rail` units.
+  // Boards laid flush with the ground (the map raises the ground under them), counted as ground so they can be
+  // walked over and take shadows. alongX: runs left to right. rail: posts along both sides every `rail` units.
   M.planks = (x, y, hx, hy, rgb = [150, 114, 80], alongX = true, rail = 0) => {
-    const tones = [0, 1, 2].map(k => G.pack(rgb[0] - 20 + k * 15, rgb[1] - 18 + k * 13, rgb[2] - 14 + k * 9));
-    const gap = G.pack(rgb[0] * .52, rgb[1] * .5, rgb[2] * .55);
-    G.groundRect(x, y, hx, hy, (i, wx, wy, u, v) => {
-      const along = alongX ? (u + 1) * hx : (v + 1) * hy, board = Math.floor(along / .55);
-      if (along / .55 - board < .16 || Math.abs(alongX ? v : u) > .9) { G.col[i] = gap; return; }
-      G.col[i] = tones[(board * 7 + (G.rand2(wx >> 2, board) > .75 ? 1 : 0)) % 3];
-    });
+    G.boards(x, y, hx, hy, rgb, alongX);
     if (rail) for (let d = -(alongX ? hx : hy); d <= (alongX ? hx : hy) + .01; d += rail) for (const side of [1, -1]) {
       post(alongX ? x + d : x + side * hx, alongX ? y + side * hy : y + d, true);
     }
@@ -42,11 +36,12 @@
   // The cord dips between lanterns, so the row reads as hanging and not as red dots on the ground.
   M.lanterns = (x0, x1, y, z = 2.9) => {
     const n = Math.round(Math.abs(x1 - x0) / 2.1);
-    const cord = G.pack(70, 52, 44), step = (x1 - x0) / n;
-    for (let x = x0; x <= x1; x += .05) {
+    const step = (x1 - x0) / n, cord = [];
+    for (let x = x0; x <= x1 + .01; x += .25) {
       const t = (x - x0) / step, dip = Math.sin((t - Math.floor(t)) * Math.PI) * .32;
-      G.plot(Math.floor(G.sx(x)), Math.floor(G.sy(y, z + .22 - dip)), G.depthOf(y, z + .22 - dip), cord, K.PROP);
+      cord.push([x, y, z + .22 - dip - G.groundZ(x, y)]);
     }
+    G.strand(cord, [70, 52, 44]);
     for (let k = 0; k <= n; k++) {
       const x = x0 + (x1 - x0) * k / n, sag = Math.sin(k / n * Math.PI * (n / 4)) * .12;
       G.voxel('lantern', x, y, { v: 0, z: z + sag - .55 - G.groundZ(x, y), shadow: false });
@@ -78,17 +73,16 @@
     I.addCover(x, y + 2.4, 1.3);
     return b;
   };
+  // a guide rope strung between short posts, sagging between them
   M.rope = (points, rgb = [244, 244, 236]) => {
-    const color = G.pack(rgb[0], rgb[1], rgb[2]);
+    const line = [];
     for (let s = 1; s < points.length; s++) {
-      const a = points[s - 1], b = points[s], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      for (let d = 0; d < len; d += .08) {
-        if (Math.floor(d / .45) % 4 === 3) continue; // gaps make it read as a rope and not a road line
-        const x = a[0] + (b[0] - a[0]) * d / len, y = a[1] + (b[1] - a[1]) * d / len, i = G.index(x, y, G.groundZ(x, y));
-        if (i >= 0 && (G.kind[i] === K.GROUND || G.kind[i] === K.GRASS)) G.col[i] = color;
-      }
+      const a = points[s - 1], b = points[s];
+      for (let t = 0; t <= 1; t += .1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .55 - Math.sin(t * Math.PI) * .25]);
       post(b[0], b[1], false);
     }
+    post(points[0][0], points[0][1], false);
+    G.strand(line, rgb);
   };
   M.twinPeak = (x, y) => {
     G.sprite('twin-peak', x, y + .6, { seed: x + y });

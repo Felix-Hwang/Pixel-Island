@@ -42,9 +42,9 @@
     treeline, high,
     // the bare rock above the treeline rises in three ledges
     height(x, y) {
-      if (!high(x, y)) return 0;
+      if (!high(x, y)) return trailAt(x, y) < 1.1 ? 0 : I.blocks(x, y, .4, 1, 7);
       const w = G.noise(x * .15, 9) * 3;
-      return y < -51 + w ? 2.4 : y < -39 + w ? 1.6 : .8;
+      return (y < -51 + w ? 2.4 : y < -39 + w ? 1.6 : .8) + I.blocks(x, y, .7, 2, 8);
     },
     wall: 'cliff',
     temperaments: { passive: .22, neutral: .52, aggressive: .26 },

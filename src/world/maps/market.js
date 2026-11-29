@@ -41,7 +41,15 @@
     start: { x: 2, y: 1 },
     grass: [120, 152, 80], grassDensity: .14,
     onStreet,
-    height: (x, y) => onStreet(x, y) ? -.1 : 0,
+    // street slabs and paving tiles each sit a voxel high or low, lawns are grassed blocks
+    height(x, y) {
+      if (onStreet(x, y)) {
+        const tx = x / 1.5 + (Math.floor(y / 1.1) % 2 ? .5 : 0), ty = y / 1.1;
+        return G.rand2(Math.floor(tx) * 7, Math.floor(ty) * 13) > .6 ? -.1 : -.2;
+      }
+      if (inPark(x, y) || G.noise(x * .12 + 30, y * .12) > .7) return plazaAt(x, y) < 1 ? 0 : I.blocks(x, y, .4, 1, 6);
+      return G.rand2(Math.floor(x / .8) * 5, Math.floor(y / .8) * 11) > .65 ? .1 : 0;
+    },
     temperaments: { passive: .22, neutral: .48, aggressive: .3 },
     styles: { passive: { roam: .6 }, neutral: { pace: 1.05 }, aggressive: { pace: 1.25, notice: 1.25 } },
 

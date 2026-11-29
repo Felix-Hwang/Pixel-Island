@@ -5,7 +5,7 @@ import numpy as np
 
 from beach import LIGHT_WOOD, WOOD, wood
 from market import FRUIT
-from vox import FLAT, GLOW, Model, bands, by, mottle, noise3, rand, ring, speckle
+from vox import FLAT, GLOW, MIST, Model, bands, by, mottle, noise3, rand, ring, speckle
 
 # the seven body colours, in the order of src/creatures/palette.js
 PLAY = ["#d64038", "#ec8832", "#eecc44", "#56a850", "#4084d6", "#464ea8", "#9c58c0"]
@@ -142,6 +142,35 @@ def alley_bar(v):
     return m
 
 
+def cloud(v):
+    """a cloud lying on the slope, 3.4 units in radius at scale 1; creatures ride on it"""
+    m = Model(112, 50, 16)
+    r = 34
+    lobes = [(0, 0, 5, r, r * .6, 6), (-r * .55, 2.5, 4, r * .7, r * .42, 5), (r * .6, 2.5, 4, r * .75, r * .45, 5)]
+    if v:
+        lobes.append((r * .15, -r * .35, 5, r * .45, r * .3, 5))
+    for i, (x, y) in enumerate(ring(7, r * .5, 61 + v, .5)):  # puffs heaped on top
+        lobes.append((x * 1.3, y * .6, 8 + rand(61, i) * 2, 9 + rand(62, i) * 4, 7, 4))
+    f = np.full(m.occ.shape, np.inf)
+    for (cx, cy, cz, rx, ry, rz) in lobes:
+        f = np.minimum(f, ((m.X - cx) / rx) ** 2 + ((m.Y - cy) / ry) ** 2 + ((m.Z - cz) / rz) ** 2)
+    m.fill((f <= 1) & (m.Z >= 1), by(lambda x, y, z: np.where(z < 3, 0, np.where(noise3(x, y, z, 6, 3) > .62, 2, 1)), ["#c4cce4", "#ffffff", "#eef2fb"]))
+    return m
+
+
+def mist(v):
+    """a bank of fog, seen through: 6 by 4 units at scale 1"""
+    m = Model(130, 86, 14)
+    s = 991 + v
+    blobs = [(0, 0, 6, 34, 22, 6)] + [(x * 1.3, y, 5 + rand(s, i) * 2, 22, 14, 5) for i, (x, y) in enumerate(ring(5, 24, s, .4))]
+    f = np.full(m.occ.shape, np.inf)
+    for (cx, cy, cz, rx, ry, rz) in blobs:
+        f = np.minimum(f, ((m.X - cx) / rx) ** 2 + ((m.Y - cy) / ry) ** 2 + ((m.Z - cz) / rz) ** 2)
+    f += (noise3(m.X, m.Y, m.Z, 8, s) - .5) * .6
+    m.fill((f <= 1) & (m.Z >= 2), by(lambda x, y, z: (z > 7) * 1, ["#dde2ec", "#f2f4f8"]), flag=MIST)
+    return m
+
+
 MODELS = {
     "coconut": (coconut, 1, {"spin": 1}),
     "golden-fruit": (golden_fruit, 1, {"fixed": 1}),
@@ -153,4 +182,6 @@ MODELS = {
     "post": (post, 3, {"fixed": 1}),
     "dock": (dock, 1, {"fixed": 1}),
     "alley-bar": (alley_bar, 1, {"fixed": 1}),
+    "cloud": (cloud, 2, {"fixed": 1, "edge": 9}),
+    "mist": (mist, 2, {"fixed": 1, "bare": 1}),
 }

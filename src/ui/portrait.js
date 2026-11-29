@@ -30,6 +30,10 @@
   // a picture as a data URL, of a grown animal or of one at level lv; large: twice as big
   PI.ui.portrait = (sp, color, lv = 10, large = false) => {
     const key = sp.id + '/' + color + '/' + lv + (large ? '/L' : '');
-    return cache[key] || (cache[key] = toCanvas(shot(sp, color, large ? SIZE.large : SIZE.small, lv)).toDataURL());
+    if (cache[key]) return cache[key];
+    // drawn on flat ground, whatever the terrain under the corner of the view
+    const I = PI.island, h = I.heightAt, st = I.standAt;
+    I.heightAt = I.standAt = () => 0;
+    try { return (cache[key] = toCanvas(shot(sp, color, large ? SIZE.large : SIZE.small, lv)).toDataURL()); } finally { I.heightAt = h; I.standAt = st; }
   };
 })();

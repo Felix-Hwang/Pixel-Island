@@ -3,13 +3,13 @@
 A model is a grid of voxels, each 0.1 world units (one screen pixel wide). Coordinates are in voxels about the
 origin: x right, y toward the camera, z up from the ground. The origin is the point the game places the model at.
 Every voxel keeps a colour and a flag: SWAY moves in the wind, GLOW keeps its colour unlit and untinted, FLAT
-keeps its colour unlit.
+keeps its colour unlit, MIST is see-through, laid over what is behind it.
 """
 import math
 
 import numpy as np
 
-SOLID, SWAY, GLOW, FLAT = 0, 1, 2, 3
+SOLID, SWAY, GLOW, FLAT, MIST = 0, 1, 2, 3, 4
 
 
 def rgb(c):

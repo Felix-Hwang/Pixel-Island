@@ -1,23 +1,26 @@
 'use strict';
-// Stamps get a white halo so they stay readable. No text is ever drawn into the canvas.
+// Stamps are little blocks one voxel deep: under every pixel whose lower neighbour is empty, its front face shows in
+// a darker shade. They get a white halo so they stay readable. No text is ever drawn into the canvas.
 (() => {
   const G = PI.gfx, { U, SIN, KIND } = G;
   const PAPER = 0xffffffff;
   const put = (px, py, c) => { if (px >= 0 && py >= 0 && px < G.W && py < G.H) G.col[py * G.W + px] = c; };
   // rows: strings; palette: { char: packed colour }. '.' is empty. (left, top) is the top-left pixel.
+  const front = c => G.pack((c & 255) * .5, (c >> 8 & 255) * .48, (c >> 16 & 255) * .62);
   G.stamp = (rows, left, top, palette, halo = true) => {
     left = Math.round(left); top = Math.round(top);
-    if (left > G.W || top > G.H || left < -rows[0].length || top < -rows.length) return;
+    if (left > G.W || top > G.H || left < -rows[0].length || top < -rows.length - 1) return;
+    const at = (x, y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && palette[rows[y][x]] != null;
     if (halo) {
-      for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) {
-        if (rows[y][x] === '.') continue;
+      for (let y = 0; y <= rows.length; y++) for (let x = 0; x < rows[0].length; x++) {
+        if (!at(x, y) && !at(x, y - 1)) continue;
         put(left + x - 1, top + y, PAPER); put(left + x + 1, top + y, PAPER);
         put(left + x, top + y - 1, PAPER); put(left + x, top + y + 1, PAPER);
       }
     }
-    for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) {
-      const c = palette[rows[y][x]];
-      if (c != null) put(left + x, top + y, c);
+    for (let y = 0; y <= rows.length; y++) for (let x = 0; x < rows[0].length; x++) {
+      if (at(x, y)) put(left + x, top + y, palette[rows[y][x]]);
+      else if (at(x, y - 1)) put(left + x, top + y, front(palette[rows[y - 1][x]]));
     }
   };
   const bare = i => G.kind[i] === KIND.GROUND || G.kind[i] === KIND.GRASS;
@@ -30,7 +33,8 @@
       const a = k / n * Math.PI * 2, px = Math.round(cx + Math.cos(a) * rx), py = Math.round(cy + Math.sin(a) * ry);
       if (px < 0 || py < 0 || px >= G.W || py >= G.H) continue;
       const i = py * G.W + px;
-      if (bare(i)) G.col[i] = color;
+      // a bead one voxel high: its top and, a row lower, its darker front
+      if (bare(i)) { G.col[i] = color; if (py + 1 < G.H && bare(i + G.W)) G.col[i + G.W] = front(color); }
     }
   };
   // paint() gets the buffer index and the MAP position, so patterns stay fixed to the ground as the camera moves.

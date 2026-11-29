@@ -38,7 +38,9 @@
       if (Math.abs(x - JETTY.x) <= JETTY.hx && Math.abs(y - JETTY.y) <= JETTY.hy) return .1;
       if (y > shoreAt(x) + (G.noise(x * .5, 3) - .5) * .9) return -.3;
       const d = duneAt(x);
-      return y < d - 9 + G.noise(x * .2, 5) * 4 ? 1.2 : y < d ? .6 : 0;
+      if (y < d) return (y < d - 9 + G.noise(x * .2, 5) * 4 ? 1.2 : .6) + I.blocks(x, y, .4, 2, 2);
+      if (pools.some((p, n) => ((x - p.x) / (3 + (n % 3) * .4)) ** 2 + ((y - p.y) / (2 + (n % 2) * .3)) ** 2 < .8)) return -.2;
+      return y > shoreAt(x) - 1.6 ? 0 : I.blocks(x, y, .5, 1, 1);
     },
     wall: 'dune',
     side: (x, y, z) => Math.abs(x - JETTY.x) <= JETTY.hx && y > JETTY.y - JETTY.hy ? JETTY_SIDE[Math.round(z * 10) & 1] : 0,

@@ -25,17 +25,17 @@ PI.registerInteraction('swamp', 'rotten-bridge', {
     if (st.bridges.some(b => !(b.down > 0) && PI.world.inRect(c, b))) return;
     m.speed *= cfg.river; m.ground = 'water';
   },
+  // boards across the river; a broken bridge leaves a stub at either bank
   drawGround(cfg, st) {
-    const G = PI.gfx, plank = [G.pack(104, 82, 70), G.pack(124, 98, 80)], rim = G.pack(60, 48, 52), t = PI.state.time;
+    const G = PI.gfx, wood = [118, 94, 78], t = PI.state.time;
     for (const b of st.bridges) {
+      if (!G.visible(b.x, b.y, b.hx * G.U + 10)) continue;
       if (b.down > 0) {
-        for (const end of [-1, 1]) G.groundRect(b.x + end * (b.hx - .25), b.y, .25, b.hy, i => { G.col[i] = rim; });
+        for (const end of [-1, 1]) G.boards(b.x + end * (b.hx - .3), b.y, .3, b.hy, wood, true, .1);
         continue;
       }
       const shake = b.timer > 0 ? (Math.floor(t * 14) % 2 ? .08 : -.08) : 0;
-      G.groundRect(b.x, b.y + shake, b.hx, b.hy, (i, wx, wy, u, v) => {
-        G.col[i] = Math.abs(v) > .8 ? rim : plank[Math.floor((u + 1) * 5) % 2];
-      });
+      G.boards(b.x, b.y + shake, b.hx, b.hy, wood, true, .1);
     }
   },
 });

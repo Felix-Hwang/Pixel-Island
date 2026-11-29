@@ -20,7 +20,7 @@ PI.registerInteraction('beach', 'wave', {
   },
   drawGround(cfg, st) {
     if (!st.reach) return;
-    const G = PI.gfx, map = PI.world.map, FOAM = G.pack(255, 240, 226), WATER = [150, 128, 178];
+    const G = PI.gfx, map = PI.world.map, FOAM = G.pack(255, 240, 226), WATER = [150, 128, 178], CREST = G.ramp([250, 236, 228]);
     for (let px = 0; px < G.W; px++) {
       const x = (px + .5 - G.ox) / G.U, shore = map.shoreAt(x);
       const front = shore - st.reach + Math.sin(x * .9 + st.t * 2) * .25;
@@ -31,6 +31,13 @@ PI.registerInteraction('beach', 'wave', {
         if (py - y0 < 2) G.col[i] = FOAM;
         else G.blend(i, WATER, .32);
       }
+    }
+    // the crest: a row of foam blocks along the front of the wave
+    const left = (-G.ox) / G.U, right = (G.W - G.ox) / G.U;
+    for (let x = Math.floor(left / .3) * .3; x < right; x += .3) {
+      const front = map.shoreAt(x) - st.reach + Math.sin(x * .9 + st.t * 2) * .25, rise = .06 + (Math.sin(x * 3.1 + st.t * 5) + 1) * .04;
+      const h = G.groundZ(x, front);
+      G.box({ x, y: front, z0: h, z1: h + rise, hx: .14, hy: .12, yaw: 0 }, CREST, { kind: G.KIND.GROUND, grain: .3, topTone: 4 });
     }
   },
 });

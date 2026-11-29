@@ -149,7 +149,7 @@ PI.i18n.zh = {
   'report.dino': '你的恐龙',
   'pick.stop': '停！',
   'hud.hearts': '心 {hp}/{max}',
-  'card.hurt': '被{lv}级{color}{species}咬了！还剩{hp}颗心。',
+  'card.hurt': '被{lv}级{color}{species}咬了！',
   'card.heal': '恢复了一颗心。',
   'card.lucky': '幸运！食物加倍。',
   'perk.red.n': '强壮',

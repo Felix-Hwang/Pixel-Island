@@ -149,7 +149,7 @@ PI.i18n.ms = {
   'report.dino': 'Dinosaur anda',
   'pick.stop': 'Berhenti!',
   'hud.hearts': 'Hati {hp}/{max}',
-  'card.hurt': 'Digigit {species} {color} tahap {lv}! Tinggal {hp} hati.',
+  'card.hurt': 'Digigit {species} {color} tahap {lv}!',
   'card.heal': 'Satu hati pulih.',
   'card.lucky': 'Bertuah! Makanan berganda.',
   'perk.red.n': 'Tegap',

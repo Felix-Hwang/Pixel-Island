@@ -45,9 +45,9 @@
     centre: ISLES[0], bars: BARS, sandAt, barAt, terrain,
     water: (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.08,
     height(x, y) {
-      if (Math.abs(x - JETTY.x) <= JETTY.hx && Math.abs(y - JETTY.y) <= JETTY.hy) return 0;
+      if (Math.abs(x - JETTY.x) <= JETTY.hx && Math.abs(y - JETTY.y) <= JETTY.hy) return .1;
       const t = terrain(x, y);
-      return t === 'sand' ? 0 : t === 'bar' ? -.2 : -.5;
+      return t === 'sand' ? (sandAt(x, y) > .92 ? 0 : I.blocks(x, y, .5, 1, 3)) : t === 'bar' ? -.2 : -.5;
     },
     wall: 'shore',
     side: (x, y, z) => Math.abs(x - JETTY.x) <= JETTY.hx && y > JETTY.y - JETTY.hy ? JETTY_SIDE[Math.round(z * 10) & 1] : 0,

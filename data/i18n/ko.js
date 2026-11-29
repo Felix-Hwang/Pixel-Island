@@ -150,7 +150,7 @@ PI.i18n.ko = {
   'report.dino': '나의 공룡',
   'pick.stop': '멈춰!',
   'hud.hearts': '하트 {hp}/{max}',
-  'card.hurt': 'Lv {lv} {color} {species}에게 물렸습니다! 하트 {hp}개 남음.',
+  'card.hurt': 'Lv {lv} {color} {species}에게 물렸습니다!',
   'card.heal': '하트 1개가 회복되었습니다.',
   'card.lucky': '행운! 먹이 2배.',
   'perk.red.n': '튼튼함',

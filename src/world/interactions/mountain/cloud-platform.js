@@ -15,16 +15,11 @@ PI.registerInteraction('mountain', 'cloud-platform', {
       if (dx * dx + dy * dy < .8) { m.driftX += cl.dir * cl.cfg.speed; return; }
     }
   },
-  // The outline is drawn first, so where puffs overlap only the outer edge stays.
+  // a voxel cloud lying on the slope; whoever rides it stands in its fluff
   drawGround(cfg, st) {
-    const G = PI.gfx, white = 0xffffffff, soft = G.pack(214, 222, 240), line = G.pack(150, 162, 196);
-    const puffs = cl => [[0, 1], [-cl.r * .55, .7], [cl.r * .6, .75]].map(([ox, k]) => [cl.x + ox, cl.y + (ox ? .25 : 0), cl.r * k]);
-    for (const cl of st.clouds) {
-      if (!G.visible(cl.x, cl.y, cl.r * 16)) continue;
-      for (const [x, y, r] of puffs(cl)) G.groundDisc(x, y, r, r * .6, i => { G.col[i] = line; G.kind[i] = G.KIND.GROUND; }); // no grass grows through
-      for (const [x, y, r] of puffs(cl)) G.groundDisc(x, y, r * .93, r * .6 * .9, (i, wx, wy, t) => {
-        G.col[i] = t > .5 && (wy - G.sy(y, 0) - G.offY) > 0 ? soft : white;
-      });
-    }
+    const G = PI.gfx;
+    st.clouds.forEach((cl, n) => {
+      if (G.visible(cl.x, cl.y, cl.r * 16)) G.voxel('cloud', cl.x, cl.y, { v: n % 2, scale: cl.r / 3.4, kind: G.KIND.GROUND, shadow: false });
+    });
   },
 });

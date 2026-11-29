@@ -46,8 +46,9 @@
 .menu .start .ico svg { width: 22px; height: 22px; }
 @media (prefers-reduced-motion: no-preference) { .menu .start:not(:hover, :focus-visible) { animation: breathe 1.6s ease-in-out infinite; } }
 @keyframes breathe { 50% { scale: 1.03; } }
-.menu .best { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 900; color: var(--yellow); text-shadow: var(--ol); }
-.menu .best .ico { filter: drop-shadow(2px 0 0 var(--navy)) drop-shadow(-2px 0 0 var(--navy)) drop-shadow(0 2px 0 var(--navy)) drop-shadow(0 -2px 0 var(--navy)); }
+/* a dark pill under the record, so the small text stays clean over a busy map instead of an outline smudging it */
+.menu .best { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; margin: 0 auto; padding: 3px 12px 4px; border-radius: 999px;
+  background: rgba(20, 32, 80, .82); font-size: 14px; font-weight: 800; line-height: 1.2; color: var(--yellow); }
 .menu .best .ico svg { width: 13px; height: 13px; }
 .menu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .menu .tile { min-height: 54px; padding: 10px 14px 12px; font-size: 15px; }

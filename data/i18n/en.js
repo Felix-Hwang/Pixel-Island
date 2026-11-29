@@ -149,7 +149,7 @@ PI.i18n.en = {
   'report.dino': 'Your dinosaur',
   'pick.stop': 'Stop!',
   'hud.hearts': 'Hearts {hp}/{max}',
-  'card.hurt': 'Bitten by a level {lv} {color} {species}! {hp} hearts left.',
+  'card.hurt': 'Bitten by a level {lv} {color} {species}!',
   'card.heal': 'A heart came back.',
   'card.lucky': 'Lucky! Double food.',
   'perk.red.n': 'Tough',
