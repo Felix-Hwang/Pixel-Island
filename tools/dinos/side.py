@@ -66,13 +66,15 @@ class Pic:
     """Places a sculpted model on its side view: P(x, y) turns picture pixels into model units, apply() trims the
     model to the picture's outline and paints it with the picture's colours."""
 
-    def __init__(self, sid, height, cx, over=None, eyes=(), ink=()):
+    def __init__(self, sid, height, cx, over=None, eyes=(), ink=(), lift=0):
         """height: model height in units. cx: the picture column over the ground point. over: {'rrggbb': material}.
-        eyes: rects (x0, x1, y0, y1) whose black becomes eyes. ink: rects where black stays black"""
+        eyes: rects (x0, x1, y0, y1) whose black becomes eyes. ink: rects where black stays black. lift: pixels the
+        body stands higher than drawn, so the legs (limb) come out longer and show from above"""
         self.sid = sid
         self.sil, self.mat = load(sid, over or {})
         ys, xs = np.nonzero(self.sil)
-        self.top, self.ground = ys.min(), ys.max() + 1
+        self.top, self.feet = ys.min(), ys.max() + 1
+        self.ground = self.feet + lift
         self.k = height / (self.ground - self.top)
         self.cx = cx
         for r in eyes:
@@ -90,19 +92,6 @@ class Pic:
     def wall(self, m, x0, x1, y0, y1, t, part="body", param=0, age=0):
         """a thin upright sheet t pixels either side of the middle (plates, crests, sails); the outline cuts it"""
         m.box(self.P(x0, y1, -t), self.P(x1, y0, t), part=part, param=param, age=age)
-
-    def leg(self, m, name, hip, foot, s, r0, r1, knee=(0, 0), **rig):
-        """a leg from hip (x, y) to foot (x, y), s pixels to the side; rig: ph, phRun, stride, lift"""
-        h, f = self.P(*hip, s), self.P(*foot, s)
-        m.ball(h, self.r(r0 * 1.5), part=name, param=.85, wide=.8)
-        m.leg(name, h, f[:2], self.r(r0), self.r(r1), knee=(self.r(knee[0]), 0, self.r(knee[1])), mat="body",
-              foot_mat="body", foot_r=self.r(r1 * 1.1), toe=self.r(r1 * 1.6), **rig)
-
-    def legbox(self, m, name, x0, x1, y0, y1, s, hw, **rig):
-        """a leg taken whole from the picture: everything drawn inside the rectangle, hw pixels either side of s"""
-        for y in range(y0, y1):
-            m.box(self.P(x0, y + 1, s - hw), self.P(x1, y, s + hw), part=name, param=(y1 - 1 - y) / max(1, y1 - 1 - y0))
-        m.rig["legs"].append({"part": PARTS[name], "hip": list(self.P((x0 + x1) / 2, y0, s)), "box": True, **rig})
 
     def apply(self, m, carve=True, paint=True, keep=("eye", "white"), grow=0):
         """keep: materials the sculpt set that the picture must not paint over. grow: picture pixels of slack
@@ -190,22 +179,88 @@ class Pic:
             lock = np.isin(m.mat, [MATS[k] for k in keep])
             todo = m.occ & (P >= 0) & ~lock
             m.mat[todo] = P[todo]
-        self.straighten(m)
 
-    def arms(self, m, shoulder, elbow, hand, r=1.6):
+    def limb(self, m, name, pts, s, radii, claws=3, thigh=1.2, **rig):
+        """A whole leg, added after apply() so the outline cannot trim it: pts are hip, knee, ankle... foot in picture
+        pixels (the foot on the ground line), each (x, y) or (x, y, extra side), s pixels to the side, one radius per
+        point. thigh: the size of the ball at the hip. The foot gets a pad and ivory claws. rig: ph, phRun, stride, lift"""
+        P, r = self.P, self.r
+        pts = [list(q) + [0] * (3 - len(q)) for q in pts]
+        y0 = pts[0][1]
+        for q in pts[1:]:  # stretched down to the ground when the body is lifted
+            q[1] = y0 + (q[1] - y0) * (self.ground - y0) / max(1, self.feet - y0)
+        pts[-1][1] = self.ground - radii[-1] * .8
+        at = [P(x, y, s + (e if s > 0 else -e)) for x, y, e in pts]
+        if thigh:
+            m.ball(at[0], r(radii[0] * thigh), part=name, param=.9, wide=.8, tall=1.15)
+        m.tube(at, [r(v) for v in radii], "body", name, param=(1, 0))
+        fr, fx, fs = radii[-1], pts[-1][0], at[-1][1] / self.k
+        heel, toe = P(fx - fr * .7, self.ground - fr * .75, fs), P(fx + fr * 1.6, self.ground - fr * .6, fs)
+        m.tube([heel, toe], [r(fr * 1.05), r(fr * .85)], "body", name, param=0, wide=1.3)
+        for k in range(claws):
+            o = (k - (claws - 1) / 2) * fr * .95
+            m.tube([P(fx + fr * 1.5, self.ground - fr * .6, fs + o), P(fx + fr * 2.4 + 1, self.ground - 1, fs + o * 1.25)],
+                   [r(1.3), r(1.1)], "bone", name, param=0)
+        m.rig["legs"].append({"part": PARTS[name], "hip": [round(float(v), 3) for v in at[0]], **rig})
+
+    def surface(self, m, x, y, a, part=None):
+        """the point where a ray from picture point (x, y) leaves the model, going at angle a from straight up
+        toward the +side (units). part: only count voxels of that part"""
+        f0, _, u0 = self.P(x, y)
+        ds, du = np.sin(a), np.cos(a)
+        fi = int(round(f0 * sculpt.VOX)) + m.f0
+        last = None
+        for k in range(1, 4 * m.nu):
+            d = k * .5 / sculpt.VOX
+            s, u = ds * d, u0 + du * d
+            si, ui = int(round(s * sculpt.VOX)) + m.s0, int(np.floor(u * sculpt.VOX))
+            if not (0 <= si < m.ns and 0 <= ui < m.nu and 0 <= fi < m.nf):
+                break
+            if m.occ[ui, si, fi] and (part is None or m.part[ui, si, fi] == PARTS[part]):
+                last = (f0, s, u)
+            elif last is not None and d > .5 / sculpt.VOX * 6:
+                break
+        return np.array(last if last is not None else (f0, 0, u0)), np.array((0, ds, du))
+
+    def spike(self, m, x, y, a, length, r0, part="body", mat="bone", lean=0., param=0, age=0):
+        """an ivory cone standing out of the surface found by surface(), length and r0 in picture pixels; lean tips
+        it back toward the tail"""
+        at, d = self.surface(m, x, y, a)
+        d = d + np.array((-lean, 0, 0))
+        d = d / np.linalg.norm(d)
+        m.tube([at - d * self.r(r0 * .6), at + d * self.r(length)], [self.r(r0), self.r(.7)], mat, part, param=param, age=age)
+
+    def legs2(self, m, pts, s, radii, stride, stagger=3, **kw):
+        """two legs for a biped, pts as in limb(); the near one stands back and the far one forward"""
+        for name, sd, dx, ph in (("leg0", 1, -stagger, 0), ("leg1", -1, stagger, .5)):
+            self.limb(m, name, [(q[0] + dx,) + tuple(q[1:]) for q in pts], s * sd, radii, ph=ph, stride=stride, **kw)
+
+    def legs4(self, m, front, hind, s, rf, rh, stride, stagger=2, **kw):
+        """four legs: front and hind as in limb(), s pixels either side, one pair staggered against the other"""
+        for name, pts, rr, sd, dx, ph, run in (("leg0", front, rf, 1, -stagger, 0, 0), ("leg1", front, rf, -1, stagger, .5, .1),
+                                               ("leg2", hind, rh, 1, -stagger, .5, .5), ("leg3", hind, rh, -1, stagger, 0, .6)):
+            self.limb(m, name, [(q[0] + dx,) + tuple(q[1:]) for q in pts], s * sd, rr, ph=ph, phRun=run, stride=stride, **kw)
+
+    def arms(self, m, shoulder, elbow, hand, r=2.2, side=None):
         """Two small front arms, added after apply() so the outline cannot trim them: shoulder, elbow and hand in
         picture pixels. Each stands just outside the flank, so it shows from every side, and ends in ivory claws."""
         P = self.P
-        sh = P(*shoulder)
-        u = min(m.nu - 1, int(sh[2] * sculpt.VOX)); f = min(m.nf - 1, max(0, int(round(sh[0] * sculpt.VOX)) + m.f0))
-        ss = np.nonzero(m.occ[u, :, f])[0]
-        edge = (max(abs(ss - m.s0)) / sculpt.VOX) if len(ss) else self.r(4)
-        side = edge * .8 + self.r(r)
-        for sd in (1, -1):
+        if side is None:
+            sh = P(*shoulder)
+            u = min(m.nu - 1, int(sh[2] * sculpt.VOX)); f = min(m.nf - 1, max(0, int(round(sh[0] * sculpt.VOX)) + m.f0))
+            ss = np.nonzero(m.occ[u, :, f])[0]
+            edge = (max(abs(ss - m.s0)) / sculpt.VOX) if len(ss) else self.r(4)
+            side = edge * .75 + self.r(r * .6)
+        else:
+            side = self.r(side)
+        for sd, part in ((1, "arm"), (-1, "arm1")):
             pts = [(q[0], sd * side, q[2]) for q in (P(*shoulder), P(*elbow), P(*hand))]
-            m.tube(pts, [self.r(r * 1.1), self.r(r), self.r(r * .8)], "dark", "arm", param=(0, 1))
-            tip = P(hand[0] + 2, hand[1] + 1.5)
-            m.tube([pts[2], (tip[0], sd * side, tip[2])], [self.r(r * .7), self.r(r * .5)], "bone", "arm", param=1)
+            m.ball(pts[0], self.r(r * 1.25), "body", part, param=0)
+            m.tube(pts, [self.r(r * 1.1), self.r(r * .95), self.r(r * .8)], "body", part, param=(0, 1))
+            for k in (-1, 1):
+                tip = P(hand[0] + 2.2, hand[1] + 1.6)
+                m.tube([pts[2], (tip[0], sd * side + k * self.r(.9), tip[2])], [self.r(.8), self.r(.6)], "bone", part, param=1)
+            m.rig["arms"].append({"part": PARTS[part], "hip": [round(float(v), 3) for v in pts[0]]})
 
     def cut(self, m, x0, x1, y0, y1, mats=("ink", "dark")):
         """open the lines drawn between parts that touch in the picture (plates in a row), inside the rectangle"""
@@ -219,31 +274,3 @@ class Pic:
                 if y0 <= y < y1 and self.sil[y, x] and self.mat[y, x] in ids:
                     m.occ[u, :, f] = False
 
-    def straighten(self, m, amount=.75):
-        """Legs taken from the picture are drawn mid-stride. Each one is sheared so its foot comes most of the way
-        under its hip; the gait then swings it both ways from there."""
-        for leg in m.rig["legs"]:
-            if not leg.pop("box", False):
-                continue
-            mask = m.part == leg["part"]
-            us = np.nonzero(mask.any((1, 2)))[0]
-            if len(us) < 3:
-                continue
-            centre = {u: np.nonzero(mask[u])[1].mean() for u in us}
-            lo, hi = us.min(), us.max()
-            foot = np.mean([centre[u] for u in us[:3]])
-            hip = np.mean([centre[u] for u in us[-3:]])
-            leg["hip"][0] = round(float(m.F[int(round(hip))]), 3)
-            for u in us:
-                shift = int(round((hip - foot) * amount * (1 - (u - lo) / max(1, hi - lo))))
-                if not shift:
-                    continue
-                for name in ("occ", "mat", "part", "param", "age"):
-                    a = getattr(m, name)[u]
-                    sel = mask[u]
-                    vals = a[sel].copy()
-                    if name == "occ":
-                        a[sel] = False
-                    ss, ff = np.nonzero(sel)
-                    ff2 = np.clip(ff + shift, 0, m.nf - 1)
-                    a[ss, ff2] = vals

@@ -10,7 +10,7 @@ import numpy as np
 
 VOX = 24  # build.py sets it for each level of detail
 MATS = {"body": 0, "dark": 1, "light": 2, "bone": 3, "ink": 4, "eye": 5, "accent": 6, "white": 7}
-PARTS = {"body": 0, "head": 1, "tail": 2, "leg0": 3, "leg1": 4, "leg2": 5, "leg3": 6, "arm": 7, "jaw": 8}
+PARTS = {"body": 0, "head": 1, "tail": 2, "leg0": 3, "leg1": 4, "leg2": 5, "leg3": 6, "arm": 7, "jaw": 8, "arm1": 9}
 # the grid every model is carved in: forward, left, up in units
 SPAN_F, SPAN_S, SPAN_U = (-1.7, 1.7), (-.8, .8), (0, 3.0)
 
@@ -27,7 +27,7 @@ class Model:
         self.part = np.zeros(shape, np.uint8)
         self.param = np.zeros(shape, np.uint8)
         self.age = np.zeros(shape, np.uint8)
-        self.rig = {"legs": []}
+        self.rig = {"legs": [], "arms": []}
         # voxel centres in units, one axis each
         self.F = (np.arange(self.nf) - self.f0) / VOX
         self.S = (np.arange(self.ns) - self.s0) / VOX
@@ -125,17 +125,6 @@ class Model:
         if part is not None:
             m &= self.part == PARTS[part]
         self.mat[m] = MATS[mat]
-
-    def leg(self, name, hip, foot, r0, r1, knee=(0, 0, 0), mat="dark", foot_mat=None, foot_r=None, toe=.08, **rig):
-        """A leg from hip to the foot on the ground, bent at the knee; rig: ph, phRun, stride, lift"""
-        hip = np.asarray(hip, float); foot = np.asarray([foot[0], foot[1], max(r1, 1.5 / VOX)], float)
-        k = (hip + foot) / 2 + np.asarray(knee, float)
-        rk = (r0 + r1) / 2
-        self.tube([hip, k, foot], [r0, rk, r1], mat, name, param=(1, 0))
-        if foot_mat:
-            fr = foot_r or r1 * 1.2
-            self.tube([foot - (toe * .3, 0, 0), foot + (toe, 0, -(foot[2] - fr * .7))], [fr, fr * .8], foot_mat, name, param=(0, 0))
-        self.rig["legs"].append({"part": PARTS[name], "hip": [float(v) for v in hip], **rig})
 
     def carve(self, where):
         u, s, f = np.meshgrid(self.U, self.S, self.F, indexing="ij")

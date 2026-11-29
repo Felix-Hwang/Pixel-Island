@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Dinosaurs show their legs and arms from every side: four legs on the four-legged ones, two legs and short arms on the others, with lines where a limb crosses the body and the far-side limbs a shade darker.
+- The voxel dinosaurs look more like their pictures: Ankylosaurus has its spiked shell, cheek horns and club, Triceratops a round frill, Pachycephalosaurus a smaller ivory dome over a green face, Spinosaurus a long level tail, a long snout and a clean ribbed sail, and Brachiosaurus a slimmer neck.
+
 ## 2.0 (2026-11-30)
 
 Pixel Island 2.0 is built around one dinosaur: you hatch it from an egg and raise it from level 1 to level 10, in a world built from voxels.

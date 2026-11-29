@@ -55,9 +55,9 @@ def main():
             rev = hashlib.sha1(path.read_bytes()).hexdigest()[:8]  # changes the address when the picture changes
             lods.append({"vox": vox, "w": nf, "l": ns, "h": nu, "f0": v["f0"], "s0": v["s0"], "rev": rev})
             if i == 0:
-                height, legs = round(nu / vox, 3), model.rig["legs"]
+                height, legs, arms = round(nu / vox, 3), model.rig["legs"], model.rig["arms"]
             print(f"{sid} {vox}: {nf} x {ns} x {nu}, {int(occ.sum())} voxels")
-        meta[sid] = {"height": height, "legs": legs, **mod.META, "lods": lods}
+        meta[sid] = {"height": height, "legs": legs, **({"arms": arms} if arms else {}), **mod.META, "lods": lods}
     order = {k: meta[k] for k in IDS if k in meta}
     body = ",\n".join(f"  {json.dumps(k)}: {json.dumps(order[k], separators=(',', ':'), default=lambda o: o.item())}" for k in order)
     data_path.write_text("'use strict';\n// Written by tools/dinos/build.py. Sizes in voxels; see src/creatures/stack.js.\nPI.stacks = {\n" + body + ",\n};\n", encoding="utf-8")

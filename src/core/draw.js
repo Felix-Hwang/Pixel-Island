@@ -186,7 +186,7 @@
     Fx.drawGlow();
     Wd.drawOver();
     const gl = G.glints;
-    for (let k = 0; k < gl.length; k += 3) if (G.kind[gl[k]] === G.KIND.BODY && G.own[gl[k]] === gl[k + 2]) G.col[gl[k]] = gl[k + 1];
+    for (let k = 0; k < gl.length; k += 3) if (G.kind[gl[k]] === G.KIND.BODY && (G.own[gl[k]] & 4095) === gl[k + 2]) G.col[gl[k]] = gl[k + 1];
     gl.length = 0;
     if (p && !p.hatch && !p.ride && !p.lift && S.phase === 'play') drawXray(p, t);
     const killer = S.phase === 'over' && S.killer && S.killer.body;

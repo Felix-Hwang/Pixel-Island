@@ -32,7 +32,7 @@ def stagger(m, top, probe, step):
 
 
 def build():
-    p = Pic("stegosaurus", 1.62, 31, eyes=[(53, 59, 27, 33)])
+    p = Pic("stegosaurus", 1.62, 31, eyes=[(53, 59, 27, 33)], lift=2)
     P, r = p.P, p.r
     m = Model()
     m.tube([P(15, 36), P(30, 36), P(47, 37)], [r(6), r(7), r(6)], wide=1.25)        # the back stays under the plates
@@ -40,12 +40,10 @@ def build():
     m.tube([P(45, 36), P(52, 33), P(61, 33)], [r(6.5), r(5), r(4)], part="head", wide=.85, param=(0, 1))
     p.wall(m, 12, 58, 6, 31, 1.5)                                          # the plates, cut out by the outline
     p.wall(m, 0, 12, 26, 33, 1.5, part="tail", param=1, age=.3)            # tail spikes
-    for name, hip, foot, s, ph, run in (("leg0", (39, 40), (37, 54), 7, 0, 0), ("leg1", (43, 40), (45, 54), -7, .5, .1),
-                                         ("leg2", (20, 40), (18, 54), 7, .5, .5), ("leg3", (27, 40), (28, 54), -7, 0, .6)):
-        p.leg(m, name, hip, foot, s, 4, 3.2, ph=ph, phRun=run, stride=.15)
     p.apply(m)
     p.cut(m, 12, 58, 4, 29)
     top, thin = P(0, 29)[2], r(2.5)
     m.paint("bone", lambda f, s, u: (u > top) & (abs(s) < thin), on=("body", "light"))   # the plates are ivory
     stagger(m, top, P(0, 22)[2], max(1, round(r(2.5) * sculpt.VOX)))
+    p.legs4(m, [(41, 40, 1), (41, 48), (41, 56)], [(21, 38, 1.5), (23, 47), (21, 56)], 7, [4, 3.2, 3], [5, 3.6, 3.2], .15)
     return m

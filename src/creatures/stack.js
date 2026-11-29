@@ -5,7 +5,9 @@
 (() => {
   const G = PI.gfx, { U, SIN, COS, KIND } = G, STEP = Math.PI / 4;
   const MAT = ['body', 'dark', 'light', 'bone', 'ink', 'eye', 'accent', 'white'];
-  const EYE = 5, WHITE_MAT = 7, NPARTS = 9;
+  const EYE = 5, WHITE_MAT = 7, NPARTS = 10;
+  // Limbs keep their own number in the top bits of G.own, so outline.js can draw lines where they cross the body
+  const SEG = [0, 0, 0, 1, 2, 3, 4, 5, 0, 6];
   const INK = G.pack(26, 24, 38), WHITE = G.pack(255, 255, 255);
   const S = PI.stack = { ready: {}, base: '' }; // base: path to the game folder from a page in a subfolder
   let loading = null;
@@ -101,7 +103,7 @@
     Promise.all(PI.stacks[id].lods.map((_, i) => loadLod(id, i))).then(lods => { S.ready[id] = { meta: PI.stacks[id], lods }; }))));
 
   // per part: offset = A + t B + t^2 C + z D (D per voxel of height), in model voxels [forward, side, up]
-  const OFF = new Float32Array(NPARTS * 12), ROT = new Float32Array(NPARTS * 12);
+  const OFF = new Float32Array(NPARTS * 12), ROT = new Float32Array(NPARTS * 12), FAR = new Uint8Array(NPARTS);
   const set = (p, k, f, s, u) => { const o = p * 12 + k * 3; OFF[o] = f; OFF[o + 1] = s; OFF[o + 2] = u; };
   const rampCache = new WeakMap();
   // accent: the species' own colour, used only for the seven body colours (not at night or as a ghost)
@@ -128,10 +130,13 @@
     const c = Math.cos(a * STEP), sn = Math.sin(a * STEP);
     OFF.fill(0);
     const body = [-.3 * o.lean * vox, o.sway * vox, o.bob * vox];
-    for (const p of [0, 1, 2, 7, 8]) { set(p, 0, ...body); set(p, 3, o.lean, 0, 0); }
+    for (const p of [0, 1, 2, 7, 8, 9]) { set(p, 0, ...body); set(p, 3, o.lean, 0, 0); }
     set(1, 1, 0, 0, o.nod * vox); set(8, 1, 0, 0, o.nod * vox);
     const tail = o.tail; // side offsets of the tail at its middle and tip, in units
     set(2, 1, 0, (4 * tail[0] - tail[1]) * vox, 0); set(2, 2, 0, (2 * tail[1] - 4 * tail[0]) * vox, 0);
+    // limbs on the far side are drawn a shade darker, as in the pictures
+    FAR.fill(0);
+    for (const l of meta.legs.concat(meta.arms || [])) if (l.hip[0] * sn + l.hip[1] * c < -.02) FAR[l.part] = 1;
     for (const leg of meta.legs) {
       const [df, lift] = o.step(leg), p = leg.part, hz = leg.hip[2];
       const hip = [body[0] + o.lean * hz * vox, body[1], body[2]], foot = [df * vox, 0, lift * vox];
@@ -165,8 +170,10 @@
         for (let e = 0; e < 2; e++) if (gx + e >= 0 && gx + e < W && gy >= 0 && gy < H) { const i = gy * W + gx + e; if (!mask[i]) mask[i] = 1; }
       }
       if (X1 < 0 || Y1 < 0 || X >= W || Y >= H) continue;
-      const d = d0 + v * dy + zz * dz, m = Mm[k];
-      const colour = m === EYE ? INK : m === WHITE_MAT ? WHITE : rs[m][Tt[k]];
+      const d = d0 + v * dy + zz * dz, pt = Pp[k];
+      let m = Mm[k];
+      if (FAR[pt] && m < 3) m = m === 2 ? 0 : 1;
+      const colour = m === EYE ? INK : m === WHITE_MAT ? WHITE : rs[m][Tt[k]], mark = tag | SEG[pt] << 12;
       for (let yy = Y; yy <= Y1; yy++) {
         if (yy < 0 || yy >= H) continue;
         for (let xx = X; xx <= X1; xx++) {
@@ -175,7 +182,7 @@
           if (cover) { cover[i] = 1; continue; }
           if (d <= dep[i]) continue;
           dep[i] = d; col[i] = colour; kinds[i] = KIND.BODY;
-          if (own) own[i] = tag;
+          if (own) own[i] = mark;
           if (m === EYE && o.glow) G.glints.push(i, o.glow, tag);
         }
       }
