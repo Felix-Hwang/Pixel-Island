@@ -12,7 +12,7 @@
   });
   PI.ui.modal = {
     // panel: its heading has id="screen-title" and its main button autofocus.
-    // look: '' for a centred card, 'bare' for no card (main menu), 'low' for a card at the bottom.
+    // look: '' for a centred card, 'wide' or 'narrow' for other widths, 'bare' for no card (main menu), 'low' for a card at the bottom.
     show(panel, look = '') {
       wanted = true;
       dialog.className = look;
@@ -21,6 +21,7 @@
       else { const first = panel.querySelector('[autofocus]'); if (first) first.focus({ preventScroll: true }); }
       dialog.scrollTop = 0; // focus goes to a button at the bottom of a long panel, but reading starts at the top
     },
+    open: () => dialog.open,
     hide() {
       wanted = false;
       if (dialog.open) dialog.close();

@@ -19,10 +19,28 @@
   }
   PI.input.init();
   const first = PI.mapCycle.upcoming();
-  // Nothing can be shown without the language and the first map, so retry until both arrive.
-  const untilLoaded = async fetchIt => { for (;;) { try { return await fetchIt(); } catch { await new Promise(done => setTimeout(done, 1500)); } } };
-  await Promise.all([PI.lang() ? untilLoaded(() => PI.needLang(PI.lang())) : null, untilLoaded(() => PI.needMap(first))]);
+  // Nothing can be shown without the language and the first map, so each file is retried until it arrives.
+  // The splash bar counts files, plus one step for building the map.
+  const splash = document.getElementById('boot'), lang = PI.lang();
+  const files = [...(lang ? ['data/i18n/' + lang + '.js', 'data/i18n/species/' + lang + '.js'] : []),
+    'src/world/maps/' + first + '.js', ...PI.mapParts[first].map(part => 'src/world/interactions/' + first + '/' + part + '.js')];
+  const jobs = [...files.map(src => () => PI.load(src)), () => G.loadSprites()];
+  let done = 0;
+  const progress = () => {
+    const share = Math.round(done / (jobs.length + 1) * 100);
+    splash.style.setProperty('--p', share / 100);
+    splash.setAttribute('aria-valuenow', share);
+  };
+  const untilLoaded = async fetchIt => {
+    for (;;) {
+      try { await fetchIt(); splash.classList.remove('retry'); break; } catch { splash.classList.add('retry'); await new Promise(next => setTimeout(next, 1500)); }
+    }
+    done++; progress();
+  };
+  await Promise.all(jobs.map(untilLoaded));
+  await new Promise(next => setTimeout(next, 30)); // let the full bar paint before the map is built
   PI.game.loadMap(first);
+  done++; progress();
   fit();
   G.toView();
   addEventListener('resize', fit);
@@ -30,7 +48,8 @@
   document.addEventListener('pi:settings', e => { if (e.detail === 'zoom') fit(); });
   PI.state.phase = 'start';
   PI.loop.start();
-  document.getElementById('loading').remove();
+  splash.classList.add('done');
+  setTimeout(() => splash.remove(), 450);
   if (PI.lang()) PI.ui.screens.show('title');
   else PI.ui.language.open(() => PI.ui.screens.show('title'));
 })();

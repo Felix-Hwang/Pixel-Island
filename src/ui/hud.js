@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const TIER = ['#48a854', '#3e80e0', '#e0b020', '#e23c34'];
+  const TIER = ['#4fbf63', '#4f93f0', '#f0c23a', '#ef4b45'];
   const byId = id => document.getElementById(id);
   // a 9 x 8 pixel heart: o outline, X fill, h shine
   const HEART = ['.ooo.ooo.', 'oXhXoXXXo', 'oXXXXXXXo', 'oXXXXXXXo', '.oXXXXXo.', '..oXXXo..', '...oXo...', '....o....'];
@@ -9,22 +9,26 @@
     c.width = 9; c.height = 8;
     HEART.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === '.') return;
-      g.fillStyle = ch === 'o' ? '#1c1b19' : ch === 'h' ? shine : fill;
+      g.fillStyle = ch === 'o' ? '#0b0d14' : ch === 'h' ? shine : fill;
       g.fillRect(x, y, 1, 1);
     }));
     return 'url(' + c.toDataURL() + ')';
   };
   document.documentElement.style.setProperty('--heart-full', heartImage('#e23c34', '#ffb0a8'));
-  document.documentElement.style.setProperty('--heart-empty', heartImage('#d8d2c4', '#d8d2c4'));
+  document.documentElement.style.setProperty('--heart-empty', heartImage('#3a4258', '#3a4258'));
   const iconUrl = {};
   let flying = 0; // bits of food on their way to the gauge; their pips fill when they land
   let shownCool = -1;
   PI.ui.hud = {
     update() {
       const hud = byId('hud'), S = PI.state, p = S.player;
-      byId('map-name').textContent = S.map && PI.lang() ? PI.t('map.' + S.map.id) : '';
-      byId('exit').hidden = S.phase !== 'play';
-      if (PI.lang()) byId('exit').setAttribute('aria-label', PI.t('hud.exit'));
+      const mapName = S.map && PI.lang() ? PI.t('map.' + S.map.id) : '', place = byId('map-name');
+      if (place.dataset.name !== mapName) {
+        place.dataset.name = mapName;
+        place.replaceChildren(...(mapName ? [PI.ui.icon('pin'), document.createTextNode(mapName)] : []));
+      }
+      byId('pause').hidden = S.phase !== 'play';
+      if (PI.lang()) byId('pause').setAttribute('aria-label', PI.t('hud.pause'));
       const skill = byId('skill');
       if (!p || S.phase !== 'play') { hud.hidden = true; skill.hidden = true; return; }
       hud.hidden = false;
@@ -34,7 +38,10 @@
       if (icon.dataset.key !== p.sp.skill && PI.config.skills[p.sp.skill]) { icon.dataset.key = p.sp.skill; icon.src = PI.ui.stars.image('skill', p.sp.skill); }
       skill.setAttribute('aria-label', PI.t('skill.' + p.sp.skill + '.n') + ': ' + PI.t('skill.' + p.sp.skill + '.d'));
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
-      byId('hud-level').style.color = TIER[PI.ui.stars.tier(p.lv)];
+      byId('hud-level').style.setProperty('--tier', TIER[PI.ui.stars.tier(p.lv)]);
+      const face = byId('hud-face');
+      face.dataset.id = p.sp.id;
+      PI.ui.dino.tint(face, p.color);
       byId('hud-name').textContent = PI.speciesName(p.sp.id);
       const hearts = byId('hud-hearts');
       hearts.setAttribute('aria-label', PI.t('hud.hearts', { hp: p.hp, max: p.hpMax }));
@@ -43,9 +50,9 @@
       hearts.classList.toggle('last', p.hp === 1 && p.hpMax > 1);
       const perk = byId('hud-perk');
       perk.textContent = PI.t('perk.' + p.color + '.n');
-      perk.style.setProperty('--perk', 'rgb(' + PI.palette.rgb[p.color].join(',') + ')');
+      perk.style.setProperty('--perk', PI.ui.dino.rgb(p.color));
       const pips = byId('hud-pips'), count = byId('hud-count');
-      pips.hidden = !!S.apexAt; count.hidden = !S.apexAt;
+      pips.parentNode.hidden = !!S.apexAt; count.hidden = !S.apexAt;
       if (S.apexAt) count.textContent = PI.t('hud.ascend', { s: Math.max(0, Math.ceil(S.apexAt - S.time)) }) + ' · ' + PI.t('hud.feast', { n: S.feast });
       else {
         pips.setAttribute('aria-label', PI.t('hud.food', { have: Math.min(S.gauge, S.need), need: S.need }));
@@ -56,13 +63,14 @@
           pip.classList.toggle('on', filled);
         });
         pips.classList.toggle('last', S.gauge - flying === S.need - 1);
+        byId('hud-food').textContent = Math.max(0, Math.min(S.gauge - flying, S.need)) + '/' + S.need;
       }
       const chips = PI.statusOf(p).map(key => {
         const chip = document.createElement('span'), icon = document.createElement('img');
         icon.src = iconUrl[key] || (iconUrl[key] = PI.ui.stars.image('icon', key));
         icon.alt = '';
         chip.append(icon, PI.t('status.' + key));
-        chip.style.borderColor = 'rgb(' + PI.statusColors[key].join(',') + ')';
+        chip.style.setProperty('--c', 'rgb(' + PI.statusColors[key].join(',') + ')');
         return chip;
       });
       byId('hud-status').replaceChildren(...chips);
@@ -125,11 +133,15 @@
     document.body.append(el);
     setTimeout(() => el.remove(), 1700);
   };
-  byId('exit').addEventListener('click', () => PI.ui.screens.exit());
+  const pause = byId('pause');
+  pause.append(PI.ui.icon('pause'));
+  pause.addEventListener('click', () => PI.ui.screens.pause());
   // pointerdown, not click, so a second finger works while the first one steers; detail 0 is a keyboard press
   byId('skill').addEventListener('pointerdown', e => { e.preventDefault(); PI.game.skill(); });
   byId('skill').addEventListener('click', e => { if (e.detail === 0) PI.game.skill(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') PI.ui.screens.exit(); });
+  // Esc opens the pause screen; once it is open, Esc presses its Resume button (modal.js)
+  addEventListener('keydown', e => { if ((e.key === 'Escape' || e.code === 'KeyP') && !e.repeat && PI.ui.screens.pause()) e.stopImmediatePropagation(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) PI.ui.screens.pause(); });
   document.addEventListener('pi:lang', () => PI.ui.hud.update());
   document.addEventListener('pi:map', () => PI.ui.hud.update());
 })();

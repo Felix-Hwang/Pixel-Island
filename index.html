@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#1c1b19">
+<meta name="theme-color" content="#0e1119">
 <meta name="description" content="Pixel Island: hatch a dinosaur, eat lower-level creatures and grow from level 1 to level 10.">
 <title>Pixel Island</title>
 <!-- og:url and og:image must be absolute: change them for a copy served from another address. -->
@@ -23,28 +23,33 @@
 </head>
 <body>
 <div id="stage"><canvas id="c" aria-label="Pixel Island"></canvas></div>
-<progress id="loading" aria-label="Loading"></progress>
+<div id="boot" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <img src="icons/icon-192.png" alt="" width="96" height="96">
+  <div class="logo" lang="en">Pixel Island</div>
+  <div class="bar"><i></i></div>
+</div>
 <div id="hud" hidden>
-  <div class="line"><span id="hud-level"></span><span id="hud-name"></span></div>
-  <div class="line vitals"><span id="hud-hearts" role="img"></span><span id="hud-perk"></span></div>
-  <div id="hud-pips" role="img"></div>
-  <div id="hud-count" hidden></div>
+  <div class="card">
+    <div class="face"><img id="hud-face" alt="" width="64" height="64"></div>
+    <div class="meta">
+      <div class="line"><span id="hud-level"></span><span id="hud-name"></span></div>
+      <div class="line vitals"><span id="hud-hearts" role="img"></span><span id="hud-perk"></span></div>
+      <div class="gauge"><div id="hud-pips" role="img"></div><span id="hud-food" aria-hidden="true"></span></div>
+      <div id="hud-count" hidden></div>
+    </div>
+  </div>
   <div id="hud-status"></div>
 </div>
 <div id="side">
   <div class="top">
     <div id="map-name"></div>
-    <button id="exit" type="button" data-sound="back" hidden>
-      <svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="1" y="1" width="14" height="14" fill="#2e9e5b"/><rect x="8" y="3" width="5" height="10" fill="#fff"/>
-        <rect x="11" y="8" width="1" height="1" fill="#2e9e5b"/><path d="M2 8h4M4 6l2 2-2 2" stroke="#fff" stroke-width="1.4" fill="none"/>
-      </svg>
-    </button>
+    <button id="pause" type="button" class="icon-btn" data-sound="select" hidden></button>
   </div>
   <div id="toasts" role="status" aria-live="polite"></div>
 </div>
-<button id="skill" type="button" hidden><img class="icon" alt=""><span class="name"></span><kbd>Space</kbd><i class="cool"></i></button>
+<button id="skill" type="button" hidden><span class="ring"><img class="icon" alt=""><i class="cool"></i></span><span class="name"></span><kbd>Space</kbd></button>
 <div id="stick-base" hidden></div><div id="stick-knob" hidden></div>
+<div id="busy" role="status" hidden><i></i><i></i><i></i></div>
 <dialog id="screen" closedby="none" aria-labelledby="screen-title"></dialog>
 
 <!-- Load order matters. Language and map files are fetched on demand by src/core/loader.js. -->
@@ -107,6 +112,8 @@
 <script src="src/core/rules.js"></script>
 <script src="src/core/movement.js"></script>
 <script src="src/core/loop.js"></script>
+<script src="src/ui/icons.js"></script>
+<script src="src/ui/dino-art.js"></script>
 <script src="src/ui/stars.js"></script>
 <script src="src/ui/toast.js"></script>
 <script src="src/ui/hints.js"></script>

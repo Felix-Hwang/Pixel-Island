@@ -2,7 +2,7 @@
 (() => {
   const G = PI.gfx, cfg = PI.config;
   const Fx = PI.fx = {};
-  const GRAVITY = 15, WHITE = [255, 252, 236], INK = G.pack(28, 27, 25);
+  const GRAVITY = 15, WHITE = [255, 252, 236], INK = G.pack(28, 27, 25), CURTAIN = G.pack(14, 17, 25);
   const GLYPH = {
     '+': ['.....', '..X..', '..X..', 'XXXXX', '..X..', '..X..', '.....'],
     '-': ['.....', '.....', '.....', 'XXXXX', '.....', '.....', '.....'],
@@ -29,15 +29,15 @@
   Fx.curtain = (kind, amount) => { curtain.kind = kind; curtain.amount = amount; };
   function drawCurtain() {
     const W = G.W, H = G.H, a = curtain.amount, col = G.col;
-    if (a >= 1) { col.fill(INK); return; }
+    if (a >= 1) { col.fill(CURTAIN); return; }
     if (curtain.kind === 'iris') {
       const cx = W / 2, cy = H / 2, r = (1 - a) * Math.hypot(cx, cy), rr = r * r;
-      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > rr) col[py * W + px] = INK;
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > rr) col[py * W + px] = CURTAIN;
     } else if (curtain.kind === 'blinds') {
       const band = 12, fill = a * band;
-      for (let py = 0; py < H; py++) if (py % band < fill) col.fill(INK, py * W, py * W + W);
+      for (let py = 0; py < H; py++) if (py % band < fill) col.fill(CURTAIN, py * W, py * W + W);
     } else {
-      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (G.dither(px, py) < a) col[py * W + px] = INK;
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (G.dither(px, py) < a) col[py * W + px] = CURTAIN;
     }
   }
   Fx.reset = () => { parts = []; rings = []; texts = []; glows = []; beams = []; puffs = []; shakeFor = 0; flashFor = 0; };

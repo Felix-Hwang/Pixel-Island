@@ -22,10 +22,12 @@
           english.textContent = PI.langEnglish(l);
           b.append(english);
         }
-        if (l === guess) { b.classList.add('hint'); b.autofocus = true; }
+        if (l === guess) { b.classList.add('current'); b.autofocus = true; }
         b.addEventListener('click', () => {
           for (const other of list.children) other.disabled = true;
-          PI.needLang(l).then(() => { PI.setLang(l); done(); }, () => { for (const other of list.children) other.disabled = false; });
+          b.setAttribute('aria-busy', 'true');
+          const ready = () => { b.removeAttribute('aria-busy'); for (const other of list.children) other.disabled = false; };
+          PI.needLang(l).then(() => { ready(); PI.setLang(l); done(); }, ready);
         });
         list.append(b);
       }

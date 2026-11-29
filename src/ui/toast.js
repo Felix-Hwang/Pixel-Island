@@ -31,7 +31,7 @@
   function pump() {
     if (card || !queue.length) return;
     const next = queue.shift();
-    card = make(next.text, 'toast'); cardKey = next.key;
+    card = make(next.text, next.key ? 'toast ' + next.key : 'toast'); cardKey = next.key;
     box().prepend(card);
     hold(next.ms);
   }

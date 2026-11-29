@@ -377,7 +377,7 @@
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
-    if (!document.hidden) { L.update(dt); L.draw(); PI.audio.tick(); PI.ui.hud.tick(); }
+    if (!document.hidden) { if (!PI.state.paused) L.update(dt); L.draw(); PI.audio.tick(); PI.ui.hud.tick(); }
     requestAnimationFrame(frame);
   }
   L.start = () => {

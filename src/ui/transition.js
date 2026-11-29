@@ -4,7 +4,12 @@
   const KINDS = ['fade', 'iris', 'blinds'], CLOSE = 380, HOLD = 140, OPEN = 480;
   const ease = t => t * t * (3 - 2 * t);
   let busy = false;
-  const screen = document.getElementById('screen');
+  const screen = document.getElementById('screen'), spinner = document.getElementById('busy');
+  // a fetch that keeps the screen black for more than a moment shows a loading mark
+  const loading = on => {
+    spinner.hidden = !on;
+    if (on) spinner.setAttribute('aria-label', PI.lang() ? PI.t('ui.loading') : 'Loading');
+  };
   // Frames drive the picture, but a timer ends the step, so a tab that is not being painted cannot stall a change of scene.
   const run = (ms, each) => new Promise(done => {
     const from = performance.now();
@@ -24,7 +29,8 @@
     document.body.classList.add('switching');
     try {
       await run(CLOSE, u => Fx.curtain(kind, ease(u)));
-      await change();
+      const slow = setTimeout(() => loading(true), 250);
+      try { await change(); } finally { clearTimeout(slow); loading(false); }
       await run(HOLD, () => Fx.curtain(kind, 1));
     } catch (error) {
       console.error(error);

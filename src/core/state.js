@@ -21,12 +21,13 @@
     history: [],        // one entry per level the player has been this round: { lv, id, color, from, to }
     nest: null,
     freeze: 0,
+    paused: false,      // the pause screen is open; the world stands still
     result: null,       // after a round: { time, cleared, beat }; beat is null when the round does not count, see records.js
   };
   S.all = () => S.player ? [S.player, ...S.creatures] : S.creatures;
   S.reset = () => {
     S.time = 0; S.player = null; S.creatures = []; S.morsels = []; S.respawns = []; S.gauge = 0; S.need = 0; S.gifts = 0; S.feast = 0; S.golden = null; S.goldenIn = 0;
-    S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.result = null; S.nest = null;
+    S.killer = null; S.overAt = 0; S.calmUntil = 0; S.apexAt = 0; S.finaleAt = 0; S.history = []; S.freeze = 0; S.paused = false; S.result = null; S.nest = null;
   };
 
   function temperament() {

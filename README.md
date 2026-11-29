@@ -25,7 +25,7 @@ The Enemy pursuit setting has three choices. On is the default. Off stops hunter
 
 - Keyboard: arrow keys or WASD. Hold two keys to move diagonally. Space, Shift or J uses your action.
 - Touch or mouse: press anywhere and drag. The point you press becomes the centre of the stick. The button at the bottom right, or a second finger, uses your action.
-- Esc, or the exit sign at the top right, leaves a round.
+- Esc, P or the pause button at the top right pauses a round; the pause screen leads back to the main menu.
 
 ## Maps
 
