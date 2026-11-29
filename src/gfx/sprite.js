@@ -106,5 +106,4 @@
     }
     return { w: dw / U, h: h / (U * COS) };
   };
-  G.hasSprite = name => !!(atlas && PI.spriteIndex[name]);
 })();

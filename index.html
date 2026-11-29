@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f6fe4">
 <meta name="description" content="Pixel Island: hatch a dinosaur, eat lower-level creatures and grow from level 1 to level 10.">
 <title>Pixel Island</title>
@@ -20,7 +20,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" href="assets/fonts/pixel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="src/ui/style.css">
+<link rel="stylesheet" href="src/ui/style/base.css">
+<link rel="stylesheet" href="src/ui/style/loading.css">
+<link rel="stylesheet" href="src/ui/style/hud.css">
+<link rel="stylesheet" href="src/ui/style/screens.css">
+<link rel="stylesheet" href="src/ui/style/pages.css">
 </head>
 <body>
 <div id="stage"><canvas id="c" aria-label="Pixel Island"></canvas></div>
@@ -114,8 +118,11 @@
 <script src="src/core/records.js"></script>
 <script src="src/core/population.js"></script>
 <script src="src/core/rules.js"></script>
+<script src="src/core/actions.js"></script>
+<script src="src/core/ending.js"></script>
 <script src="src/core/movement.js"></script>
 <script src="src/core/loop.js"></script>
+<script src="src/core/draw.js"></script>
 <script src="src/ui/icons.js"></script>
 <script src="src/ui/dino-art.js"></script>
 <script src="src/ui/stars.js"></script>
@@ -128,6 +135,9 @@
 <script src="src/ui/portrait.js"></script>
 <script src="src/ui/transition.js"></script>
 <script src="src/ui/screens.js"></script>
+<script src="src/ui/screen-pick.js"></script>
+<script src="src/ui/screen-guides.js"></script>
+<script src="src/ui/screen-end.js"></script>
 <script src="src/core/boot.js"></script>
 </body>
 </html>

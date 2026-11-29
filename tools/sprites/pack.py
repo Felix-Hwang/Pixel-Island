@@ -20,8 +20,6 @@ PICKS = {
     # beach
     "palm": "BDF", "casuarina": "ADF", "parasol": "CEFIJK", "beach-bar": "CE", "surfboard": "BDF", "sandcastle": "CDF",
     "beach-ball": "ABF", "shells": "ACD", "deck-chair": "ADH", "lifeguard-tower": "CD",
-    # RD Flow 64 cannot draw a 9 px star, so these are one hand-drawn star in its colours, recoloured per tier
-    "star0": "A", "star1": "A", "star2": "A", "star3": "A", "star-empty": "A",
     # beach ground details
     "pebbles": "ABDF", "seaweed": "ABD", "driftwood": "ABD", "beach-grass": "AE", "towel": "ABDF",
     # ground details of the other maps

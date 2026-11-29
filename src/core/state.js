@@ -90,11 +90,6 @@
     c.r = PI.builder.radius(c);
     return c;
   };
-  PI.reshape = (c, sp, lv) => {
-    c.sp = sp; c.lv = lv; c.k = PI.builder.scaleOf(sp, lv); c.color = PI.palette.random(); c.grow = null;
-    traits(c);
-    c.r = PI.builder.radius(c);
-  };
   PI.growUp = c => {
     c.grow = { t: 0, from: c.k };
     c.lv++;

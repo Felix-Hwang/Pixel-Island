@@ -4,7 +4,7 @@
 //   node tools/audio/build.js menu eat   only the sounds whose name contains one of these words
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { Mix, finish, writeWav } = require('./synth');
-const sfx = require('./sfx'), { tracks, render } = require('./bgm');
+const sfx = require('./sfx'), { render } = require('./bgm'), { tracks } = require('./tracks');
 
 const ROOT = path.join(__dirname, '..', '..', 'assets', 'audio'), TMP = path.join(os.tmpdir(), 'pixel-island-audio');
 const only = process.argv.slice(2), wanted = name => !only.length || only.some(word => name.includes(word));
@@ -43,3 +43,4 @@ for (const [name, [seconds, draw]] of Object.entries(sfx)) {
   draw(mix);
   save('sfx', name, mix, false);
 }
+

@@ -46,13 +46,6 @@
       R.bone(points[i - 1], points[i], r0 + (r1 - r0) * a, r0 + (r1 - r0) * b, mat);
     }
   };
-  // one limb or body part in n bands that alternate between two materials: stripes, rings, segments
-  R.banded = (a, b, ra, rb, matA, matB, n) => {
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n, t1 = (i + 1) / n;
-      R.bone(mix(a, b, t0), mix(a, b, t1), ra + (rb - ra) * t0, ra + (rb - ra) * t1, i % 2 ? matB : matA);
-    }
-  };
   // a body part with a paler underside: the lower third of the capsule is painted in the light material
   R.belly = (a, b, ra, rb = ra) => {
     G.under = rampOf('light');
