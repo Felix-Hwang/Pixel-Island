@@ -56,7 +56,7 @@
   const builders = Sc.builders = {
     title() {
       const panel = el('div', 'panel title'), icon = el('img', 'icon'), logo = heading(NAME), menu = el('nav', 'menu'), grid = el('div', 'grid'), best = PI.records.best();
-      icon.src = 'icons/title-art.png'; icon.alt = ''; icon.width = 100; icon.height = 102;
+      icon.src = 'icons/title-art.png'; icon.alt = ''; icon.width = 100; icon.height = 106;
       logo.classList.add('logo'); logo.lang = 'en';
       const start = button(PI.t('menu.start'), 'primary start', () => Sc.show('pick'), 'play');
       start.autofocus = true; start.dataset.sound = 'sfx_game_start';

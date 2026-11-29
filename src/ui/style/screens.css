@@ -37,9 +37,9 @@
 
 /* main menu: the logo floats over the map and the buttons stand on their own */
 .panel.title { justify-items: center; gap: 10px; }
-/* the title art is 50 x 51 pixels, shown at whole multiples */
-.panel.title .icon { width: 100px; height: 102px; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(12, 22, 56, .45)); }
-@media (min-width: 720px) and (min-height: 640px) { .panel.title .icon { width: 150px; height: 153px; } }
+/* the title art is 50 x 53 pixels, shown at whole multiples */
+.panel.title .icon { width: 100px; height: 106px; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(12, 22, 56, .45)); }
+@media (min-width: 720px) and (min-height: 640px) { .panel.title .icon { width: 150px; height: 159px; } }
 .panel.title .logo { margin-bottom: 14px; }
 .menu { display: grid; gap: 12px; width: 100%; }
 .menu .start { min-height: 64px; font-size: 21px; }
