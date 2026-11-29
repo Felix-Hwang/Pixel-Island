@@ -18,6 +18,7 @@
     0: ['.XXX.', 'X...X', 'X..XX', 'X.X.X', 'XX..X', 'X...X', '.XXX.'],
     x: ['.....', '.....', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X'],
   };
+  const STAR = ['..X..', 'XXoXX', '.XoX.', '.X.X.', '.....'], SPARK = ['..X..', '.....', 'X.o.X', '.....', '..X..'];
   let parts = [], rings = [], texts = [], glows = [], beams = [], puffs = [];
   let shakeFor = 0, shakeLen = 1, shakeBy = 0, shakeAt = 0, flashFor = 0, flashLen = 1, flashBy = 0;
   const calm = () => G.still();
@@ -74,6 +75,15 @@
       });
     }
   };
+  // five-pointed stars that pop out, hang a moment and twinkle away
+  Fx.stars = (x, y, z, rgb, n = 5, power = 5) => {
+    if (!rich()) n = Math.ceil(n / 2);
+    const color = pack(rgb), pale = pack(rgb.map(v => v + (255 - v) * .7));
+    for (let k = 0; k < n; k++) {
+      const a = (k + Math.random() * .6) / n * Math.PI * 2, v = power * (.5 + Math.random() * .5);
+      parts.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, vz: 3 + Math.random() * power * .8, g: .45, drag: 2.5, life: .55 + Math.random() * .35, color, pale, size: 3 });
+    }
+  };
   // a ring on the ground that grows from r0 to r1 units
   Fx.ring = (x, y, r0, r1, rgb = WHITE, seconds = .4) => rings.push({ x, y, r0, r1, t: 0, life: seconds, color: pack(rgb) });
   // a number spawned where another is still rising stacks above it instead of printing over it
@@ -102,6 +112,7 @@
     if (flashFor > 0) flashFor -= dt;
     for (const p of parts) {
       p.life -= dt; p.vz -= GRAVITY * p.g * dt;
+      if (p.drag) { const keep = Math.exp(-p.drag * dt); p.vx *= keep; p.vy *= keep; p.vz *= keep; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.z < 0) { p.z = 0; p.vz *= -.35; p.vx *= .5; p.vy *= .5; }
     }
@@ -178,6 +189,11 @@
     for (const p of parts) {
       const px = Math.round(G.sx(p.x)), py = Math.round(G.sy(p.y, p.z));
       if (p.life < .15 && G.dither(px + G.offX, py + G.offY) > p.life / .15) continue; // dissolves instead of popping out
+      if (p.size === 3) {
+        const twinkle = Math.floor(p.life * 16) % 3 === 0;
+        (twinkle ? SPARK : STAR).forEach((row, dy) => { for (let dx = 0; dx < 5; dx++) if (row[dx] !== '.') put(px + dx - 2, py + dy - 2, row[dx] === 'o' ? p.pale : p.color); });
+        continue;
+      }
       if (p.size === 0) {
         put(px, py, p.color);
         if (Math.floor(p.life * 14) % 2) { put(px - 1, py, p.color); put(px + 1, py, p.color); put(px, py - 1, p.color); put(px, py + 1, p.color); }

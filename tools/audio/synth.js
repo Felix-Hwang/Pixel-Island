@@ -1,6 +1,6 @@
 'use strict';
-// Pulse, stepped triangle and shift-register noise. Sound is rendered at four times the output rate and
-// filtered down, so square waves do not ring.
+// Pulse, stepped triangle, shift-register noise and an FM sine for bells, marimba and slide whistles. Sound is
+// rendered at four times the output rate and filtered down, so square waves do not ring.
 const fs = require('fs');
 
 const SR = 44100, OS = 4, FS = SR * OS, CONTROL = 8;
@@ -41,27 +41,34 @@ class Mix {
     this.L = new Float32Array(this.n);
     this.R = stereo ? new Float32Array(this.n) : this.L;
   }
-  // o.wave: 'pulse' | 'tri' | 'noise'. o.t, o.d: start and length in seconds. o.f: Hz or a pitch shape; for noise it
+  // o.wave: 'pulse' | 'tri' | 'noise' | 'sine'. o.t, o.d: start and length in seconds. o.f: Hz or a pitch shape; for noise it
   // is how many times a second the register steps (high = hiss, low = rumble). o.v: loudness 0..1. o.env: a
   // loudness shape. o.duty: pulse width. o.pan: -1 left .. 1 right. o.metal: the short noise register, which buzzes.
+  // o.fm (sine only): [ratio, depth, fade]: a second sine at ratio x the pitch bends the first by depth radians,
+  // fading at fade per second. [3.5, 4, 30] is a marimba, [1.4, 3, 6] a bell.
   tone(o) {
     const wave = o.wave || 'pulse', duty = o.duty || .5, vol = o.v == null ? .5 : o.v, env = o.env || flat;
     const len = o.d, pan = o.pan || 0;
     const gl = this.stereo ? vol * Math.min(1, 1 - pan) : vol, gr = this.stereo ? vol * Math.min(1, 1 + pan) : 0;
     const i0 = Math.max(0, Math.round(o.t * FS)), i1 = Math.min(this.n, Math.round((o.t + len) * FS));
     const edge = Math.min(.004, len / 4) * FS; // every tone gets a short ramp at both ends so it never clicks
-    const fIsFn = typeof o.f === 'function', tap = o.metal ? 6 : 1;
-    let phase = 0, f = fIsFn ? o.f(0) : o.f, amp = 0, reg = 1, out = 1;
+    const fIsFn = typeof o.f === 'function', tap = o.metal ? 6 : 1, [ratio, depth, fade] = o.fm || [0, 0, 0];
+    let phase = 0, mod = 0, f = fIsFn ? o.f(0) : o.f, amp = 0, reg = 1, out = 1, index = 0;
     for (let i = i0; i < i1; i++) {
       const k = i - i0;
       if (k % CONTROL === 0) {
         const t = k / FS;
         if (fIsFn) f = o.f(t);
         amp = env(t, len) * Math.min(1, (k + 1) / edge, (i1 - i) / edge);
+        index = depth * Math.exp(-t * fade);
       }
       phase += f / FS;
       let s;
-      if (wave === 'noise') {
+      if (wave === 'sine') {
+        if (phase >= 1) phase -= Math.floor(phase);
+        mod += f * ratio / FS; if (mod >= 1) mod -= Math.floor(mod);
+        s = Math.sin(2 * Math.PI * phase + index * Math.sin(2 * Math.PI * mod));
+      } else if (wave === 'noise') {
         while (phase >= 1) { phase -= 1; const bit = (reg ^ (reg >> tap)) & 1; reg = (reg >> 1) | (bit << 14); out = reg & 1 ? 1 : -1; }
         s = out;
       } else {

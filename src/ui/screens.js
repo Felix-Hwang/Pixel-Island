@@ -220,7 +220,7 @@
         turn = () => { clearTimeout(timer); k = steps.length; next(); };
         next();
       }
-      const tick = (rate, volume = .5) => PI.audio.play('sfx_ui_click', { gap: 0, volume, rate });
+      const tick = (rate, volume = .6) => PI.audio.play('sfx_roulette_tick', { gap: 0, volume, rate });
       function showSpecies(n, u) {
         const s = PI.species[n];
         art.src = D.file(s.id);
@@ -235,7 +235,7 @@
         pop(ticker.children[PI.species.indexOf(sp)], 2);
         if (moving) flash.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 260, easing: 'steps(4)' });
         sparks(['#ffe27a', '#ffffff', '#ffb43c'], 18);
-        PI.audio.play('sfx_food_bonus');
+        PI.audio.play('sfx_roulette_land');
         if (moving) panel.animate([{ translate: '0 -6px' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: 200, easing: 'steps(3)' });
         skillIco.src = PI.ui.stars.image('skill', sp.skill);
         skill.name.textContent = PI.t('skill.' + sp.skill + '.n');
@@ -274,7 +274,7 @@
           art.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }], { duration: 420, delay: 400, easing: 'steps(3)', iterations: Infinity, direction: 'alternate' });
         }
         sparks([D.rgb(color), '#ffffff', '#ffe27a', D.rgb(color)], 30);
-        PI.audio.play('sfx_evolve', { volume: .8 });
+        PI.audio.play('sfx_jackpot');
         go.querySelector('.label').textContent = PI.t('pick.go'); go.dataset.sound = 'sfx_game_start';
         go.classList.add('ready');
         go.prepend(PI.ui.icon('play'));

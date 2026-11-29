@@ -108,6 +108,7 @@
     Fx.flash(.55, .3);
     Fx.ring(p.x, p.y, p.r * .5, p.r + 5, [255, 240, 170], .5);
     Fx.burst(p.x, p.y, p.r, [255, 244, 190], 20, 6);
+    Fx.stars(p.x, p.y, p.r, GOLD, 10, 6);
     PI.audio.play(lv >= 10 ? 'sfx_apex_start' : 'sfx_evolve');
     for (const c of S.creatures) c.leaving = S.time + cfg.leaveTime;
     PI.ui.banner(PI.t('banner.grow', { lv }), PI.ui.stars.tier(lv));
@@ -161,6 +162,7 @@
       if (!G.visible(c.x, c.y, 20)) continue;
       Fx.burst(c.x, c.y, c.r, PI.palette.rgb[c.color], 16, 6.5);
       Fx.ring(c.x, c.y, .3, c.r + 2.4, [255, 255, 255], .4);
+      Fx.stars(c.x, c.y, c.r, GOLD, 4, 5);
       Fx.shake(2.5, .12);
       PI.audio.play('sfx_finale_pop', { gap: .07, rate: .85 + Math.random() * .4, volume: .7 });
     }
@@ -184,20 +186,27 @@
     Fx.burst(x, y, z, rgb, big ? 22 : 10, big ? 7 : 4.5);
     Fx.sparks(x, y, z, [255, 250, 220], big ? 7 : 3, .8);
     Fx.ring(x, y, .2, big ? 2.6 : 1.5, [255, 255, 255], .3);
+    if (big) Fx.stars(x, y, z, [255, 236, 120], 5, 5);
     Fx.text(p.x, p.y, PI.builder.headHeight(p), '+' + gain, p.lv >= 10 ? GOLD : undefined);
     p.sqv += big ? 10 : 6;
     p.pop = Math.max(p.pop, big ? .38 : .22);
     if (big) { Fx.shake(cfg.shake.eat, .18); S.freeze = cfg.hitStop.eat; }
     combo = S.time - lastBite < cfg.comboGap ? Math.min(combo + 1, SCALE.length - 1) : 0;
     lastBite = S.time;
-    if (combo >= 1) Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), COMBO[Math.min(combo, COMBO.length) - 1]);
+    if (combo >= 1) {
+      const rgb = COMBO[Math.min(combo, COMBO.length) - 1];
+      Fx.text(p.x + .9, p.y, PI.builder.headHeight(p) + 1.2, 'x' + (combo + 1), rgb);
+      Fx.ring(p.x, p.y, p.r * .5, p.r + 1.5 + combo * .4, rgb, .3);
+      if (combo >= 3) Fx.stars(p.x, p.y, PI.builder.headHeight(p), rgb, combo, 4);
+    }
     PI.audio.play(big ? 'sfx_eat_creature' : 'sfx_eat_berry', { rate: Math.pow(2, SCALE[combo] / 12) * (combo ? 1 : .94 + Math.random() * .12), gap: 0 });
   }
   function lucky(x, y, z) {
     if (Math.random() >= PI.perk(S.player, 'luck')) return 0;
     Fx.sparks(x, y, z, GOLD, 12, 1.6);
     Fx.ring(x, y, .2, 3.2, GOLD, .4);
-    PI.audio.play('sfx_food_bonus', { volume: .8, rate: 1.2 });
+    Fx.stars(x, y, z, GOLD, 6, 4);
+    PI.audio.play('sfx_lucky', { volume: .8 });
     PI.ui.toast.flash(PI.t('card.lucky'));
     return 1;
   }
@@ -223,13 +232,13 @@
     p.sqv -= 12; p.pop = .4; q.sqv += 8;
     Fx.burst(p.x, p.y, p.r, PI.palette.rgb[p.color], 16, 6);
     Fx.sparks(p.x, p.y, p.r, [255, 255, 255], 8, 1.2);
+    Fx.stars(p.x, p.y, PI.builder.headHeight(p), [255, 236, 120], 6, 4);
     Fx.ring(p.x, p.y, .3, 3.6, [226, 60, 52], .4);
     Fx.text(p.x, p.y, PI.builder.headHeight(p), '-1', [255, 90, 80]);
     Fx.shake(cfg.shake.hurt, .35);
     S.freeze = Math.max(S.freeze, cfg.hitStop.hurt);
     PI.loop.hurt();
-    PI.audio.play('sfx_death', { volume: .55, rate: 1.4 });
-    PI.audio.play('sfx_status_stun', { volume: .6, delay: .1 });
+    PI.audio.play('sfx_hurt');
     PI.ui.toast.show(PI.t('card.hurt', Object.assign(PI.describe(q), { hp: p.hp })), cfg.toastMs, 'hurt');
     PI.ui.hud.update();
     PI.ui.hud.heart(-1);
@@ -244,7 +253,7 @@
     Fx.ring(p.x, p.y, .3, p.r + 2.5, [120, 220, 255], .4);
     Fx.sparks(p.x, p.y, top, [255, 120, 140], 8, 1);
     Fx.text(p.x, p.y, top, '+1', [255, 120, 140]);
-    PI.audio.play('sfx_status_safe', { volume: .7 });
+    PI.audio.play('sfx_heal', { volume: .8 });
     PI.ui.toast.flash(PI.t('card.heal'));
     PI.ui.hud.update();
     PI.ui.hud.heart(1);
@@ -309,10 +318,11 @@
     q.kx = nx * k.knock; q.ky = ny * k.knock; q.stun = Math.max(q.stun, k.stun); q.ai.restUntil = S.time + k.stun + 1;
     q.sqv += 10; q.pop = .4;
     Fx.burst(q.x, q.y, q.r, [255, 255, 255], 12, 6);
+    Fx.stars(q.x, q.y, q.r, [255, 236, 120], 6, 5);
     Fx.ring(q.x, q.y, .3, q.r + 2, [255, 240, 170], .3);
     Fx.shake(cfg.shake.eat, .15);
     S.freeze = Math.max(S.freeze, cfg.hitStop.eat);
-    PI.audio.play('sfx_handcart_hit', { gap: .1 });
+    PI.audio.play('sfx_bash_hit', { gap: .1 });
   }
   // The player's action, by species (config.skills). Returns false when it is not ready.
   Gm.skill = () => {
@@ -328,22 +338,24 @@
       if (kind === 'bash') p.bash = k.time;
       const v = p.speed * k.speed;
       p.vx = dx * v; p.vy = dy * v; p.face = Math.atan2(dy, dx); p.sqv -= 8;
-      Fx.puff(p.x, p.y, [230, 230, 230], 4, 1);
-      PI.audio.play('sfx_awning_bounce', { gap: .1, rate: kind === 'bash' ? .8 : 1.3 });
+      Fx.puff(p.x, p.y, [230, 230, 230], 6, 1.3);
+      Fx.ring(p.x, p.y, p.r * .5, p.r + 2, [255, 255, 255], .25);
+      PI.audio.play(kind === 'bash' ? 'sfx_bash' : 'sfx_dash', { gap: .1 });
     } else if (kind === 'roar') {
       shove(p, k.range, { stun: k.stun, rest: k.rest });
       Fx.ring(p.x, p.y, p.r, k.range, GOLD, .45);
       Fx.ring(p.x, p.y, p.r, k.range * .6, [255, 255, 255], .35);
       Fx.shake(4, .4);
       p.sqv += 10; p.pop = .4;
-      PI.audio.play('sfx_apex_start', { volume: .6, rate: 1.3 });
+      Fx.stars(p.x, p.y, top, GOLD, 6, 5);
+      PI.audio.play('sfx_roar');
     } else if (kind === 'sweep') {
       shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
       p.invuln = Math.max(p.invuln, k.safe);
       Fx.ring(p.x, p.y, p.r * .5, k.range + p.r, [255, 255, 255], .3);
       Fx.burst(p.x, p.y, top * .4, [255, 255, 255], 12, 5);
       Fx.shake(3, .2);
-      PI.audio.play('sfx_guard_burst');
+      PI.audio.play('sfx_sweep');
     } else if (kind === 'stomp') {
       shove(p, k.range, { knock: k.knock, stun: k.stun, rest: 1.5 }, c => c.lv >= p.lv);
       shove(p, k.range, { stun: k.still }, c => c.lv < p.lv);
@@ -351,7 +363,7 @@
       Fx.puff(p.x, p.y, S.map.dust || [200, 190, 170], 10, 1.8);
       Fx.shake(6, .35);
       p.sqv -= 12;
-      PI.audio.play('sfx_stomp', { volume: 1 });
+      PI.audio.play('sfx_ground_pound');
     }
     PI.ui.hud.skill();
     return true;
@@ -361,10 +373,11 @@
     S.golden = null; S.goldenIn = nextGolden();
     p.fury = cfg.golden.fury;
     Fx.burst(g.x, g.y, .5, GOLD, 24, 7);
+    Fx.stars(p.x, p.y, PI.builder.headHeight(p), GOLD, 10, 6);
     Fx.ring(p.x, p.y, .3, p.r + 5, GOLD, .5);
     Fx.flash(.4, .2);
     Fx.shake(cfg.shake.eat, .2);
-    PI.audio.play('sfx_light_grow');
+    PI.audio.play('sfx_golden_eat');
     PI.ui.toast.show(PI.t('card.fury', { s: cfg.golden.fury }), cfg.toastMs, 'golden');
     PI.ui.hud.update();
   }
@@ -379,14 +392,18 @@
     const at = I.randomPoint((x, y) => I.edge(x, y) < .8 && !PI.world.blocked(p, x, y) && far(x, y) > lo && far(x, y) < hi, 200);
     if (far(at.x, at.y) < lo || far(at.x, at.y) > hi) { S.goldenIn = 2; return; }
     S.golden = { x: at.x, y: at.y, until: S.time + cfg.golden.life };
-    PI.audio.play('sfx_flag', { volume: .7 });
+    PI.audio.play('sfx_golden_appear', { volume: .8 });
     PI.ui.toast.show(PI.t('card.golden'), cfg.toastMs, 'golden');
   }
   function timers(p, dt) {
     const was = p.cool > 0;
     p.cool = Math.max(0, p.cool - dt); p.boost = Math.max(0, p.boost - dt); p.bash = Math.max(0, p.bash - dt);
     if (p.fury > 0 && (p.fury -= dt) <= 0) { p.fury = 0; PI.audio.play('sfx_status_end'); PI.ui.hud.update(); }
-    if (was && !p.cool) PI.audio.play('sfx_ui_select', { volume: .35, rate: 1.4 });
+    if (was && !p.cool) {
+      Fx.ring(p.x, p.y, p.r + 1.5, p.r * .5, [255, 255, 255], .25);
+      Fx.sparks(p.x, p.y, PI.builder.headHeight(p), [255, 250, 220], 4, .8);
+      PI.audio.play('sfx_skill_ready', { volume: .6 });
+    }
   }
   let shownSecond = -1;
   Gm.tick = dt => {

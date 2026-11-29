@@ -8,7 +8,8 @@
   // ending's near level 10. Anything else loads on first use.
   const COMMON = effects('ui_click ui_back ui_select game_start transition spawn eat_berry eat_creature food_bonus evolve guard_burst alert ' +
     'chase_end bump_edge push death gameover status_stun status_fast status_slow status_hidden status_safe status_blind status_end ' +
-    'egg_tick hatch stomp heartbeat');
+    'egg_tick hatch stomp heartbeat roulette_tick roulette_land jackpot dash bash bash_hit roar sweep ground_pound skill_ready hurt heal ' +
+    'lucky golden_appear golden_eat');
   const LOCAL = {
     beach: effects('wave coconut_drop drink splash'),
     market: effects('food_stall handcart_hit awning_bounce hawker'),

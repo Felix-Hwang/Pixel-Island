@@ -176,6 +176,7 @@
     Fx.burst(p.x, p.y, top, SHELL, 26, 6.5);
     Fx.burst(p.x, p.y, top, PI.palette.rgb[p.color], 10, 4);
     Fx.sparks(p.x, p.y, top, [255, 244, 190], 10, 1.2);
+    Fx.stars(p.x, p.y, top, [255, 236, 120], 8, 5);
     Fx.ring(p.x, p.y, .3, 3.2, [255, 240, 170], .45);
     Fx.ring(p.x, p.y, .3, 5.5, [255, 255, 255], .6);
     Fx.puff(p.x, p.y, S.map.dust || DUST[S.map.id] || [200, 190, 170], 6, 1.3);
