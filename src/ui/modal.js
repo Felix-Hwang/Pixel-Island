@@ -10,6 +10,16 @@
     const back = dialog.querySelector('[data-back]');
     if (back) back.click();
   });
+  // Up and down move between buttons like a console menu, on screens short enough not to scroll
+  addEventListener('keydown', e => {
+    if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || !dialog.open || dialog.inert || dialog.scrollHeight > dialog.clientHeight + 1) return;
+    const list = [...dialog.querySelectorAll('button:not(:disabled), a[href]')].filter(b => b.offsetParent !== null && b.tabIndex >= 0);
+    if (!list.length) return;
+    e.preventDefault();
+    const at = list.indexOf(document.activeElement), step = e.key === 'ArrowDown' ? 1 : -1;
+    list[at < 0 ? 0 : (at + step + list.length) % list.length].focus();
+    PI.audio.play('sfx_ui_click', { gap: 0, volume: .35, rate: step > 0 ? 1.1 : .95 });
+  });
   PI.ui.modal = {
     // panel: its heading has id="screen-title" and its main button autofocus.
     // look: '' for a centred card, 'wide' or 'narrow' for other widths, 'bare' for no card (main menu), 'low' for a card at the bottom.

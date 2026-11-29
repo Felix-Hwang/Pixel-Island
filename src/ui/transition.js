@@ -1,7 +1,7 @@
 'use strict';
 // People who prefer less motion get the plain fade.
 (() => {
-  const KINDS = ['fade', 'iris', 'blinds'], CLOSE = 380, HOLD = 140, OPEN = 480;
+  const KINDS = ['iris', 'iris', 'fade', 'blinds'], CLOSE = 380, HOLD = 140, OPEN = 480;
   const ease = t => t * t * (3 - 2 * t);
   let busy = false;
   const screen = document.getElementById('screen'), spinner = document.getElementById('busy');
@@ -26,17 +26,19 @@
     PI.audio.play('sfx_transition');
     screen.inert = true; // nothing can be pressed until the new scene is fully open
     const Fx = PI.fx, kind = PI.gfx.still() ? 'fade' : KINDS[Math.random() * KINDS.length | 0];
+    // the iris closes on the player and opens on the new one
+    const at = () => { const p = PI.state.player; return p ? [PI.gfx.sx(p.x), PI.gfx.sy(p.y, PI.builder.headHeight(p) * .5)] : null; };
     document.body.classList.add('switching');
     try {
-      await run(CLOSE, u => Fx.curtain(kind, ease(u)));
+      await run(CLOSE, u => Fx.curtain(kind, ease(u), at));
       const slow = setTimeout(() => loading(true), 250);
       try { await change(); } finally { clearTimeout(slow); loading(false); }
-      await run(HOLD, () => Fx.curtain(kind, 1));
+      await run(HOLD, () => Fx.curtain(kind, 1, at));
     } catch (error) {
       console.error(error);
     } finally {
-      await run(OPEN, u => Fx.curtain(kind, 1 - ease(u)));
-      Fx.curtain(kind, 0);
+      await run(OPEN, u => Fx.curtain(kind, 1 - ease(u), at));
+      Fx.curtain(kind, 0, at);
       document.body.classList.remove('switching');
       screen.inert = false;
       busy = false;

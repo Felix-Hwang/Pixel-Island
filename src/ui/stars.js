@@ -24,7 +24,7 @@
     stomp: ['..XXX....', '..XXX....', '..XXX....', '..XXXX...', '.XXXXXX..', '.........', 'X.X...X.X', '.X.X.X.X.', '.........'],
   };
   const TIERS = [[72, 176, 88], [66, 136, 232], [246, 200, 44], [230, 64, 56]], EMPTY = [86, 84, 92];
-  const INK = G.pack(26, 24, 34), LIGHT = G.pack(246, 240, 226);
+  const INK = G.pack(26, 24, 34), NAVY = G.pack(20, 32, 80);
   // Ground effects apply to everyone in a zone. Drawn over every head they would bury the stars, so only the player's show.
   const FROM_GROUND = ['slow', 'feast', 'slip', 'drift'];
   const tones = rgb => [G.pack(rgb[0], rgb[1], rgb[2]), G.pack(rgb[0] + (255 - rgb[0]) * .55, rgb[1] + (255 - rgb[1]) * .55, rgb[2] + (255 - rgb[2]) * .55), G.pack(rgb[0] * .68, rgb[1] * .66, rgb[2] * .74)];
@@ -101,7 +101,7 @@
       const rows = SKILLS[key], canvas = document.createElement('canvas');
       canvas.width = canvas.height = 9;
       const img = new ImageData(9, 9), data = new Uint32Array(img.data.buffer);
-      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') data[y * 9 + x] = LIGHT; }));
+      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') data[y * 9 + x] = NAVY; }));
       canvas.getContext('2d').putImageData(img, 0, 0);
       return canvas.toDataURL();
     }

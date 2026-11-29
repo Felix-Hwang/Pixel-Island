@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const TIER = ['#4fbf63', '#4f93f0', '#f0c23a', '#ef4b45'];
+  const TIER = ['#5fe06a', '#5cb0ff', '#ffd23a', '#ff5252'];
   const byId = id => document.getElementById(id);
   // a 9 x 8 pixel heart: o outline, X fill, h shine
   const HEART = ['.ooo.ooo.', 'oXhXoXXXo', 'oXXXXXXXo', 'oXXXXXXXo', '.oXXXXXo.', '..oXXXo..', '...oXo...', '....o....'];
@@ -9,13 +9,13 @@
     c.width = 9; c.height = 8;
     HEART.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === '.') return;
-      g.fillStyle = ch === 'o' ? '#0b0d14' : ch === 'h' ? shine : fill;
+      g.fillStyle = ch === 'o' ? '#142050' : ch === 'h' ? shine : fill;
       g.fillRect(x, y, 1, 1);
     }));
     return 'url(' + c.toDataURL() + ')';
   };
   document.documentElement.style.setProperty('--heart-full', heartImage('#e23c34', '#ffb0a8'));
-  document.documentElement.style.setProperty('--heart-empty', heartImage('#3a4258', '#3a4258'));
+  document.documentElement.style.setProperty('--heart-empty', heartImage('#4a5994', '#4a5994'));
   const iconUrl = {};
   let flying = 0; // bits of food on their way to the gauge; their pips fill when they land
   let shownCool = -1;
@@ -38,7 +38,7 @@
       if (icon.dataset.key !== p.sp.skill && PI.config.skills[p.sp.skill]) { icon.dataset.key = p.sp.skill; icon.src = PI.ui.stars.image('skill', p.sp.skill); }
       skill.setAttribute('aria-label', PI.t('skill.' + p.sp.skill + '.n') + ': ' + PI.t('skill.' + p.sp.skill + '.d'));
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
-      byId('hud-level').style.setProperty('--tier', TIER[PI.ui.stars.tier(p.lv)]);
+      hud.style.setProperty('--tier', TIER[PI.ui.stars.tier(p.lv)]);
       const face = byId('hud-face');
       face.dataset.id = p.sp.id;
       PI.ui.dino.tint(face, p.color);
@@ -128,11 +128,14 @@
     const el = document.createElement('div');
     el.id = 'banner';
     el.setAttribute('role', 'status');
-    el.textContent = text;
+    el.setAttribute('aria-label', text);
+    // letters hop in one after another
+    [...text].forEach((ch, k) => { const s = document.createElement('span'); s.textContent = ch; s.style.setProperty('--k', k); s.setAttribute('aria-hidden', 'true'); el.append(s); });
     el.style.setProperty('--tier', TIER[tier]);
     document.body.append(el);
     setTimeout(() => el.remove(), 1700);
   };
+  document.querySelector('#hud .food-ico').append(PI.ui.icon('food'));
   const pause = byId('pause');
   pause.append(PI.ui.icon('pause'));
   pause.addEventListener('click', () => PI.ui.screens.pause());

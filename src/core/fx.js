@@ -2,7 +2,7 @@
 (() => {
   const G = PI.gfx, cfg = PI.config;
   const Fx = PI.fx = {};
-  const GRAVITY = 15, WHITE = [255, 252, 236], INK = G.pack(28, 27, 25), CURTAIN = G.pack(14, 17, 25);
+  const GRAVITY = 15, WHITE = [255, 252, 236], INK = G.pack(28, 27, 25), CURTAIN = G.pack(12, 22, 56);
   const GLYPH = {
     '+': ['.....', '..X..', '..X..', 'XXXXX', '..X..', '..X..', '.....'],
     '-': ['.....', '.....', '.....', 'XXXXX', '.....', '.....', '.....'],
@@ -25,13 +25,14 @@
   const pack = rgb => G.pack(rgb[0], rgb[1], rgb[2]);
 
   // amount 0 shows everything and 1 covers it all. fade: dither. iris: a closing circle. blinds: thickening bars.
-  const curtain = { kind: 'fade', amount: 0 };
-  Fx.curtain = (kind, amount) => { curtain.kind = kind; curtain.amount = amount; };
+  // at: a function giving the screen point the iris closes on, or null for the centre
+  const curtain = { kind: 'fade', amount: 0, at: null };
+  Fx.curtain = (kind, amount, at = null) => { curtain.kind = kind; curtain.amount = amount; curtain.at = at; };
   function drawCurtain() {
     const W = G.W, H = G.H, a = curtain.amount, col = G.col;
     if (a >= 1) { col.fill(CURTAIN); return; }
     if (curtain.kind === 'iris') {
-      const cx = W / 2, cy = H / 2, r = (1 - a) * Math.hypot(cx, cy), rr = r * r;
+      const [cx, cy] = (curtain.at && curtain.at()) || [W / 2, H / 2], r = (1 - a) * Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), rr = r * r;
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > rr) col[py * W + px] = CURTAIN;
     } else if (curtain.kind === 'blinds') {
       const band = 12, fill = a * band;
