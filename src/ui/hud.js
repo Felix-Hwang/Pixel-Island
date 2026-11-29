@@ -40,8 +40,7 @@
       byId('hud-level').textContent = PI.t('hud.level', { lv: p.lv });
       hud.style.setProperty('--tier', TIER[PI.ui.stars.tier(p.lv)]);
       const face = byId('hud-face');
-      face.dataset.id = p.sp.id;
-      PI.ui.dino.tint(face, p.color);
+      PI.ui.dino.face(face, p.sp, p.color);
       byId('hud-name').textContent = PI.speciesName(p.sp.id);
       const hearts = byId('hud-hearts');
       hearts.setAttribute('aria-label', PI.t('hud.hearts', { hp: p.hp, max: p.hpMax }));

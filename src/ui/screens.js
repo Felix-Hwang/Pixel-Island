@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const NAME = 'Pixel Island', REPO = 'https://github.com/Felix-Hwang/Pixel-Island';
-  const GUIDE = ['goal', 'eat', 'danger', 'stars', 'kinds', 'skill', 'colors', 'golden', 'move', 'maps'];
+  const GUIDE = ['goal', 'rings', 'move'];
   const D = PI.ui.dino;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (text, cls, onClick, icon) => {
@@ -130,7 +130,7 @@
       stamps.append(dot);
     }
     stats.append(stat(PI.t('codex.sense'), PI.t('sense.' + sp.sense)), stat(PI.t('codex.skill'), PI.t('skill.' + sp.skill + '.n')), stat(PI.t('codex.stamps'), stamps));
-    body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)), el('p', 'habit', PI.t('skill.' + sp.skill + '.d')));
+    body.append(name, el('p', 'fact', PI.fact(sp.id)), stats, el('p', 'habit', PI.t('behavior.' + sp.behavior)));
     card.append(plate, body, growth(sp, color));
     return card;
   }
@@ -143,9 +143,7 @@
       effects.append(row);
     }
     const section = (title, ...body) => { const s = el('section', 'card'); s.append(el('h2', null, title), ...body); return s; };
-    return [shot, section(PI.t('maps.look'), el('p', null, PI.t('mapinfo.' + id + '.look'))),
-      section(PI.t('maps.things'), el('p', null, PI.t('mapinfo.' + id + '.things'))),
-      section(PI.t('maps.effects'), effects)];
+    return [shot, section(PI.t('maps.effects'), effects)];
   }
 
   const builders = {
@@ -292,7 +290,7 @@
       win.addEventListener('click', () => { if (phase !== 'done') go.click(); });
       side.append(skill.card, power.card, go);
       body.append(reel, side);
-      panel.append(header(PI.t('pick.title'), () => { clearTimeout(timer); turn = null; phase = 'gone'; Sc.show('title'); }, false), el('p', 'intro', PI.t('pick.intro')), body);
+      panel.append(header(PI.t('pick.title'), () => { clearTimeout(timer); turn = null; phase = 'gone'; Sc.show('title'); }, false), body);
       timer = setTimeout(() => { spin(PI.species.length, PI.species.indexOf(sp), 40, 1.15, 360, showSpecies, landSpecies); if (rush) turn(); }, 250);
       return { panel, look: 'wide' };
     },
@@ -305,7 +303,7 @@
         list.append(card);
       });
       panel.append(header(PI.t('guide.title'), back), list);
-      return { panel, look: 'wide' };
+      return { panel };
     },
     settings({ back = toTitle } = {}) {
       const panel = el('div', 'panel settings'), list = el('div', 'rows');
@@ -346,7 +344,7 @@
         b.setAttribute('aria-pressed', key === color);
         swatches.append(b);
       }
-      panel.append(header(PI.t('codex.title'), toTitle), el('p', 'intro', PI.t('codex.intro')), swatches, list);
+      panel.append(header(PI.t('codex.title'), toTitle), swatches, list);
       fill();
       return { panel, look: 'wide' };
     },
