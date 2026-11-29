@@ -1,8 +1,9 @@
 'use strict';
 (() => {
   const G = PI.gfx, F = PI.flora, K = G.KIND, I = PI.island, P = PI.props, M = PI.landmarks;
-  const HUT = { x: 16, y: -15.5 }, EARS = { x: -24, y: -57 }, GATE = { x: 0, y: 34 };
+  const HUT = { x: 10.5, y: -14.5 }, EARS = { x: -24, y: -57 }, GATE = { x: 0, y: 34 };
   const ROPE = [[2, -11], [7, -20], [-3, -29], [4, -38], [-2, -47], [3, -55]]; // the summit trail
+  const TRAIL = [[-3, 66], [-1, 50], [0, 38], [0, 30], [-4, 23], [2, 14], [-3, 5], [3, -4], [2, -11]]; // a dirt path up to the rope
   const pack = c => G.pack(c[0], c[1], c[2]);
   const FOREST = [[38, 86, 56], [56, 110, 62], [82, 136, 70], [116, 158, 82]].map(pack);
   const ALPINE = [[62, 96, 66], [88, 118, 74], [120, 142, 88], [152, 160, 106]].map(pack); // paler, drier turf below the rock
@@ -13,9 +14,25 @@
   const treeline = x => -12 + Math.sin(x * .11) * 5;
   const high = (x, y) => y < treeline(x) - .8; // the high zone: bare rock above the treeline
   const clearOf = (list, d) => (x, y) => list.every(p => Math.hypot(p.x - x, p.y - y) > d);
-  const spires = I.spread(9, 21, 9, (x, y) => y < -52 && clearOf([EARS], 6)(x, y), 5).concat(I.spread(12, 29, 14, (x, y) => high(x, y) && y > -50 && clearOf([HUT], 8)(x, y), 6));
-  const walls = I.spread(16, 43, 11, (x, y) => high(x, y) && clearOf(spires, 5)(x, y) && clearOf([HUT], 8)(x, y), 7).map((p, n) => ({ x: p.x, y: p.y, hx: 1.8 + (n % 3) * .2, hy: .7 }));
-  const fogs = I.spread(5, 67, 24, (x, y) => y > treeline(x) + 8, 10).map((p, n) => ({ x: p.x, y: p.y, rx: 5.5 + (n % 2), ry: 3.6 + (n % 2) * .5 }));
+  const trailAt = (x, y) => Math.abs(x) > 12 ? 9 : I.pathDist(TRAIL, x, y);
+  const offTrail = (x, y) => trailAt(x, y) > 2.4 && I.pathDist(ROPE, x, y) > 2.2;
+  // granite walls stand as broken ledges across the slope, each row shifted against the one below
+  const walls = [];
+  [-23, -35, -47].forEach((row, r) => {
+    for (let x = -42 + (r % 2) * 6; x < 43; x += 12) {
+      const wx = x + (G.rand2(r, x) - .5) * 3, wy = row + (G.rand2(x, r + 5) - .5) * 3;
+      if (!high(wx, wy) || I.pathDist(ROPE, wx, wy) < 5 || !clearOf([HUT], 8)(wx, wy) || !clearOf([EARS], 7)(wx, wy)) continue;
+      walls.push({ x: wx, y: wy, hx: 1.8 + (walls.length % 3) * .2, hy: .7 });
+    }
+  });
+  const ok = (x, y) => offTrail(x, y) && walls.every(w => Math.hypot(w.x - x, w.y - y) > 4.5);
+  const spires = I.spread(9, 21, 9, (x, y) => y < -52 && clearOf([EARS], 6)(x, y) && ok(x, y), 5)
+    .concat(I.spread(10, 29, 14, (x, y) => high(x, y) && y > -50 && clearOf([HUT], 8)(x, y) && ok(x, y), 6));
+  const fogs = I.spread(5, 67, 24, (x, y) => y > treeline(x) + 8 && trailAt(x, y) > 6, 10).map((p, n) => ({ x: p.x, y: p.y, rx: 5.5 + (n % 2), ry: 3.6 + (n % 2) * .5 }));
+  // pines in a belt below the treeline, broadleaf groves further down; the trail and the fog meadows stay open
+  const STANDS = I.spread(9, 333, 12, (x, y) => { const d = y - treeline(x); return d > 3 && d < 13 && offTrail(x, y); }, 6);
+  const GROVES = I.spread(10, 335, 13, (x, y) => y - treeline(x) > 15 && trailAt(x, y) > 5 && clearOf(fogs, 8)(x, y), 6);
+  const DIRT = [[132, 104, 72], [150, 120, 82], [168, 138, 96]].map(pack), VERGE = pack([104, 84, 62]);
 
   PI.registerMap({
     id: 'mountain',
@@ -29,6 +46,8 @@
     ground(x, y, wx, wy, cell) {
       const line = treeline(x) + (G.noise(x * .5, y * .5) - .5) * 2.4, d = y - line;
       if (d > .7) {
+        const path = trailAt(x, y) + (G.noise(x * .8, y * .8) - .5) * .3;
+        if (path < 1.1) return path > .9 ? VERGE : G.flat(DIRT, .3 + G.noise(x * .6, y * .9) * .6);
         cell.kind = K.GRASS;
         if (d < .7 + ROW) return FOREST[0];
         const alpine = G.clamp(1 - (d - 1) / 16, 0, 1) * .9 + (G.noise(x * .2 + 4, y * .3) - .5) * .5;
@@ -56,27 +75,36 @@
       M.restHouse(HUT.x, HUT.y);
       M.twinPeak(EARS.x, EARS.y);
       M.gate(GATE.x, GATE.y, 2.8, 'trail-gate');
+      // signposts where the trail starts and where it meets the rope; cairns mark the rope trail
+      for (const [x, y, v] of [[3.2, 47, 0], [-2.6, -9.5, 1]]) { G.sprite('trail-sign', x, y, { v }); I.addSolid({ x, y: y - .2, r: .3 }); }
+      for (let k = 1; k < ROPE.length - 1; k++) F.cairn(ROPE[k][0] + (k % 2 ? 1.4 : -1.4), ROPE[k][1] + .4);
       const byGate = (x, y) => Math.abs(x - GATE.x) < 5 && Math.abs(y - GATE.y) < 4; // nothing grows in or against the gate
-      I.scatter(7, 1200, 16, (x, y) => y > treeline(x) + 6 && !byGate(x, y), (x, y, n) => M.rafflesia(x, y, .65 + (n % 2) * .12));
+      const forest = (x, y) => y > treeline(x) + 3 && !byGate(x, y) && offTrail(x, y);
       const offWalls = (x, y) => walls.every(w => Math.abs(x - w.x) > w.hx + 1.5 || Math.abs(y - w.y) > w.hy + 1.5);
-      I.scatter(30, 150, 7, (x, y) => high(x, y) && offWalls(x, y), (x, y, n) => F.rock(x, y, .55 + (n % 3) * .12, [150, 150, 162], n));
+      const rocky = (x, y) => high(x, y) && offWalls(x, y) && offTrail(x, y);
       const LEAVES = [undefined, [[36, 82, 64], [58, 116, 80], [98, 150, 98]], [[66, 100, 50], [112, 148, 60], [170, 186, 84]]];
-      I.scatter(30, 330, 8, (x, y) => y > treeline(x) + 4 && !byGate(x, y), (x, y, n) => { F.tree(x, y, .7 + (n % 4) * .11, n * 3 + 2, LEAVES[n % 3]); I.addSolid({ x, y, r: .32 }); });
-      I.scatter(36, 610, 5, (x, y) => y > treeline(x) + 3 && !byGate(x, y), (x, y, n) => F.bush(x, y, .7 + (n % 2) * .2, n * 2 + 3));
-      I.scatter(36, 840, 5, (x, y) => y > treeline(x) + 2 && !byGate(x, y), (x, y, n) => F.reeds(x, y, .9, [74, 140, 78], 5, n * 5));
-      const forest = (x, y) => y > treeline(x) + 3 && !byGate(x, y);
+      I.clump(STANDS, 4, 4.2, 2.6, 340, forest, (x, y, n) => {
+        G.sprite('pine', x, y, { seed: n * 3 + 1, sway: .5 });
+        I.addSolid({ x, y, r: .3 });
+        I.addCover(x, y + .5, 1.3);
+      });
+      I.clump(GROVES, 4, 4.6, 2.8, 330, forest, (x, y, n) => { F.tree(x, y, .7 + (n % 4) * .11, n * 3 + 2, LEAVES[n % 3]); I.addSolid({ x, y, r: .32 }); });
+      I.clump(GROVES, 3, 6, 2, 610, forest, (x, y, n) => F.bush(x, y, .7 + (n % 2) * .2, n * 2 + 3));
+      I.clump(GROVES, 1, 7, 2, 1290, forest, (x, y, n) => n % 2 ? F.log(x, y, 2.4, n * 1.3) : F.stump(x, y));
+      I.clump(GROVES.concat(STANDS), 2, 6, 1.5, 1260, forest, (x, y, n) => F.mushrooms(x, y, null, 2, n * 3));
+      I.scatter(6, 1200, 16, (x, y) => y > treeline(x) + 6 && forest(x, y), (x, y, n) => M.rafflesia(x, y, .65 + (n % 2) * .12));
+      I.scatter(30, 840, 5, (x, y) => y > treeline(x) + 2 && forest(x, y), (x, y, n) => F.reeds(x, y, .9, [74, 140, 78], 5, n * 5));
+      // rocks gather at the feet of the spires and the walls
+      I.clump(spires.concat(walls), 1, 3.2, 1.8, 150, rocky, (x, y, n) => F.rock(x, y, .6, null, n));
+      I.scatter(6, 1350, 12, rocky, (x, y) => F.cairn(x, y));
+      I.scatter(8, 1520, 10, (x, y) => { const d = y - treeline(x); return d > 3 && d < 18 && forest(x, y); }, (x, y, n) => F.rock(x, y, .5, null, n + 3));
       I.scatter(46, 1230, 4, forest, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [250, 214, 90], [190, 140, 230], [244, 140, 150]][n % 4], 5, n * 7));
-      I.scatter(16, 1260, 8, forest, (x, y, n) => F.mushrooms(x, y, [[222, 86, 76], [236, 200, 130]][n % 2], 2 + n % 2, n * 3));
-      I.scatter(10, 1290, 11, forest, (x, y, n) => F.log(x, y, 2.2 + (n % 3) * .5, n * 1.3));
-      I.scatter(10, 1320, 11, forest, (x, y) => F.stump(x, y));
-      I.scatter(14, 1350, 9, (x, y) => high(x, y) && offWalls(x, y), (x, y) => F.cairn(x, y));
-      I.scatter(12, 1520, 9, (x, y) => { const d = y - treeline(x); return d > 3 && d < 18 && !byGate(x, y); }, (x, y, n) => F.rock(x, y, .5, null, n + 3));
-      I.scatter(22, 1380, 6, (x, y) => high(x, y) && offWalls(x, y) && y > -40, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [240, 220, 120]][n % 2], 3, n * 13));
+      I.scatter(22, 1380, 6, (x, y) => rocky(x, y) && y > -40, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [240, 220, 120]][n % 2], 3, n * 13));
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
       I.scatter(44, 1410, 4, forest, (x, y, n) => G.sprite('alpine-grass', x, y, { seed: n, sway: 1, shadow: 'contact' }));
-      I.scatter(30, 1440, 5, forest, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
-      I.scatter(30, 1470, 5, (x, y) => high(x, y) && offWalls(x, y), (x, y, n) => lay('pebbles', x, y, n));
-      I.scatter(16, 1500, 6, (x, y) => { const d = y - treeline(x); return d > -2 && d < 1 && offWalls(x, y); }, (x, y, n) => G.sprite('moss-stones', x, y, { seed: n, shadow: 'contact' }));
+      I.clump(GROVES.concat(STANDS), 4, 6, 1.5, 1440, forest, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
+      I.scatter(30, 1470, 5, rocky, (x, y, n) => lay('pebbles', x, y, n));
+      I.scatter(16, 1500, 6, (x, y) => { const d = y - treeline(x); return d > -2 && d < 1 && offWalls(x, y) && offTrail(x, y); }, (x, y, n) => G.sprite('moss-stones', x, y, { seed: n, shadow: 'contact' }));
     },
 
     interactions: {

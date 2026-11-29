@@ -9,7 +9,6 @@
   const GLINT = [[244, 150, 96], [252, 196, 120]].map(pack);
   const FOAM = pack([255, 236, 220]), ROW = 1 / (G.U * G.SIN);
   const DUNE = [[112, 104, 72], [140, 128, 78], [170, 150, 84], [198, 172, 96]].map(pack);
-  const SUNSET_PALM = { bark: [84, 58, 66], leaf: [52, 74, 72] };
   const DUSK_BUSH = [[70, 84, 70], [104, 112, 74], [150, 140, 84]];
   const CLOTH = [[232, 92, 84], [70, 160, 196], [246, 186, 70], [90, 170, 130], [160, 96, 190]], CREAM = [250, 232, 200];
 
@@ -17,9 +16,15 @@
   const duneAt = x => -45 + G.noise(x * .09, 7) * 9;       // behind this line the dunes are grassed
   const clearOf = (list, d) => (x, y) => list.every(p => Math.hypot(p.x - x, p.y - y) > d);
   const bars = [{ x: -31, y: -31 }, { x: 6, y: -37 }, { x: 34, y: -24 }];
-  const palms = I.spread(28, 31, 9, (x, y) => y < shoreAt(x) - 6 && clearOf(bars, 6)(x, y));
-  const parasols = I.spread(15, 77, 10, (x, y) => y > -40 && y < shoreAt(x) - 9 && clearOf(bars, 7)(x, y) && clearOf(palms, 4)(x, y));
-  const pools = I.spread(11, 55, 7, (x, y) => y > shoreAt(x) - 8 && y < shoreAt(x) - 2.5 && clearOf(palms, 3)(x, y), 5);
+  const TOWER = { x: 8, y: shoreAt(8) - 7 };
+  // palms stand in groves along the dune foot and in small clumps out on the sand
+  const GROVES = [{ x: -42, y: -38 }, { x: -16, y: -41 }, { x: 22, y: -40 }, { x: 44, y: -31 }];
+  const SHADE = [{ x: -30, y: -8 }, { x: -6, y: 9 }, { x: 18, y: -14 }, { x: 36, y: 8 }, { x: -40, y: 22 }, { x: 24, y: 27 }];
+  const sandy = (x, y) => y < shoreAt(x) - 6 && clearOf(bars, 6)(x, y) && clearOf([TOWER], 6)(x, y);
+  const palms = I.around(GROVES, 5, 6, 3.4, 31, sandy).concat(I.around(SHADE, 3, 3.2, 2.6, 37, sandy));
+  const parasols = I.spread(13, 77, 10, (x, y) => y > -26 && y < shoreAt(x) - 11 && clearOf(bars, 8)(x, y) && clearOf(palms, 5)(x, y), 6);
+  const pools = I.spread(10, 55, 7, (x, y) => y > shoreAt(x) - 8 && y < shoreAt(x) - 2.5 && clearOf(palms, 3)(x, y) && clearOf([TOWER], 6)(x, y) && Math.abs(x - JETTY.x) > 4, 5);
+  const offPools = (x, y) => pools.every(p => Math.hypot(p.x - x, (p.y - y) * 1.4) > 4.5);
 
   const map = PI.registerMap({
     id: 'beach',
@@ -65,32 +70,34 @@
     props() {
       map.crowns.length = 0;
       palms.forEach((p, n) => {
-        map.crowns.push(F.palm(p.x, p.y, 4 + G.rand2(n, 3) * .9, (n % 2 ? 1 : -1) * (.5 + G.rand2(n, 5) * .4), n * 1.7, SUNSET_PALM));
+        map.crowns.push(F.palm(p.x, p.y, 4, 0, n * 1.7));
         I.addSolid({ x: p.x, y: p.y, r: .3 });
       });
       M.planks(JETTY.x, JETTY.y, JETTY.hx, JETTY.hy, [150, 108, 88], false, 2.5);
       for (const side of [-1, 1]) M.lamp(JETTY.x + side * 1.25, JETTY.y + JETTY.hy - .4);
-      [[21, 0, .25, [70, 130, 190]], [27.5, .6, -.2, [226, 92, 84]], [-31, .2, .15, [240, 232, 214]]].forEach(([x, dy, yaw, rgb]) =>
-        I.addSolid(P.boat(x, shoreAt(x) - 3 + dy, yaw, rgb)));
+      // boats pulled up the sand beside the jetty
+      [[-20.5, 0], [-25.5, .7], [-7.5, .3]].forEach(([x, dy], n) => I.addSolid(P.boat(x, shoreAt(x) - 3 + dy, 0, CLOTH[n])));
+      G.sprite('lifeguard-tower', TOWER.x, TOWER.y + .5, { v: 0 });
+      I.addSolid({ x: TOWER.x, y: TOWER.y, z0: 0, z1: 3, hx: 1.1, hy: .6, yaw: 0 });
+      for (let k = 0; k < 3; k++) P.surfboard(TOWER.x + 2.6 + k * .9, TOWER.y + .2);
       I.scatter(18, 140, 7, (x, y) => y < duneAt(x) + 5, (x, y, n) => M.casuarina(x, y, 5.4 + (n % 3) * .7, n));
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
-      I.scatter(12, 210, 8, (x, y) => y > -38 && y < shoreAt(x) - 6, (x, y, n) => lay('towel', x, y, n));
-      I.scatter(7, 260, 10, (x, y) => Math.abs(y - shoreAt(x) + 3.5) < 2, (x, y) => F.log(x, y));
-      I.scatter(16, 300, 7, (x, y) => y < shoreAt(x) - 3, (x, y, n) => F.rock(x, y, .5 + (n % 3) * .12, [150, 112, 118], n));
-      I.scatter(8, 420, 9, (x, y) => y > shoreAt(x) + 3, (x, y, n) => F.rock(x, y, .6 + (n % 3) * .15, [112, 92, 128], n));
-      I.scatter(22, 500, 5, (x, y) => y < duneAt(x) + 2, (x, y, n) => F.bush(x, y, .8 + (n % 2) * .15, n * 3, DUSK_BUSH));
-      const onSand = (x, y) => y > duneAt(x) + 3 && y < shoreAt(x) - 4;
-      I.scatter(9, 610, 12, onSand, (x, y, n) => {
-        map.crowns.push(F.palm(x, y, 2.3 + G.rand2(n, 13) * .8, (n % 2 ? .4 : -.4), n * 2.9 + 4, SUNSET_PALM));
-        I.addSolid({ x, y, r: .28 });
+      // every parasol has a towel, every other one a deck chair, some a ball
+      parasols.forEach((p, n) => {
+        lay('towel', p.x + 1.8, p.y + 1, n);
+        if (n % 2 === 0) { G.sprite('deck-chair', p.x - 2.1, p.y + .5, { seed: n }); I.addSolid({ x: p.x - 2.1, y: p.y, r: .5 }); }
+        if (n % 3 === 1) P.beachBall(p.x + 2.4, p.y - 1.2);
       });
-      I.scatter(7, 640, 14, onSand, (x, y) => P.sandcastle(x, y));
-      I.scatter(8, 670, 12, onSand, (x, y, n) => P.surfboard(x, y, CLOTH[n % CLOTH.length]));
-      I.scatter(7, 700, 13, onSand, (x, y, n) => P.beachBall(x, y, CLOTH[(n + 1) % CLOTH.length]));
-      I.scatter(34, 800, 5, (x, y) => y > duneAt(x) + 2 && y < shoreAt(x) - 2.5, (x, y, n) => lay('pebbles', x, y, n));
+      I.scatter(5, 260, 12, (x, y) => Math.abs(y - shoreAt(x) + 3.5) < 2 && offPools(x, y), (x, y) => F.log(x, y));
+      // rocks lie in outcrops at either end of the beach and in a few reefs off the shore
+      I.clump([{ x: -42, y: shoreAt(-42) - 11 }, { x: 41, y: shoreAt(41) - 11 }, { x: -12, y: -42 }], 4, 3.5, 1.8, 300, (x, y) => y < shoreAt(x) - 1 && offPools(x, y), (x, y, n) => F.rock(x, y, .6, null, n));
+      I.clump([{ x: -38, y: 56 }, { x: 0, y: 59 }, { x: 33, y: 55 }], 3, 3.5, 1.9, 420, (x, y) => y > shoreAt(x) + 3 && Math.abs(x - JETTY.x) > 3, (x, y, n) => F.rock(x, y, .7, null, n + 1));
+      I.scatter(22, 500, 5, (x, y) => y < duneAt(x) + 2, (x, y, n) => F.bush(x, y, .8 + (n % 2) * .15, n * 3, DUSK_BUSH));
+      I.scatter(5, 640, 12, (x, y) => y > shoreAt(x) - 9 && y < shoreAt(x) - 4 && offPools(x, y), (x, y) => P.sandcastle(x, y));
+      I.scatter(26, 800, 5, (x, y) => y > duneAt(x) + 2 && y < shoreAt(x) - 2.5, (x, y, n) => lay('pebbles', x, y, n));
       I.scatter(26, 830, 4, (x, y) => Math.abs(y - shoreAt(x) + .9) < .6, (x, y, n) => lay(n % 3 ? 'seaweed' : 'driftwood', x, y, n));
       I.scatter(40, 860, 3, (x, y) => Math.abs(y - duneAt(x) - 1) < 2.2, (x, y, n) => G.sprite('beach-grass', x, y, { seed: n, sway: 1, shadow: 'contact' }));
-      I.scatter(40, 730, 4.5, (x, y) => y > duneAt(x) + 2 && y < shoreAt(x) - 1.8, (x, y, n) => F.shells(x, y, n));
+      I.scatter(34, 730, 4.5, (x, y) => y > shoreAt(x) - 12 && y < shoreAt(x) - 1.8, (x, y, n) => F.shells(x, y, n));
       I.scatter(26, 760, 5, (x, y) => y < duneAt(x), (x, y, n) => F.flowers(x, y, [[250, 214, 120], [244, 150, 130], [240, 236, 220]][n % 3], 5, n * 7));
     },
 

@@ -29,7 +29,14 @@
     return 2;
   }
   const terrain = (x, y) => sandAt(x, y) < 1 ? 'sand' : barAt(x, y) < 1 ? 'bar' : 'sea';
-  const clams = I.spread(16, 61, 9, (x, y) => { const s = sandAt(x, y); return s > .86 && s < 1.12; });
+  const LIGHT = { x: ISLES[3].x - .5, y: ISLES[3].y - 1 }; // the lighthouse on the north-west islet
+  const clams = I.spread(16, 61, 9, (x, y) => { const s = sandAt(x, y); return s > .86 && s < 1.12 && Math.hypot(x - LIGHT.x, y - LIGHT.y) > 3; });
+  // reefs sit in the shallows just off the islands, away from the jetty, the buoys and the ferry docks
+  const off = (s, a, k = 1.34) => ({ x: s.x + Math.cos(a) * s.rx * k, y: s.y + Math.sin(a) * s.ry * k });
+  const REEFS = [off(ISLES[0], -2.4), off(ISLES[0], -1.25), off(ISLES[0], 3.3), off(ISLES[1], .5, 1.6), off(ISLES[2], 2.7, 1.6),
+    off(ISLES[3], -2.3, 1.6), off(ISLES[3], .4, 1.7), off(ISLES[4], -1.2, 1.6)];
+  const ROCKS = [{ x: -44, y: -6 }, { x: 44, y: 12 }, { x: -12, y: -59 }, { x: 14, y: 58 }, { x: -18, y: 56 }];
+  const GROVES = [{ x: -13, y: -5 }, { x: 11, y: -16 }, { x: 12, y: 11 }, { x: -4, y: -27 }];
 
   const map = PI.registerMap({
     id: 'islands',
@@ -58,7 +65,7 @@
       const bar = barAt(x, y);
       if (bar < 1) return bar > .9 ? DAMP[0] : G.flat(DAMP, .3 + G.noise(x * .9, y * 1.1) * .7);
       if (s < 1.03) return SPARK;
-      if (G.noise(x * 1.3 + 2, y * 3.4) > .76) return SPARK;
+      if (G.noise(x * 1.3 + 2, y * 3.4) > .81) return SPARK;
       const depth = G.clamp((s - 1) * .55, 0, 1);
       return G.flat(SEA, .95 - depth * .8 + (G.noise(x * .45, y * 1.3 + 4) - .5) * .3);
     },
@@ -69,29 +76,29 @@
       PAVILIONS.forEach(p => M.pavilion(p.x, p.y));
       const main = ISLES[0];
       M.buoys(main.x, main.y, main.rx * 1.24, main.ry * 1.24, .3, 2.85, (x, y) => terrain(x, y) === 'sea' && Math.abs(x - JETTY.x) > 2.4);
-      I.scatter(11, 70, 9, (x, y) => sandAt(x, y) < .75, (x, y, n) => {
-        F.palm(x, y, 3.9 + G.rand2(n, 3) * .7, (n % 2 ? 1 : -1) * (.5 + G.rand2(n, 5) * .4), n * 1.3 + 1);
-        I.addSolid({ x, y, r: .3 });
-      });
-      I.scatter(16, 100, 5, (x, y) => sandAt(x, y) < .8, (x, y, n) => F.bush(x, y, .7 + (n % 2) * .15, n * 3));
-      I.scatter(20, 240, 9, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.2, (x, y, n) => F.rock(x, y, .55 + (n % 3) * .12, [146, 150, 156], n));
-      I.scatter(60, 400, 5, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.15, (x, y, n) => {
+      G.sprite('lighthouse', LIGHT.x, LIGHT.y + .6, { v: 1 });
+      I.addSolid({ x: LIGHT.x, y: LIGHT.y, r: 1 });
+      const palm = (x, y, n) => { F.palm(x, y, 4, 0, n * 1.3 + 1); I.addSolid({ x, y, r: .3 }); };
+      I.clump(GROVES, 4, 4.6, 2.8, 70, (x, y) => sandAt(x, y) < .78, palm);
+      I.clump([ISLES[1], ISLES[2], ISLES[4], { x: ISLES[3].x + 3.4, y: ISLES[3].y - 1.6 }], 2, 2.6, 2.4, 830, (x, y) => sandAt(x, y) < .6, (x, y, n) => palm(x, y, n + 20));
+      I.clump(GROVES.concat(ISLES.slice(1)), 3, 5, 2, 100, (x, y) => sandAt(x, y) < .8, (x, y, n) => F.bush(x, y, .8, n * 3));
+      const shallow = (lo, hi) => (x, y) => { const s = sandAt(x, y); return terrain(x, y) === 'sea' && s > lo && s < hi; };
+      I.clump(ROCKS, 3, 3.2, 1.9, 240, shallow(1.3, 9), (x, y, n) => F.rock(x, y, .6, null, n));
+      I.clump(REEFS, 7, 4.4, 1.5, 400, shallow(1.12, 2.2), (x, y, n) => {
         G.sprite('coral', x, y, { seed: n * 3, shadow: 'contact' });
         I.addCover(x, y, 1);
       });
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
-      I.scatter(6, 800, 8, (x, y) => sandAt(x, y) < .7, (x, y, n) => lay('towel', x, y, n));
-      I.scatter(26, 1040, 5, (x, y) => sandAt(x, y) < .85, (x, y, n) => lay('pebbles', x, y, n));
-      I.scatter(18, 1070, 5, (x, y) => { const s = sandAt(x, y); return s > .88 && s < .97; }, (x, y, n) => lay(n % 3 ? 'seaweed' : 'driftwood', x, y, n));
-      I.scatter(8, 830, 7, (x, y) => sandAt(x, y) < .8, (x, y, n) => {
-        F.palm(x, y, 2.2 + G.rand2(n, 13) * .8, (n % 2 ? .4 : -.4), n * 2.3 + 5);
-        I.addSolid({ x, y, r: .28 });
+      I.clump(REEFS, 4, 5.5, 1.8, 980, shallow(1.1, 2.4), (x, y, n) => lay('seaweed', x, y, n));
+      I.scatter(5, 800, 8, (x, y) => sandAt(x, y) < .7, (x, y, n) => {
+        lay('towel', x, y, n);
+        if (n % 2) P.beachBall(x + 2, y - .8);
       });
-      I.scatter(44, 860, 4, (x, y) => { const s = sandAt(x, y); return s > .55 && s < .97; }, (x, y, n) => F.shells(x, y, n));
-      I.scatter(7, 890, 9, (x, y) => { const s = sandAt(x, y); return s > .6 && s < .9; }, (x, y, n) => F.log(x, y, 1.8 + (n % 3) * .4, n * 1.1, [156, 132, 110]));
-      I.scatter(4, 920, 10, (x, y) => sandAt(x, y) < .7, (x, y) => P.sandcastle(x, y));
-      I.scatter(5, 950, 10, (x, y) => sandAt(x, y) < .75, (x, y, n) => P.beachBall(x, y, [[240, 116, 124], [70, 150, 190], [246, 186, 70]][n % 3]));
-      I.scatter(36, 980, 5, (x, y) => terrain(x, y) === 'sea' && sandAt(x, y) > 1.1, (x, y, n) => lay('seaweed', x, y, n));
+      I.scatter(22, 1040, 5, (x, y) => sandAt(x, y) < .85, (x, y, n) => lay('pebbles', x, y, n));
+      I.scatter(18, 1070, 5, (x, y) => { const s = sandAt(x, y); return s > .88 && s < .97; }, (x, y, n) => lay(n % 3 ? 'seaweed' : 'driftwood', x, y, n));
+      I.scatter(40, 860, 4, (x, y) => { const s = sandAt(x, y); return s > .55 && s < .97; }, (x, y, n) => F.shells(x, y, n));
+      I.scatter(3, 890, 12, (x, y) => { const s = sandAt(x, y); return s > .7 && s < .9; }, (x, y, n) => F.log(x, y, 1.8 + (n % 3) * .4, n * 1.1, [156, 132, 110]));
+      I.scatter(3, 920, 10, (x, y) => { const s = sandAt(x, y); return s > .72 && s < .88; }, (x, y) => P.sandcastle(x, y));
       I.scatter(20, 1010, 6, (x, y) => sandAt(x, y) < .6, (x, y, n) => F.flowers(x, y, [[250, 250, 240], [246, 150, 170]][n % 2], 4, n * 9));
     },
 

@@ -34,7 +34,7 @@ Each round is played on a random map, never the same one twice in a row.
 | Map | Id | Terrain effects |
 | --- | --- | --- |
 | Wave Beach | `beach` | waves, falling coconuts, parasols, drink stands, tide pools |
-| Market Street | `market` | food stalls, handcarts, a narrow alley, awnings, hawkers |
+| Market Street | `market` | food stalls, handcarts, a narrow alley, trampolines, hawkers |
 | Current Isles | `islands` | a current, a tide, pearl clams, jellyfish, a ferry |
 | Firefly Swamp | `swamp` | fireflies, mud pits, rotten bridges, root shelters, slippery mud |
 | Cloud Mountain | `mountain` | clouds to ride, rock walls, fog, high ground, a summit flag |

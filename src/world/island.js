@@ -78,6 +78,36 @@
       .forEach((p, n) => place(p.x, p.y, n));
   };
 
+  // Groups: up to count points around each centre within radius (flattened in y), gap apart. The same every time.
+  I.around = (centres, count, radius, gap, seed, ok) => {
+    const out = [];
+    centres.forEach((c, k) => {
+      for (let t = 0, got = 0; got < count && t < count * 40; t++) {
+        const r = seed + k * 131 + t, a = G.rand2(r, 13) * Math.PI * 2, d = Math.sqrt(G.rand2(r, 57)) * radius;
+        const x = Math.round((c.x + Math.cos(a) * d) * 10) / 10, y = Math.round((c.y + Math.sin(a) * d * .75) * 10) / 10;
+        if (I.edge(x, y) > .7 || (ok && !ok(x, y)) || out.some(p => Math.hypot(p.x - x, p.y - y) < gap)) continue;
+        out.push({ x, y }); got++;
+      }
+    });
+    return out;
+  };
+  // The same for decoration while baking, kept clear of every solid already placed, like scatter.
+  I.clump = (centres, count, radius, gap, seed, ok, place) => {
+    const m = I.map;
+    I.around(centres, count, radius, gap, seed, (x, y) => !(m.solid && m.solid(x, y)) && !I.hitsSolid(x, y, 1.4) && (!ok || ok(x, y)))
+      .forEach((p, n) => place(p.x, p.y, n));
+  };
+  // distance from a point to a path of [x, y] points
+  I.pathDist = (points, x, y) => {
+    let best = 1e9;
+    for (let k = 1; k < points.length; k++) {
+      const [ax, ay] = points[k - 1], [bx, by] = points[k], dx = bx - ax, dy = by - ay;
+      const t = G.clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+      best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    }
+    return best;
+  };
+
   I.bake = map => {
     const world = map.world || WORLD;
     I.map = map;

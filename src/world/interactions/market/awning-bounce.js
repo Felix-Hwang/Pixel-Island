@@ -1,13 +1,12 @@
 'use strict';
 // cfg: pads [{ x, y, hx, hy }], distance (units thrown), cooldown (s)
 PI.registerInteraction('market', 'awning-bounce', {
+  // a trampoline laid flat, so whoever bounces on it is drawn on top
   bake(cfg) {
-    const G = PI.gfx, A = G.pack(232, 92, 84), B = G.pack(250, 240, 226), RIM = G.pack(120, 60, 66);
-    for (const p of cfg.pads) {
-      G.groundRect(p.x, p.y, p.hx, p.hy, (i, wx, wy, u, v) => {
-        G.col[i] = Math.abs(u) > .9 || Math.abs(v) > .84 ? RIM : Math.floor((u + 1) * 2.5) % 2 ? B : A; // stripes at least 3px wide
-      });
-    }
+    cfg.pads.forEach((p, n) => {
+      PI.gfx.shadowBlob(p.x, p.y + .2, 0, p.hx * .9, 1);
+      PI.gfx.sprite('trampoline', p.x, p.y + 1.4, { v: n, flat: true, z: .12 });
+    });
   },
   update(cfg, st, dt) {
     const Wd = PI.world;

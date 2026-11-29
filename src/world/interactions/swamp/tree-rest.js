@@ -1,12 +1,17 @@
 'use strict';
 // cfg: spots [{ x, y, r }], safe (s of protection), cooldown (s)
 PI.registerInteraction('swamp', 'tree-rest', {
+  // an old tree whose roots arch over a patch of dry leaf litter
   bake(cfg) {
-    const G = PI.gfx, deck = [G.pack(92, 76, 70), G.pack(112, 92, 80)], rim = G.pack(56, 46, 54);
+    const G = PI.gfx, litter = [[48, 56, 58], [58, 66, 64], [70, 76, 68]].map(c => G.pack(c[0], c[1], c[2])), rim = G.pack(34, 42, 52);
     for (const s of cfg.spots) {
-      G.groundDisc(s.x, s.y, s.r, s.r, (i, wx, wy, t) => { G.col[i] = t > .86 ? rim : deck[(wy >> 1) % 2]; });
-      PI.flora.mangrove(s.x - s.r - .6, s.y - .8, 1.25, s.x * 3, [[22, 58, 60], [34, 84, 72], [58, 112, 86]]);
-      PI.island.addSolid({ x: s.x - s.r - .6, y: s.y - .8, r: .3 });
+      G.groundDisc(s.x, s.y, s.r, s.r, (i, wx, wy, t) => {
+        const edge = t + (G.noise(wx * .3, wy * .5) - .5) * .25;
+        if (edge < 1) G.col[i] = edge > .9 ? rim : G.flat(litter, G.noise(wx * .4, wy * .7));
+      });
+      G.sprite('root-shelter', s.x, s.y - .5, { seed: s.x * 3 + s.y, sway: .45 });
+      PI.island.addSolid({ x: s.x, y: s.y - 1, r: .5 });
+      PI.island.addCover(s.x, s.y, 1.2);
     }
   },
   update(cfg, st, dt) {

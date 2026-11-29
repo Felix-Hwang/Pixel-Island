@@ -13,13 +13,16 @@
   // signed distance to the river: negative inside
   const riverAt = (x, y) => Math.abs(x - riverX(y)) - riverWidth - (G.noise(x * .5, y * .5) - .5) * .6;
   const clearOf = (list, d) => (x, y) => list.every(p => Math.hypot(p.x - x, p.y - y) > d);
-  const WALKS = [{ x: -30.5, y: -26, hx: 13.5 }, { x: 33.5, y: 26, hx: 10.5 }]; // boardwalks, running left to right
-  const offWalk = (x, y) => WALKS.every(w => Math.abs(y - w.y) > 2.4 || Math.abs(x - w.x) > w.hx + 1.5);
+  // boardwalks from a stilt hut to a bridge over the river, running left to right
+  const walkTo = (y, side) => { const bank = riverX(y) + side * (riverWidth + .8), far = side * 40; return { x: (bank + far) / 2, y, hx: Math.abs(bank - far) / 2, side }; };
+  const WALKS = [walkTo(-17, -1), walkTo(34, 1)];
+  const offWalk = (x, y) => WALKS.every(w => Math.abs(y - w.y) > 3.6 || Math.abs(x - w.x) > w.hx + 3.4);
   const offBridge = y => Math.abs(y - Math.round(y / 17) * 17) > 2.6; // the bridges cross the river every 17 units
   const dry = (x, y) => riverAt(x, y) > 3 && offWalk(x, y);
   const shelters = I.spread(7, 41, 26, dry, 7);
   const pits = I.spread(9, 63, 20, (x, y) => dry(x, y) && clearOf(shelters, 8)(x, y), 6);
   const slopes = I.spread(9, 87, 20, (x, y) => dry(x, y) && clearOf(shelters, 9)(x, y) && clearOf(pits, 8)(x, y), 7);
+  const THICKETS = I.spread(13, 120, 15, (x, y) => riverAt(x, y) > 4 && offWalk(x, y), 6);
 
   PI.registerMap({
     id: 'swamp',
@@ -54,23 +57,27 @@
       const open = (x, y) => riverAt(x, y) > 1.8 && offWalk(x, y) && clearOf(shelters, 6)(x, y) && clearOf(pits, 4.6)(x, y) && clearOf(slopes, 5.6)(x, y);
       for (const w of WALKS) {
         M.planks(w.x, w.y, w.hx, .9, [98, 90, 96], true);
-        for (let x = w.x - w.hx + 1; x < w.x + w.hx; x += 6.3) M.lamp(x, w.y - 1.1, 1.7);
+        for (let x = w.x - w.hx + 3.5; x < w.x + w.hx - 2; x += 6.3) M.lamp(x, w.y - 1.1, 1.7);
+        const hut = { x: w.side * 41.6, y: w.y - .3 };
+        G.sprite('stilt-hut', hut.x, hut.y, { v: w.side > 0 ? 1 : 0, flip: w.side > 0 });
+        I.addSolid({ x: hut.x, y: hut.y - .7, z0: 0, z1: 3, hx: 1.5, hy: .8, yaw: 0 });
+        I.lights.push({ x: hut.x, y: hut.y + .6 });
       }
       for (const y of [-8.5, 42.5]) {
         const hull = I.addSolid(P.boat(riverX(y) + .3, y, 1.5, [176, 70, 64]));
         G.ball(hull.x, hull.y - .6, 1, .2, G.ramp([255, 208, 120]), G.STYLE.GLOSS, G.KIND.PROP);
       }
       I.scatter(24, 990, 6, (x, y) => riverAt(x, y) > .5 && riverAt(x, y) < 3.2 && offWalk(x, y) && offBridge(y), (x, y, n) => M.nipah(x, y, .9 + (n % 3) * .12, n * 2.1, NIGHT_LEAF));
-      I.scatter(46, 120, 8, open, (x, y, n) => {
+      // mangroves stand in thickets, with mushrooms, stumps and fallen logs among them; the ground between stays open
+      I.clump(THICKETS, 4, 5, 2.6, 121, open, (x, y, n) => {
         F.mangrove(x, y, .85 + (n % 4) * .1, n * 2.3, NIGHT_LEAF);
         I.addSolid({ x, y, r: .3 });
       });
-      I.scatter(26, 520, 7, open, (x, y, n) => F.rock(x, y, .5 + (n % 3) * .1, [82, 90, 104], n));
-      I.scatter(44, 760, 5, (x, y) => riverAt(x, y) > .3 && riverAt(x, y) < 7, (x, y, n) => F.reeds(x, y, 1.1, [48, 100, 84], 5, n * 7));
-      I.scatter(34, 1030, 5, open, (x, y, n) => F.mushrooms(x, y, [[120, 214, 196], [200, 150, 236], [236, 206, 120]][n % 3], 2 + n % 3, n * 5));
+      I.clump(THICKETS, 1, 6, 2, 1090, open, (x, y, n) => n % 2 ? F.log(x, y, 2, n * .9) : F.stump(x, y));
+      I.clump(THICKETS, 3, 6.5, 1.5, 1030, open, (x, y, n) => F.mushrooms(x, y, null, 3, n * 5));
+      I.scatter(16, 520, 9, open, (x, y, n) => F.rock(x, y, .5 + (n % 3) * .1, [82, 90, 104], n));
+      I.scatter(44, 760, 5, (x, y) => riverAt(x, y) > .3 && riverAt(x, y) < 7 && offWalk(x, y), (x, y, n) => F.reeds(x, y, 1.1, [48, 100, 84], 5, n * 7));
       I.scatter(26, 1060, 3.2, (x, y) => riverAt(x, y) < -.5 && offBridge(y), (x, y, n) => F.lily(x, y, .42 + (n % 3) * .08, n));
-      I.scatter(12, 1090, 9, open, (x, y, n) => F.log(x, y, 2 + (n % 3) * .5, n * .9, [70, 62, 66]));
-      I.scatter(12, 1120, 9, open, (x, y) => F.stump(x, y, .34, [78, 68, 68]));
       I.scatter(30, 1150, 5, open, (x, y, n) => F.flowers(x, y, [[170, 200, 240], [220, 220, 250]][n % 2], 4, n * 11));
       const lay = (name, x, y, n) => G.sprite(name, x, y, { seed: n * 1.7 + 3, flat: true, kind: G.KIND.GROUND });
       I.scatter(40, 1180, 4, open, (x, y, n) => lay(n % 2 ? 'leaves' : 'twigs', x, y, n));
