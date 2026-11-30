@@ -39,6 +39,17 @@ def round_icon():
     return im
 
 
+def social():
+    """social-bg.png is the 1280x640 preview on a 10px grid with the logo and no island."""
+    im = Image.open(HERE + 'social-bg.png').convert('RGBA')
+    cloud = Image.open(HERE + 'cloud.png').convert('RGBA')
+    cloud = cloud.crop(cloud.getbbox())
+    im.alpha_composite(cloud.resize((cloud.width * 10, cloud.height * 10), Image.NEAREST), (-200, 20))
+    s = island()
+    im.alpha_composite(s.resize((s.width * 10, s.height * 10), Image.NEAREST), (90, 170))
+    return im.convert('RGB')
+
+
 def up(im, size):
     return im.resize((size, size), Image.NEAREST)
 
@@ -51,3 +62,4 @@ if __name__ == '__main__':
     up(scene(8), 640).save('icons/icon-maskable.png')
     scene().resize((180, 180), Image.NEAREST).save('icons/apple-touch-icon.png')
     island().save('icons/title-art.png')
+    social().save('icons/social-preview.png', optimize=True)

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New round app icons and title art: a small palm-tree island on the sea, drawn with RD Flow 64. Android and iOS get a full-square version that they cut to their own shape.
+- New round app icons, title art and preview image: a small palm-tree island on the sea, drawn with RD Flow 64. Android and iOS get a full-square version that they cut to their own shape.
 - Dinosaurs show their legs and arms from every side: four legs on the four-legged ones, two legs and short arms on the others, with lines where a limb crosses the body and the far-side limbs a shade darker.
 - The voxel dinosaurs look more like their pictures: Ankylosaurus has its spiked shell, cheek horns and club, Triceratops a round frill, Pachycephalosaurus a smaller ivory dome over a green face, Spinosaurus a long level tail, a long snout and a clean ribbed sail, and Brachiosaurus a slimmer neck.
 
